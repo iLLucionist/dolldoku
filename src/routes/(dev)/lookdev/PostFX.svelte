@@ -20,10 +20,13 @@
 		VignetteEffect
 	} from 'postprocessing';
 	import { N8AOPostPass } from 'n8ao';
-	import { HalfFloatType, Vector2 } from 'three';
+	import { HalfFloatType, Vector2, Vector3, type WebGLRenderTarget } from 'three';
 	import { untrack } from 'svelte';
 	import { overlay } from './board.ts';
+	import { topLayer } from './cursor.ts';
+	import { dirty, frame, legacy, tick } from './frame.ts';
 	import { record, report } from './timing.ts';
+	import { buildBlit, buildHandShadow, sceneDepth } from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
@@ -116,9 +119,21 @@
 		tilt = new TiltShiftEffect({ kernelSize: kernel });
 		composer.addPass(new EffectPass(cam, tilt));
 		// Tone map first: grading and grain on HDR values above 1 go negative and turn black.
-		composer.addPass(new EffectPass(cam, toneMapping, hueSat, contrast, vignette, grain));
+		const last = new EffectPass(cam, toneMapping, hueSat, contrast, vignette, grain);
+		composer.addPass(last);
+		// The chain ends in an off-screen buffer (the cached house picture), not on the screen.
+		last.renderToScreen = false;
+		const render = last.render.bind(last);
+		last.render = (r, input, out, ...rest) => {
+			output = out ?? undefined;
+			render(r, input, out, ...rest);
+		};
+		// the top layer needs the house's depth, even when no pass asks for it (AO off)
+		const c = composer as unknown as { depthRenderTarget: unknown; createDepthTexture(): void };
+		if (!c.depthRenderTarget) c.createDepthTexture();
 		(window as unknown as { __fx: unknown }).__fx = { composer, tilt };
 		untrack(applyKnobs);
+		dirty(true);
 		invalidate();
 		return () => composer.removeAllPasses();
 	});
@@ -138,7 +153,42 @@
 
 	$effect(() => {
 		composer.setSize(size.current.width, size.current.height);
+		dirty();
 		invalidate();
+	});
+
+	// Shadows are redrawn only when something that casts one moved (orbiting doesn't change them).
+	renderer.shadowMap.autoUpdate = false;
+	let output: WebGLRenderTarget | undefined;
+	const blit = buildBlit();
+	const handShadow = buildHandShadow();
+	const toLight = new Vector3();
+	const camSig = new Float64Array(32);
+	let lastMove = -1e9;
+	let settle = 0;
+	let vibeSig = '';
+	/**
+	 * True when the camera moved or zoomed visibly since the house was last drawn. The orbit
+	 * controls' damping keeps nudging the camera by microscopic amounts long after it stops, so
+	 * changes under 1e-5 don't count (they still add up against the last drawn camera).
+	 */
+	const cameraMoved = (): boolean => {
+		const c = camera.current;
+		c.updateMatrixWorld();
+		const a = c.matrixWorld.elements;
+		const b = c.projectionMatrix.elements;
+		let moved = false;
+		for (let i = 0; i < 16; i++)
+			if (Math.abs(camSig[i] - a[i]) > 1e-5 || Math.abs(camSig[16 + i] - b[i]) > 1e-5) moved = true;
+		if (moved) {
+			camSig.set(a, 0);
+			camSig.set(b, 16);
+		}
+		return moved;
+	};
+	$effect(() => () => {
+		blit.dispose();
+		handShadow.dispose();
 	});
 
 	$effect(() => {
@@ -149,16 +199,35 @@
 
 	$effect(() => () => composer.dispose());
 
-	useTask(
-		(delta) => {
+	/** One frame: the house through the post chain when it changed, then the top layer. */
+	const draw = (delta: number): void => {
+		{
 			// compile every shader program in the background first (parallel where the GPU driver allows),
 			// so the page shows a loading card instead of freezing on the first frame
 			if (!compiled) {
 				if (!compiling) {
 					compiling = true;
 					const c0 = performance.now();
-					void renderer.compileAsync(scene, camera.current).then(() => {
+					// the house, the top layer (hand, plaques, grid) and the post passes' full-screen
+					// materials, all at once
+					const passes = composer.passes as unknown as {
+						scene?: typeof scene;
+						camera?: typeof camera.current;
+						fullscreenMaterial?: unknown;
+					}[];
+					// (shaders depend on the target's colour format: the house and the passes draw into the
+					// post buffers, the top layer onto the screen)
+					renderer.setRenderTarget(composer.inputBuffer);
+					const house = [
+						renderer.compileAsync(scene, camera.current),
+						...passes
+							.filter((p) => p.fullscreenMaterial && p.scene && p.camera)
+							.map((p) => renderer.compileAsync(p.scene!, p.camera!))
+					];
+					renderer.setRenderTarget(null);
+					void Promise.all([...house, renderer.compileAsync(overlay, camera.current)]).then(() => {
 						record('compile shaders (async)', performance.now() - c0);
+						record('shader programs before the first frame', renderer.info.programs?.length ?? 0);
 						compiled = true;
 						invalidate();
 					});
@@ -168,27 +237,75 @@
 			const t0 = performance.now();
 			// Keep the post buffers at the canvas's real pixel size (window resizes, monitor changes).
 			renderer.getDrawingBufferSize(buf);
-			if (buf.x !== composer.inputBuffer.width || buf.y !== composer.inputBuffer.height)
+			if (buf.x !== composer.inputBuffer.width || buf.y !== composer.inputBuffer.height) {
 				composer.setSize(size.current.width, size.current.height);
-			composer.render(delta);
+				dirty();
+			}
+			if (cameraMoved() || legacy) {
+				dirty(legacy);
+				lastMove = t0;
+			}
+			// AO only when the camera is still: skipped while it moves, one more frame once it stops
+			const moving = t0 - lastMove < 120;
+			if (n8ao) n8ao.enabled = !(vibe.ao.still && moving && !legacy);
+			if (moving && vibe.ao.still) {
+				clearTimeout(settle);
+				settle = window.setTimeout(() => {
+					dirty();
+					invalidate();
+				}, 130);
+			}
+			const sig = JSON.stringify(vibe); // any knob (lights, colours, walls) changes the house
+			if (sig !== vibeSig) {
+				vibeSig = sig;
+				dirty(true);
+			}
+			// The house through the whole post chain, only when something in it changed.
+			if (frame.scene || !output) {
+				renderer.shadowMap.needsUpdate = frame.shadows || !firstDone;
+				composer.render(delta);
+				frame.scene = false;
+				frame.shadows = false;
+				frame.lastFull = t0;
+				tick(frame.fulls, t0);
+			}
+			// The top layer on the screen: the cached house, the hand's shadow, then the overlay
+			// (hand, grid, marker, plaques), unblurred and ungraded.
+			const depthTarget = (composer as unknown as { depthRenderTarget: WebGLRenderTarget | null })
+				.depthRenderTarget;
+			sceneDepth.uSceneDepth.value = depthTarget?.depthTexture ?? null;
+			if (depthTarget) sceneDepth.uDepthRes.value.set(depthTarget.width, depthTarget.height);
+			renderer.autoClear = false;
+			renderer.setRenderTarget(null);
+			renderer.clear();
+			if (output) blit.draw(renderer, output.texture);
+			const az = (vibe.key.azimuth * Math.PI) / 180;
+			// a steep light, so the shadow lands near the hand and shows its height (Black & White)
+			const el = (Math.max(vibe.key.elevation, 62) * Math.PI) / 180;
+			toLight.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+			handShadow.draw(
+				renderer,
+				overlay,
+				topLayer.casters,
+				camera.current,
+				toLight,
+				topLayer.shadow
+			);
+			renderer.render(overlay, camera.current);
+			renderer.autoClear = true;
 			if (!firstDone) {
 				firstDone = true;
 				// the first frame compiles every shader program, so it is the slow one
 				renderer.getContext().finish();
 				record('first frame (shader compile + render)', performance.now() - t0);
+				record('shader programs after it', renderer.info.programs?.length ?? 0);
 				report('first frame shown (ms since navigation)');
 				view.ready = true;
 			}
-			// Labels and room tags straight onto the screen: unblurred and ungraded.
-			renderer.autoClear = false;
-			renderer.setRenderTarget(null);
-			renderer.clearDepth();
-			renderer.render(overlay, camera.current);
-			renderer.autoClear = true;
-			view.ms = view.ms * 0.8 + (performance.now() - t0) * 0.2;
-			// real frame rate: frames rendered in the last second (rendering is on demand)
-			view.frames = [...view.frames.filter((t) => t0 - t < 1000), t0];
-		},
-		{ stage: renderStage, autoInvalidate: false }
-	);
+			tick(frame.frames, t0);
+		}
+	};
+	useTask(draw, { stage: renderStage, autoInvalidate: false });
+	// dev: lets a timing harness draw one frame on demand (the browser pane may throttle rAF)
+	Object.assign(window, { __draw: draw, __frame: frame, __top: topLayer, __hs: handShadow });
 </script>

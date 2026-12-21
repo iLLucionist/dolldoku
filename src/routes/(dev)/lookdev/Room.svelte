@@ -5,6 +5,8 @@
 	import {
 		DirectionalLight,
 		HemisphereLight,
+		type Mesh,
+		type Object3D,
 		PointLight,
 		type OrthographicCamera,
 		Plane,
@@ -29,17 +31,31 @@
 	import { record, step } from './timing.ts';
 	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
+	import { solids } from './cursor.ts';
+	import { dirty, dirtySoon, legacy } from './frame.ts';
+	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 	record('script start (ms since navigation)', performance.now());
 	const house = step('build house (geometry + canvas textures)', buildHouse);
 	// one mesh per material for everything static (walls stay separate: they fade one by one)
-	step('merge static meshes', () =>
+	step('merge static meshes', () => {
 		mergeStatic(
 			house.root,
-			house.walls.map((w) => w.pivot)
-		)
-	);
+			house.walls.map((w) => w.pivot),
+			!legacy
+		);
+		if (legacy) return;
+		// inside each wall too (walls fade one by one, so each keeps its own merged meshes)
+		for (const w of house.walls) {
+			mergeStatic(w.content, []);
+			w.mats = [];
+			w.pivot.traverse((o) => {
+				const m = o as Mesh;
+				if (m.isMesh) w.mats.push(...[m.material].flat());
+			});
+		}
+	});
 	step('unify materials', () => unifyMaterials(house.root));
 	// patch the x-ray wall shaders now, before the background compile (not during the first frame)
 	updateCutaway(house.walls, 0.7, 0.7, 0.8, vibe.board.cutaway, vibe.board.fold, {
@@ -47,7 +63,37 @@
 		min: vibe.board.xrayMin
 	});
 	const board = step('build board overlay', () => buildBoard(house.rooms));
-	const world = step('build world labels', () => buildWorldLabels(house.rooms, () => invalidate()));
+	// The hand hovers over the house's solid meshes: give them a BVH (after the first frame, when idle)
+	// so a hover raycast tests a few dozen triangles instead of all of them.
+	$effect(() => {
+		if (!view.ready || legacy) return;
+		const id = requestIdleCallback(
+			() =>
+				step('hover BVH (after first frame)', () => {
+					const walls = new Set<Object3D>(house.walls.map((w) => w.pivot));
+					const inWall = (o: Object3D | null): boolean => !!o && (walls.has(o) || inWall(o.parent));
+					solids.length = 0;
+					house.root.traverse((o) => {
+						const m = o as Mesh;
+						if (!m.isMesh) return;
+						m.geometry.boundsTree = new MeshBVH(m.geometry);
+						m.raycast = acceleratedRaycast;
+						if (!inWall(m)) solids.push(m);
+					});
+					// walls count while they are solid (lower and fold modes)
+					for (const w of house.walls) solids.push(w.pivot);
+					Object.assign(window, { __solids: solids }); // dev: for timing the hover raycast
+				}),
+			{ timeout: 2000 }
+		);
+		return () => cancelIdleCallback(id);
+	});
+	const world = step('build world labels', () =>
+		buildWorldLabels(house.rooms, () => {
+			dirty(); // the painted rim letters live in the house
+			invalidate();
+		})
+	);
 	// The plaques draw on top of everything (after the post chain), so walls and furniture never hide
 	// them; the overlay scene gets its own soft light and the same environment for the brass.
 	const overlayLights = [
@@ -139,10 +185,14 @@
 			}
 			last = key;
 			if (focusLight.intensity > 0 && focusLight.position.distanceTo(focusGoal) > 0.005) {
-				focusLight.position.lerp(focusGoal, 0.12);
+				focusLight.position.lerp(focusGoal, 0.3); // quick: each step redraws the house
+				dirty();
 				invalidate();
 			}
-			if (moving) invalidate();
+			if (moving) {
+				dirty(true);
+				invalidate();
+			}
 		},
 		{ autoInvalidate: false }
 	);
@@ -187,7 +237,9 @@
 		const focus = cell ? hit.clone() : new Vector3(0, F, 0);
 		xray.uXDepth.value = -focus.applyMatrix4(camera.current.matrixWorldInverse).z;
 		gridUniforms.uHover.value.set(hit.x, hit.z);
+		// grid and marker are in the top layer (cheap); the x-ray hole is in the house's walls
 		invalidate();
+		if (vibe.board.cutaway === 'xray') dirtySoon(invalidate);
 		if (cell) board.marker.position.set(cell[0] - 2, F + 0.03, cell[1] - 2);
 		const room = cell ? roomAt(house.rooms, hit.x, hit.z) : undefined;
 		if (room)
@@ -210,6 +262,7 @@
 		invalidate();
 	});
 	const onleave = (): void => {
+		dirty();
 		xray.uXOn.value = 0;
 		gridUniforms.uOn.value = 0;
 		board.marker.visible = false;
@@ -234,7 +287,6 @@
 </script>
 
 <T is={house.root} />
-<T is={board.root} />
 <T is={world.root} />
 
 <!-- the room-focus light: warm, over the hovered room (gaslight mood) -->

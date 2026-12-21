@@ -24,7 +24,10 @@
 	} from 'three';
 	import { cellAt, overlay } from './board.ts';
 	import { buildHand } from './hand.ts';
-	import { aimHand, cursor, pointLean } from './cursor.ts';
+	import { aimHand, cursor, pointLean, solids, topLayer } from './cursor.ts';
+	import { dirty } from './frame.ts';
+	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
+	import { SHADOW_LAYER } from './toplayer.ts';
 	import { unifyMaterials } from './merge.ts';
 	import { step } from './timing.ts';
 	import { disposeDoll, SUSPECTS } from './dolls.ts';
@@ -116,7 +119,9 @@
 			-((ev.clientY - r.top) / r.height) * 2 + 1
 		);
 	};
-	const visibleDolls = (): Group[] => [...dolls.values()].filter((g) => g.visible);
+	/** The dolls standing on the board (not the carried one). */
+	const visibleDolls = (): Group[] =>
+		[...dolls].filter(([id, g]) => g.visible && id !== cast.carrying).map(([, g]) => g);
 	const dollUnder = (ndc: Vector2): string | null => {
 		ray.setFromCamera(ndc, camera.current);
 		const hits = ray.intersectObjects(visibleDolls(), true);
@@ -126,6 +131,13 @@
 	};
 
 	unifyMaterials(root);
+	// a BVH per doll mesh: hovering tests dolls on every mouse move
+	root.traverse((o) => {
+		const m = o as Mesh;
+		if (!m.isMesh) return;
+		m.geometry.boundsTree = new MeshBVH(m.geometry);
+		m.raycast = acceleratedRaycast;
+	});
 
 	/** Each doll's height to the top of its head (scaled), where the hand pinches it. */
 	const SCALE = 1.3;
@@ -141,24 +153,19 @@
 	const pinchPx = new Vector3();
 	let inside = false;
 
-	// Black & White style: the hand lives in the world above the house. It's drawn on top (overlay
-	// scene, so walls never hide it) and has an invisible twin in the main scene that only casts its
-	// shadow onto the floor and furniture below, which is what sells the height.
+	// Black & White style: the hand lives in the world above the house. It's drawn in the top layer
+	// (overlay scene, so walls never hide it and moving it doesn't redraw the house), and the top layer
+	// casts its shadow onto the house below, which is what sells the height.
 	const hand = buildHand();
-	const twin = buildHand();
 	overlay.add(hand.root);
-	twin.root.traverse((o) => {
-		const m = o as Mesh;
-		if (!m.isMesh) return;
-		m.castShadow = true;
-		for (const mat of [m.material].flat())
-			Object.assign(mat, { colorWrite: false, depthWrite: false });
-	});
-	root.add(twin.root);
+	/** Lets an object (and its children) cast the top layer's hand shadow. */
+	const castsHandShadow = (o: Object3D, on: boolean): void =>
+		o.traverse((c) => (on ? c.layers.enable(SHADOW_LAYER) : c.layers.disable(SHADOW_LAYER)));
+	castsHandShadow(hand.root, true);
+	topLayer.casters = [hand.root];
 	const HAND_SCALE = 2.6; // compact, cursor-sized: about two-thirds of a cell from wrist to fingertip
 	const HOVER = 0.07; // fingertip height above what's under the cursor
 	hand.root.scale.setScalar(HAND_SCALE);
-	twin.root.scale.setScalar(HAND_SCALE);
 	const surface = new Vector3(); // what the finger hovers over: house, furniture or floor
 	let lastNdc = new Vector2();
 	let needCast = true;
@@ -176,15 +183,13 @@
 	/** The surface under the cursor: the nearest opaque mesh (walls are see-through, so skipped), else the floor plane. */
 	const castSurface = (): void => {
 		ray.setFromCamera(lastNdc, camera.current);
-		const hits = ray.intersectObjects(scene.children, true);
+		// the house's solid meshes (BVH, fast) and the dolls standing on the board; until the BVH is
+		// built (just after the first frame) the whole scene
+		const targets = solids.length ? [...solids, ...visibleDolls()] : scene.children;
+		const hits = ray.intersectObjects(targets, true);
 		const solid = hits.find((h) => {
 			const m = h.object as Mesh;
 			if (!m.isMesh || !m.visible) return false;
-			let o: Object3D | null = m;
-			while (o) {
-				if (o === twin.root || o === dolls.get(cast.carrying ?? '')) return false;
-				o = o.parent;
-			}
 			const mat = [m.material].flat()[0] as Material & {
 				transparent: boolean;
 				colorWrite: boolean;
@@ -331,12 +336,23 @@
 
 			// a doll just picked up (from the board or the shelf) starts at its own height
 			if (carrying !== lastCarrying) {
+				// the carried doll moves to the top layer (swinging it doesn't redraw the house) and back
+				if (lastCarrying) {
+					const g = dolls.get(lastCarrying)!;
+					castsHandShadow(g, false);
+					root.add(g);
+				}
 				if (carrying) {
 					lift = heights.get(carrying)! + 0.05;
 					swing.set(0, 0);
 					swingVel.set(0, 0);
+					const g = dolls.get(carrying)!;
+					castsHandShadow(g, true);
+					overlay.add(g);
 				}
+				topLayer.casters = carrying ? [hand.root, dolls.get(carrying)!] : [hand.root];
 				lastCarrying = carrying;
+				dirty(true);
 			}
 
 			// the hand floats above the hovered floor point: low when empty, high enough to carry a doll
@@ -384,13 +400,12 @@
 				V.clone().negate().addScaledVector(UP, 0.3),
 				qCarry
 			);
-			for (const h of [hand, twin]) {
-				h.setPose(grip, tap, ready);
-				h.root.visible = handShown;
-				h.root.quaternion.slerpQuaternions(qPoint, qCarry, grip);
-				h.root.position.set(0, 0, 0);
-				h.root.updateMatrixWorld(true);
-			}
+			hand.setPose(grip, tap, ready);
+			hand.root.visible = handShown;
+			topLayer.shadow = handShown ? 0.5 : 0;
+			hand.root.quaternion.slerpQuaternions(qPoint, qCarry, grip);
+			hand.root.position.set(0, 0, 0);
+			hand.root.updateMatrixWorld(true);
 			// place it: fingertip just above the surface (pointing), pinch at the carry point (carrying)
 			pointAt.copy(surface).addScaledVector(UP, HOVER);
 			anchor.lerpVectors(
@@ -400,7 +415,6 @@
 			);
 			const at = pointAt.clone().lerp(handPos, grip).sub(anchor);
 			hand.root.position.copy(at);
-			twin.root.position.copy(at);
 			// tell the hand layer where the pinch is on screen (the doll hangs from it) and the board scale
 			const r = renderer.domElement.getBoundingClientRect();
 			pinchPx.copy(handPos).project(camera.current);
@@ -408,7 +422,6 @@
 			cursor.carryX = r.left + ((pinchPx.x + 1) / 2) * r.width;
 			cursor.carryY = r.top + ((1 - pinchPx.y) / 2) * r.height;
 			cursor.pxPerUnit = (camera.current as OrthographicCamera).zoom;
-			cursor.dirty = true;
 			if (handShown && (goal.distanceTo(handPos) > 0.002 || Math.abs(targetLift - lift) > 0.002))
 				busy = true;
 
@@ -460,6 +473,7 @@
 						pull.length() < 0.002;
 					if (still) delete bodies[id];
 					else busy = true;
+					dirty(true); // a falling doll is in the house: redraw it and its shadow
 					continue;
 				}
 				const lifted = cast.hover?.id === id ? 0.04 : 0;
@@ -473,13 +487,20 @@
 	$effect(() => {
 		void JSON.stringify(cast.placed);
 		void cast.carrying;
+		dirty(true);
+		invalidate();
+	});
+	// a hovered doll lifts a little: that's in the house
+	const hoverId = $derived(cast.hover?.id); // changes only when another doll is hovered
+	$effect(() => {
+		void hoverId;
+		dirty(true);
 		invalidate();
 	});
 
 	onDestroy(() => {
 		overlay.remove(hand.root);
 		hand.dispose();
-		twin.dispose();
 		el.removeEventListener('pointermove', onmove);
 		el.removeEventListener('pointerdown', ondown);
 		el.removeEventListener('pointerenter', onenter);

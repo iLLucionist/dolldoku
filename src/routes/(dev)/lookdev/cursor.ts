@@ -2,7 +2,13 @@
  * SPIKE-002 (throwaway): what the hand cursor should show, shared between the board (Cast), the
  * shelf (the page) and the hand layer (HandCursor). Plain mutable object, read every frame.
  */
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
+
+/** What the top layer draws a shadow for (the hand and a carried doll), and how dark (0 = none). */
+export const topLayer = { casters: [] as Object3D[], shadow: 0 };
+
+/** The house's solid meshes the hand hovers over (set by Room, with a BVH for fast raycasts). */
+export const solids: Object3D[] = [];
 
 export const cursor = {
 	/** Pointer position in CSS pixels. */
