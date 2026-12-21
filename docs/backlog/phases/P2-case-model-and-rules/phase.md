@@ -14,7 +14,7 @@ The case data model, the seeded RNG and a rules validator exist as pure, fully t
 
 ## Milestone ("done when")
 - [ ] Vitest tests pass for a correct placement.
-- [ ] Vitest tests pass for each kind of rule violation (row, column, standing on an object, victim's room).
+- [ ] Vitest tests pass for each kind of rule violation (row, column, standing on a blocked cell, victim's room), under both rule sets (`default`, `sheet`).
 - [ ] Vitest tests pass for every clue kind in [rules.md](../../../rules.md#clue-kinds), true and false.
 - [ ] `cases/hand-01.json` loads as a valid `CaseDef` and its solution passes the validator with no violations.
 - [ ] `#lib/case` imports nothing from Three.js, Svelte or the DOM (lint-enforced).
@@ -29,7 +29,7 @@ The case data model, the seeded RNG and a rules validator exist as pure, fully t
 | [PBI-016](PBI-016-seeded-rng.md) | Add the seeded RNG with forks | ready | must | S |
 | [PBI-017](PBI-017-validate-board-rules.md) | Validate the board rules | ready | must | M |
 | [PBI-018](PBI-018-evaluate-position-and-room-clues.md) | Evaluate position and room clues | ready | must | M |
-| [PBI-019](PBI-019-evaluate-object-and-relative-clues.md) | Evaluate object and relative clues | ready | must | M |
+| [PBI-019](PBI-019-evaluate-object-and-relative-clues.md) | Evaluate object, furniture and relative clues | ready | must | L |
 | [PBI-020](PBI-020-hand-write-case-hand-01.md) | Hand-write case hand-01 | ready | must | M |
 
 ## Out of scope

@@ -32,6 +32,7 @@ _Added at refinement._
 
 ## Technical notes
 - Playwright isn't in the P0 install list; add it here.
+- Reuse the image-diff code and the golden-image layout from PBI-055 (`tests/visual/`), so whole-case screenshots and asset renders are compared the same way.
 
 ## Test plan
 _Added at refinement._

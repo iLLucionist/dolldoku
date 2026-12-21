@@ -19,8 +19,8 @@ As a player, I want one real, solvable case, so that P3 has something to play be
 
 ## Scope
 **In:**
-- `src/lib/case/cases/hand-01.json`: a 5×5 manor with 4 rooms (each with a unique name), 5 people (4 suspects and the victim), a few objects, some furniture, and about 6 clues for the suspects. The victim has no clues.
-- A mix of clue kinds from both PBI-018 and PBI-019, including at least one "beside an object" and one relative clue.
+- `src/lib/case/cases/hand-01.json`: a 5×5 manor with 4 rooms (each with a unique name), 5 people (4 suspects and the victim), standable and blocking furniture, a few objects as props on blocking furniture, and about 6 clues for the suspects. The victim has no clues.
+- A mix of clue kinds from both PBI-018 and PBI-019, including at least one "beside an object", one furniture clue and one relative clue. Uses the `default` rule set.
 - Solved on paper first; the step-by-step deduction written in this PBI's Log.
 - A loader `loadCase(json): CaseDef` that runs `checkCaseShape` and throws on problems.
 
@@ -52,3 +52,4 @@ As a player, I want one real, solvable case, so that P3 has something to play be
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

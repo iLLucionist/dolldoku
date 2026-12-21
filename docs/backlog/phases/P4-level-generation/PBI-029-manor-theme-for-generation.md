@@ -26,6 +26,7 @@ As a developer, I want the manor theme's generation data (room types with names,
 - [ ] The manor theme has enough room types with distinct names to fill a 9×9 case without repeating a name.
 - [ ] It has an object bank of named objects, larger than the most objects a case needs ([Q-19](../../open-questions.md#q-19)).
 - [ ] Name and job banks cover at least 9 people with unique names.
+- [ ] Every furniture kind the theme uses is classified standable or blocking, and every object names the blocking furniture it can sit on ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 - [ ] `#lib/themes` has no Three.js or Svelte imports (lint).
 
 ## Tasks
@@ -39,3 +40,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

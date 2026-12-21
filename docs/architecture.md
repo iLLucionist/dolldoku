@@ -35,7 +35,8 @@ Outside `src/lib/`:
 |-------|------|------------|
 | `src/routes/` | Pages: the composition roots that wire `state`, `scene` and `hud` together. | `scene`, `hud`, `state`, `case` (types) |
 | `src/routes/(dev)/` | Dev-only tools: `/lookdev` (golden room), `/lab` (asset gallery, silhouette check). A `(dev)/+layout.ts` returns 404 outside dev mode, because a route group alone doesn't exclude anything from the build. | any system's `index.ts` |
-| `tools/<tool>/` | Node tools run from package scripts, e.g. `tools/tracker/` (`yarn tracker`). Self-contained; nothing imports them. | any system's `index.ts`, if needed |
+| `tools/<tool>/` | Node tools run from package scripts, e.g. `tools/tracker/` (`yarn tracker`) and `tools/asset-qa/` (asset sheets and image checks, see [visual asset testing](conventions/visual-asset-testing.md)). Self-contained; nothing imports them. | any system's `index.ts`, if needed |
+| `tests/visual/` | Visual test data: golden images, decoys, review verdicts. Data only, no code. | — |
 
 ## Dependency graph
 

@@ -10,6 +10,7 @@ Map of the `docs/` folder. Coding agents start at [CLAUDE.md](../CLAUDE.md) in t
 | [glossary.md](glossary.md) | Domain terms: case, seed, clue kind, occupiable, golden room, `STYLE`… |
 | [conventions/code-style.md](conventions/code-style.md) | TypeScript, Svelte 5, imports, module boundaries, determinism, art rules, Three.js hygiene. |
 | [conventions/git-workflow.md](conventions/git-workflow.md) | Branches, commit messages, PR checklist. |
+| [conventions/visual-asset-testing.md](conventions/visual-asset-testing.md) | Visual unit tests for generated assets: fixed render setup, turnaround and contact sheets, deterministic checks, VLM-as-judge, human approval. |
 | [conventions/definition-of-ready.md](conventions/definition-of-ready.md) | When a PBI may move to `ready`. |
 | [conventions/definition-of-done.md](conventions/definition-of-done.md) | When a PBI, spike or phase is `done`. |
 | [decisions/](decisions/README.md) | Architecture decision records (ADRs) and their index. |

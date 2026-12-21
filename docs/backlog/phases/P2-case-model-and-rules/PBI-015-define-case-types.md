@@ -20,13 +20,14 @@ As a developer, I want one typed model of a case (board, rooms, furniture, objec
 ## Scope
 **In:**
 - `src/lib/case/types.ts`, starting from plan.md's "Core types" and changed where [rules.md](../../../rules.md) requires ([ADR 0004](../../../decisions/0004-rules-sheet-supersedes-plan-rules.md)):
-  - `Cell` holds optional `furniture` (decoration) and optional `object` (blocks the cell), separately.
+  - `Cell` holds optional `furniture` and optional `object`, separately. A pure table classifies every furniture kind as standable or blocking; a cell is blocked if it holds blocking furniture or an object ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
+  - `RuleSet`: a named list of board-rule predicate ids; `CaseDef.ruleSet` names it (`default` or `sheet`).
   - `ObjectInstance` has an `id`, a `kind` and a display `name` ("the cake"), unique per case.
   - `Room` has a unique `label` (its name).
   - `Clue` covers every kind in rules.md; room clues reference a room **id**, object clues an object **id**.
   - A clue's subject is a person, or "someone in room X" for the anonymous kind.
   - The victim has no clues.
-- Small pure helpers: `cellName(vec)` → `"A1"`, `parseCellName("A1")` → vec, `isFree(cell)`, `cellAt(case, vec)`.
+- Small pure helpers: `cellName(vec)` → `"A1"`, `parseCellName("A1")` → vec, `isFree(cell)`, `cellAt(case, vec)`, `isBlocked(case, vec, ruleSet)`.
 - A structural check `checkCaseShape(c)`: N×N cells; every cell in exactly one room and the room's `cells` match; room labels unique; object ids and names unique; N people with exactly one victim; the victim has no clues; every clue reference (person, room, object) exists.
 
 - `case/index.ts`: the system docstring and explicit exports of the types and helpers above, plus `index.test.ts`, the contract test that later PBIs extend ([architecture.md](../../../architecture.md#example-seam)).
@@ -42,6 +43,7 @@ As a developer, I want one typed model of a case (board, rooms, furniture, objec
 - [ ] Given a case with two rooms labelled "Kitchen", `checkCaseShape` reports it.
 - [ ] Given a clue on the victim, or a clue referencing a missing room, object or person, `checkCaseShape` reports it.
 - [ ] Given a well-formed fixture case, `checkCaseShape` returns no problems.
+- [ ] Every furniture kind is classified standable or blocking; a test fails if a kind is missing from the table.
 - [ ] `#lib/case/types.ts` imports nothing outside `#lib/case`.
 
 ## Tasks
@@ -84,3 +86,4 @@ export type Clue = ClueKind & { id: string; subject: Subject; text: string };
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

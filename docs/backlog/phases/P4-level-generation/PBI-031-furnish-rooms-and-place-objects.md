@@ -18,12 +18,12 @@ updated: 2026-12-21
 As a player, I want rooms that look lived-in and a handful of objects that matter to the clues, so that the board is both charming and a good puzzle.
 
 ## Scope
-**In:** `src/lib/gen/furnish.ts` in two steps: **decorate** each room from its theme recipe (furniture is visual only: walls first, then tables, then seating), and **place objects** from the theme's object bank (each object once per case, blocking its cell).
+**In:** `src/lib/gen/furnish.ts` in two steps: **furnish** each room from its theme recipe with standable and blocking furniture (blocking pieces along walls first, then tables, then seating next to tables, beds against walls), then **place objects** from the theme's object bank as props on blocking furniture (each object once per case). Furnishing decides the free cells ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 
 **Out:** the solution (PBI-032).
 
 ## Acceptance criteria
-- [ ] Every row and every column keeps at least one free cell (no object).
+- [ ] Every row and every column keeps at least one free cell, and 40–60% of all cells are free ([Q-19](../../open-questions.md#q-19)).
 - [ ] Each object appears at most once per case; the number of objects follows [Q-19](../../open-questions.md#q-19).
 - [ ] Furniture follows each room type's recipe ranges.
 - [ ] Deterministic per seed, using `fork('furnish')`.
@@ -32,11 +32,12 @@ As a player, I want rooms that look lived-in and a handful of objects that matte
 _Added at refinement._
 
 ## Technical notes
-- The plan's 40–60% "occupiable" target no longer applies ([ADR 0004](../../../decisions/0004-rules-sheet-supersedes-plan-rules.md)); object density replaces it.
-- Furniture under figures (tables, shelves): [Q-20](../../open-questions.md#q-20).
+- The plan's 40–60% "occupiable" target applies again, as free cells ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
+- Each object sits on a blocking piece that suits it (the cake on a table, the book on a shelf), per the theme's object bank.
 
 ## Test plan
 _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

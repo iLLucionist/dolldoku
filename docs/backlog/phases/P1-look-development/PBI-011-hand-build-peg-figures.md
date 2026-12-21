@@ -43,7 +43,7 @@ As a player, I want suspects that are easy to tell apart and charming to look at
 - [ ] PBI-011.T6 — Update docs and tracker
 
 ## Technical notes
-- Figures can now stand on any furniture ([rules.md](../../../rules.md), rule 2). Sitting on chairs and sofas and lying on beds still come from the plan; how to pose a figure on a table, shelf or plant cell is [Q-20](../../open-questions.md#q-20).
+- Figures are only ever on free cells: sitting on chairs and sofas, lying on beds, standing on rugs and floor ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 - The victim has no clues and isn't placed by the player in the rules sheet; how it appears in the game is [Q-17](../../open-questions.md#q-17). Build the look either way.
 - The switchboard (PBI-013) compares "simple peg" against "jointed doll"; keep the figure built so the head size and body type can be switched.
 
@@ -52,3 +52,4 @@ As a player, I want suspects that are easy to tell apart and charming to look at
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

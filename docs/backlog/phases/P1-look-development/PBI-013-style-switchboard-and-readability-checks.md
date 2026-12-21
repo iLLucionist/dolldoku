@@ -4,7 +4,7 @@ title: Add the style switchboard and readability checks
 phase: P1
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
-size: M                # S | M | L
+size: L                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-009, PBI-010, PBI-011, PBI-012]
 plan_ref: "Phase 1 → Style switchboard; Readability checks, from day one"
@@ -26,6 +26,7 @@ As the developer, I want to compare style options live and check readability in 
   - Light: candlelit night · overcast day · golden hour
   - Tilt-shift: blur strength, width of the sharp band
   - Figures: head size; simple peg vs. jointed doll
+  - Room focus: on/off, how much the rest of the house dims, lamp warmth in the focused room (an experiment; built for real in PBI-057)
 - Readability modes: **silhouette** (everything black on white), **grayscale**, and a phone-size preview hint.
 - A screenshot button that saves the canvas as an image named after the current settings.
 
@@ -34,6 +35,7 @@ As the developer, I want to compare style options live and check readability in 
 
 ## Acceptance criteria
 - [ ] Every switchboard row above changes the scene live.
+- [ ] Room focus works on the golden room's two rooms: focusing one warms it and dims the other; the Log says whether to keep it and with which values.
 - [ ] Silhouette mode renders everything black on white; every furniture piece, object and figure can still be named.
 - [ ] Grayscale mode shows suspects standing out from furniture, and objects distinct from furniture.
 - [ ] The scene is checked in a phone-size window; findings in the Log.
@@ -46,6 +48,7 @@ As the developer, I want to compare style options live and check readability in 
 - [ ] PBI-013.T3 — Light, tilt-shift and figure controls
 - [ ] PBI-013.T4 — Silhouette and grayscale modes
 - [ ] PBI-013.T5 — Screenshot button
+- [ ] PBI-013.T5b — Room-focus experiment: one extra warm light that moves to the focused room, the rest dimmed, tweened
 - [ ] PBI-013.T6 — Tests: run every readability check, record results; bundle check for Tweakpane
 - [ ] PBI-013.T7 — Update docs and tracker (variant screenshots, findings)
 
@@ -60,3 +63,4 @@ As the developer, I want to compare style options live and check readability in 
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates. Room-focus experiment added; size M → L.

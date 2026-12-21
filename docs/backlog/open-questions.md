@@ -22,7 +22,7 @@ The plan runs `npx sv create dollhouse-detective`, which makes a subfolder; this
 <a id="q-04"></a>
 ### Q-04 — Do mood-board images and lookdev screenshots go in the repo?
 Reference images belong to others; screenshots are ours but add weight. **Affects:** PBI-007, PBI-013, PBI-014.
-**Proposed:** commit links (not files) for references; commit our own screenshots under `docs/lookdev/`, compressed.
+**Proposed:** commit links (not files) for references; commit our own screenshots under `docs/lookdev/`, compressed. Visual-test data (golden images, decoys, review verdicts) is ours too: commit it under `tests/visual/`, compressed; never commit `tests/visual/out/` ([visual asset testing](../conventions/visual-asset-testing.md#where-things-live)). **Affects also:** PBI-054, PBI-055, PBI-056.
 
 <a id="q-05"></a>
 ### Q-05 — Which ambient occlusion implementation?
@@ -86,14 +86,10 @@ The rules sheet says "you never need to guess: every step follows from the clues
 **Proposed:** uniqueness must hold from rules 1–4 and the clues alone; the generator separately guarantees exactly one suspect in the victim's room.
 
 <a id="q-19"></a>
-### Q-19 — How many objects does a case have, and from which bank?
-The plan's "40–60% occupiable" target no longer applies ([ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md)). The rules sheet's 8×8 sample has 7 objects, all different, spread over the rooms. **Affects:** PBI-015, PBI-029, PBI-031.
-**Proposed:** about N−1 objects per case, each unique, from the theme's object bank; at most one or two per room.
-
-<a id="q-20"></a>
-### Q-20 — How does a figure look on a table, shelf or plant cell?
-People may stand on any furniture (rules sheet, rule 2), but a figure on top of a bookshelf looks odd. **Affects:** PBI-009, PBI-011, PBI-022, PBI-031, PBI-040, PBI-041.
-**Proposed:** the decorator places tall furniture (shelves) against walls *between* cells or keeps it low; figures stand in front of or beside furniture on its cell. Settle the look in P1.
+### Q-19 — How many objects and blocked cells does a case have?
+With [ADR 0006](../decisions/0006-furniture-marks-free-cells.md), blocking furniture blocks cells too, so the plan's "40–60% occupiable" target applies again, as free cells. The rules sheet's 8×8 sample has 7 objects, all different, spread over the rooms. **Affects:** PBI-015, PBI-029, PBI-031.
+**Proposed:** 40–60% free cells overall (tune after playtests); about N−1 objects per case, each unique, from the theme's object bank, as props on blocking furniture; at most one or two per room.
+A second sample board from the owner (2026-12-21, 6×6 office) agrees: 5 circled objects (a tent, a dress, a book, a running shirt, a plant), all different, on furniture-filled rooms, with some rooms having none.
 
 <a id="q-21"></a>
 ### Q-21 — Is there a progression of cases?
@@ -104,6 +100,31 @@ The rules sheet says "the cases get harder" (a numbered series in a booklet). Th
 ### Q-22 — Which clue kinds can have an anonymous subject ("someone in the kitchen")?
 The rules sheet shows one example ("Someone in the kitchen stood exactly one row above Tom") and says "someone" is always a suspect. **Affects:** PBI-015, PBI-019, PBI-025, PBI-033.
 **Proposed:** only `relative` clues, as in the sheet; such a clue is shown on the named person's card.
+
+<a id="q-25"></a>
+### Q-25 — P5 now has 11 PBIs: keep it, or split the phase?
+Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
+**Proposed:** keep them in P5, before the generators (they need PBI-037's registry, and every generator depends on them). Alternative: a separate "asset QA" phase between P4 and P5, which would renumber nothing but break the "phases match the plan" convention. **Owner to decide.**
+
+<a id="q-26"></a>
+### Q-26 — Fix the render setup and first references in P1, or wait until P5?
+The method needs approved reference assets and golden images. The golden room's hand-built pieces are the natural first ones, but the automated sheets only arrive in P5. **Affects:** PBI-014, PBI-054.
+**Proposed (already in PBI-014):** fix the render setup and render, by hand, a turnaround of each hand-built piece in P1, approved by the owner; P5 automates the same setup. This made PBI-014 size L. **Owner to decide.**
+
+<a id="q-27"></a>
+### Q-27 — Who sets the visual-test thresholds?
+Pixel-diff tolerance, polycount budget per kind, and the silhouette IoU minimum aren't in the plan. They're QA settings, not `STYLE`. **Affects:** PBI-042, PBI-055.
+**Proposed:** PBI-055 derives first values from the P1 hand-built pieces (e.g. budget = 1.5 × the hand-built piece's triangles) and records them in one QA config; changing them later is a normal reviewed commit, no ADR.
+
+<a id="q-28"></a>
+### Q-28 — How are sheets rendered headlessly, and is the judge automated?
+WebGL needs a browser, and "Claude reads the grid" can mean the coding session or an API call in CI. **Affects:** PBI-054, PBI-056.
+**Proposed:** `tools/asset-qa/` drives a `(dev)/lab` view with Playwright (headless Chromium) and saves PNGs. The judge is Claude in the coding session reading the sheets; automating it through the Claude API (cost, keys, CI) is a later decision.
+
+<a id="q-30"></a>
+### Q-30 — What puts a room "in focus" for the room-focus lighting?
+Hover, a click on the room or its name, zooming in, or the room the camera is centered on? And does focus follow the selected suspect's hovered cell? **Affects:** PBI-013, PBI-057.
+**Proposed:** try hover (after a short delay, so sweeping the mouse doesn't flicker) and zoom-in in the P1 experiment; keep whichever feels calm. A selected room stays in focus until you select another or click outside.
 
 ## Answered
 
@@ -117,8 +138,16 @@ The rules sheet shows one example ("Someone in the kitchen stood exactly one row
 
 <a id="q-23"></a>
 ### Q-23 — Which rules does the game follow: the plan's or the rules sheet's? — answered 2026-12-21
-**Answer:** the rules sheet, written up as [rules.md](../rules.md); only objects block, furniture is decoration you can stand on, and the HUD gets a notes grid. Decided by the owner; recorded in [ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md). **Affects:** P1–P5.
+**Answer:** the rules sheet, written up as [rules.md](../rules.md); only objects block, furniture is decoration you can stand on, and the HUD gets a notes grid. Decided by the owner; recorded in [ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md). Later partly changed by [Q-29](#q-29) and [ADR 0006](../decisions/0006-furniture-marks-free-cells.md). **Affects:** P1–P5.
 
 <a id="q-24"></a>
 ### Q-24 — Is the golden room's lamp a category? — answered 2026-12-21
-**Answer:** it's furniture, and with ADR 0004 all furniture is decoration, so it doesn't need to be a rules category. It gets a generator like the other furniture (PBI-040). **Affects:** PBI-009, PBI-040.
+**Answer:** it's a furniture kind with a generator (PBI-040). Since [ADR 0006](../decisions/0006-furniture-marks-free-cells.md) it's blocking furniture: nobody stands on a lamp's cell. **Affects:** PBI-009, PBI-040.
+
+<a id="q-20"></a>
+### Q-20 — How does a figure look on a table, shelf or plant cell? — answered 2026-12-21
+**Answer:** it never does. With [ADR 0006](../decisions/0006-furniture-marks-free-cells.md), tables, shelves and plants are blocking; figures only sit on chairs and sofas, lie on beds, and stand on rugs and floor. **Affects:** PBI-009, PBI-011, PBI-022, PBI-031, PBI-040, PBI-041.
+
+<a id="q-29"></a>
+### Q-29 — Make the game rules configurable as combinable predicates? — answered 2026-12-21
+**Answer:** yes ([ADR 0006](../decisions/0006-furniture-marks-free-cells.md)). Every board rule and clue is a named predicate over a case and a placement (`satisfied | broken | open`); a rule set is a list of board-rule predicates that the case names. The owner's change of mind becomes the `default` rule set: furniture is standable or blocking and marks the free cells, and named objects are props on blocking furniture that anchor clues. The rules sheet's version stays available as the `sheet` rule set. Rule sets are per case for now. **Affects:** PBI-015, PBI-017 to PBI-020, PBI-028, PBI-031, PBI-033, [rules.md](../rules.md).

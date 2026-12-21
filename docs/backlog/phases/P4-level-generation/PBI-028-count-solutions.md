@@ -33,6 +33,7 @@ _Added at refinement._
 
 ## Technical notes
 - Whether the victim-room rule may prune, or only clues count: [Q-18](../../open-questions.md#q-18).
+- Domains come from the case's rule set (free cells under `default` or `sheet`, [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 - Prior art: this is a well-known problem. Sudoku and logic-grid generators count solutions the same way (backtracking with constraint propagation, most-constrained variable first, stop at 2); exact-cover formulations (Knuth's Algorithm X / dancing links) are an option if plain backtracking is too slow. What's new here is only our clue semantics, which PBI-017 to PBI-019 already pin down with tests. Opus high because a solver bug can look right; drop to medium at refinement if it goes smoothly.
 
 ## Test plan
@@ -40,3 +41,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

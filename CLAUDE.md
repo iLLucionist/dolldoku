@@ -9,7 +9,8 @@ logic puzzle. SvelteKit 3 · Svelte 5 (runes) · Threlte · Three.js · TypeScri
 2. Then the PBI you're working on (`docs/backlog/phases/<phase>/PBI-…md`).
 3. Then the matching section of [docs/plan.md](docs/plan.md) (the PBI's `plan_ref`).
 4. For anything about the puzzle itself, [docs/rules.md](docs/rules.md). It overrides plan.md's rules
-   and clue kinds ([ADR 0004](docs/decisions/0004-rules-sheet-supersedes-plan-rules.md)).
+   and clue kinds ([ADR 0004](docs/decisions/0004-rules-sheet-supersedes-plan-rules.md); furniture marks
+   free cells and rules are predicates, [ADR 0006](docs/decisions/0006-furniture-marks-free-cells.md)).
 
 Docs map: [docs/README.md](docs/README.md). Terms: [glossary](docs/glossary.md). Systems: [architecture](docs/architecture.md).
 
@@ -25,6 +26,8 @@ Docs map: [docs/README.md](docs/README.md). Terms: [glossary](docs/glossary.md).
   set the PBI to `review`; update the tracker (`yarn tracker` once it exists; by hand until then).
 - **Then refine** the next PBIs with what you learned ([how](docs/backlog/README.md#refinement)).
 - **Never change `STYLE` values or palette role ranges without an ADR** in `docs/decisions/`.
+- **Generated assets** are tested with [visual unit tests](docs/conventions/visual-asset-testing.md):
+  deterministic checks in code first, then a VLM-as-judge review; a human approves.
 - **Model:** each PBI's `model` field says what to run it on (Opus medium by default, Opus high for hard
   parts, Fable only if really needed). If you think a PBI needs more, tell the owner why
   ([Model](docs/backlog/README.md#model)).

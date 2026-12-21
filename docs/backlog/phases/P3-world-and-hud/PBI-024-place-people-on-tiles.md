@@ -23,9 +23,10 @@ As a player, I want to select a suspect, click a tile to place them, and see the
 **Out:** the tray and cards themselves (PBI-025).
 
 ## Acceptance criteria
-- [ ] Given a selected suspect, when I click a free tile, the suspect appears there; clicking an object tile does nothing (with feedback).
+- [ ] Given a selected suspect, when I click a free tile, the suspect appears there; clicking a blocked tile does nothing (with feedback).
 - [ ] Clicking a placed figure picks it up again.
 - [ ] Hovering a tile highlights its row, column and room; two people in a row tint that row red.
+- [ ] Hovering a tile shows whether it's free; a setting shows all free cells at once ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 - [ ] Works with touch on a phone-size screen.
 
 ## Tasks
@@ -39,3 +40,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

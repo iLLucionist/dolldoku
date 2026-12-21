@@ -28,6 +28,7 @@ The look decided in P1 holds across every seed and theme, with quality settings 
 | [PBI-046](PBI-046-tilt-shift-keyed-to-zoom.md) | Key the tilt-shift to camera zoom | draft | should | S |
 | [PBI-047](PBI-047-background-table-and-room.md) | Add the table and room background | draft | should | S |
 | [PBI-048](PBI-048-screenshot-regression-tests.md) | Add screenshot regression tests | draft | must | M |
+| [PBI-057](PBI-057-room-focus-lighting.md) | Light the room in focus | draft | should | M |
 
 ## Out of scope
 - New art: P6 applies the P1 look, it doesn't redesign it. A changed `STYLE` needs an ADR.
@@ -35,6 +36,7 @@ The look decided in P1 holds across every seed and theme, with quality settings 
 
 ## Risks
 - Mobile performance (AO + tilt-shift + outlines) → quality toggle; measure on a real phone.
+- Room-focus lighting costs another light → one shared light, no shadows on low quality (PBI-057).
 - Screenshot tests flaky across GPUs → fixed viewport, deterministic seeds, tolerance thresholds, one CI browser.
 
 ## Demo

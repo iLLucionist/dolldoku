@@ -6,7 +6,7 @@ status: draft          # draft | ready | in-progress | review | done | blocked |
 priority: must         # must | should | could
 size: L                # S | M | L
 model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
-depends_on: [PBI-038, PBI-039, PBI-040]
+depends_on: [PBI-054, PBI-038, PBI-039, PBI-040]
 plan_ref: "Phase 5 → 5.7 /lab route; Risks → silhouette check in CI"
 created: 2026-12-21
 updated: 2026-12-21
@@ -32,6 +32,7 @@ _Added at refinement._
 
 ## Technical notes
 - Reuses the silhouette override from PBI-013.
+- Renders through the shared render setup (PBI-054); the silhouette IoU check becomes part of the deterministic check suite (PBI-055), see [visual asset testing](../../../conventions/visual-asset-testing.md#3-deterministic-checks-in-code).
 
 ## Test plan
 _Added at refinement._

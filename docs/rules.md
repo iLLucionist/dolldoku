@@ -1,6 +1,6 @@
 # Game rules
 
-**These rules are authoritative.** They replace the "Rules for our game" section and the `ClueKind` list in [plan.md](plan.md), Phase 2 ([ADR 0004](decisions/0004-rules-sheet-supersedes-plan-rules.md)). They're an English rewrite of the rules sheet the owner supplied on 2026-12-21 (in Dutch). The names in examples (Bas, Tom, the kitchen, the cake) are only examples.
+**These rules are authoritative.** They replace the "Rules for our game" section and the `ClueKind` list in [plan.md](plan.md), Phase 2 ([ADR 0004](decisions/0004-rules-sheet-supersedes-plan-rules.md)). They're an English rewrite of the rules sheet the owner supplied on 2026-12-21 (in Dutch), changed by [ADR 0006](decisions/0006-furniture-marks-free-cells.md): in the 3D game, **furniture marks where people can stand**, and named objects are props that anchor clues. The names in examples (Bas, Tom, the kitchen, the cake) are only examples.
 
 The `code` column suggests identifiers for `#lib/case/types.ts`. PBI-015 settles the final names.
 
@@ -14,19 +14,33 @@ A murder sudoku works like a sudoku, but with people on a floor plan. The board 
 - **Columns are letters** (A, B, C…) and **rows are numbers** (1, 2, 3…), with row 1 at the top. A cell is named like `A1`, `H8`.
 - The grid is divided into **rooms**. Every room has a **name** that is unique within the case and is shown on the board ("Kitchen", "Conservatory").
 - Rooms are separated by walls. Doors are visual only.
-- Some cells hold an **object**: a small item such as a cake, a plant or a tennis racket. Each object has a name and appears once per case. A legend lists the case's objects.
-- Rooms also hold **furniture** (beds, tables, sofas…). Furniture is decoration: it doesn't affect the rules.
+- Rooms hold **furniture**, and every furniture kind is either:
+  - **standable**: floor, rug, chair, sofa, bed (and similar theme kinds, like a bench). People sit on chairs and sofas, lie on beds, stand on rugs and floor;
+  - **blocking**: table, bookshelf, cabinet, plant, lamp, appliances like a coffee machine. Nobody stands there.
+- Some cells hold an **object**: a small named item such as the cake, the book or the running shirt, placed on blocking furniture (the cake on the kitchen table) or standing on its own as a blocking item (a large potted plant). Each object appears once per case and is a clue anchor. A legend lists the case's objects.
+- A cell is **blocked** if it holds blocking furniture or an object; every other cell is **free**.
 
 ## Rules
 
 1. **Every row and every column holds exactly one person.** The victim counts. A room may hold several people, and a room may be empty.
-2. **Nobody can stand on an object.** People can stand anywhere else, furniture included.
+2. **Nobody can stand on a blocked cell** (blocking furniture or an object). People stand only on free cells: free floor or standable furniture.
 3. **"Beside" means orthogonally adjacent and in the same room.** Diagonal doesn't count, and neither does adjacency through a wall. **"Diagonally beside"** means the diagonally adjacent cell, also in the same room.
 4. **"Above" means in a higher row** (a smaller row number), whatever the column. **"Exactly one row above"** means the row directly above, in any column. Below, left of and right of work the same way.
 5. **The victim has no clues.** The victim lies on the last free cell. **The murderer is the only suspect in the same room as the victim.**
 6. Every clue is true in the solution, and the clues together have exactly one solution.
 
 People: N in total, N−1 suspects plus 1 victim. "Someone" in a clue is always a suspect, never the victim.
+
+### Rule sets
+
+Rules are configurable ([ADR 0006](decisions/0006-furniture-marks-free-cells.md)). Every board rule and every clue is a named predicate over a case and a placement that returns `satisfied`, `broken` or `open`; a **rule set** is a list of board-rule predicates, and a case names the one it uses.
+
+| Rule set | Rule 2 is | Use |
+|----------|-----------|-----|
+| `default` | Nobody on a blocked cell (blocking furniture or object). | The 3D game; what the generator produces. |
+| `sheet` | Nobody on an object; all furniture is standable. | The original rules sheet ([ADR 0004](decisions/0004-rules-sheet-supersedes-plan-rules.md)), kept as an alternative. |
+
+Rules 1 and 3–6 are the same in both.
 
 ## Clue kinds
 
@@ -60,6 +74,15 @@ Every clue is about one suspect (the clue's subject, "Bas" below), except the an
 | Bas stood beside two objects. | Count the objects orthogonally adjacent to him, in his room. Also "not beside any object" (count 0). | `besideObjectCount` |
 | Bas stood in the same row as the cake. | In that row; the column doesn't matter. The same for column. | `sameRowAsObject`, `sameColAsObject` |
 
+### On or near furniture
+
+From [plan.md](plan.md) Phase 2, back with [ADR 0006](decisions/0006-furniture-marks-free-cells.md). Furniture clues name a kind, not one piece ("a chair", not "the chair").
+
+| Example | Meaning | code |
+|---------|---------|------|
+| Bas was sitting on a chair. | His cell holds that standable kind (sitting on a chair or sofa, lying on a bed, standing on a rug). Also "wasn't on a bed". | `onFurniture`, `notOnFurniture` |
+| Bas stood beside a bookshelf. | Orthogonally adjacent, in the same room, to at least one piece of that kind (rule 3). | `besideFurniture` |
+
 ### Relative to someone else
 
 | Example | Meaning | code |
@@ -74,7 +97,8 @@ Every clue is about one suspect (the clue's subject, "Bas" below), except the an
 
 - **Clue cards:** each suspect's clues are shown together.
 - **Notes grid:** a blank copy of the board for puzzling. Put a cross where someone can't stand, or the first letter of a name.
+- **Free-cell hints:** hovering a cell shows whether it's free; an optional setting shows all free cells at once (ADR 0006).
 
-## Not decided by the sheet
+## Not decided yet
 
-These are in [open-questions.md](backlog/open-questions.md): the language of in-game text (Q-06), how directions read when the 3D camera rotates (Q-16), whether the player places the victim (Q-17), whether the solver may use the victim-room rule (Q-18), how many objects a case has (Q-19), and which relations can be anonymous (Q-22).
+These are in [open-questions.md](backlog/open-questions.md): the language of in-game text (Q-06), how directions read when the 3D camera rotates (Q-16), whether the player places the victim (Q-17), whether the solver may use the victim-room rule (Q-18), how many objects and blocked cells a case has (Q-19), and which relations can be anonymous (Q-22).
