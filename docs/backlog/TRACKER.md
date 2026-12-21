@@ -5,8 +5,8 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: none
-- Next up (ready, in order): SPIKE-001, PBI-002, PBI-003, PBI-004, PBI-005, PBI-006
+- In progress: none (SPIKE-001 in review)
+- Next up (ready, in order): PBI-002, PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
 - Blocked: none
 - Rules: [docs/rules.md](../rules.md) overrides plan.md's rules ([ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md), [ADR 0006](../decisions/0006-furniture-marks-free-cells.md): furniture marks free cells, rules are predicates)
@@ -87,7 +87,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 ## Bugs and spikes
 | ID | Title | Phase | Status | Severity / timebox | Model |
 |----|-------|-------|--------|--------------------|-------|
-| [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | ready | timebox 2h | opus-medium |
+| [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | review | timebox 2h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 24 open, 6 answered.
+See [open-questions.md](open-questions.md): 23 open, 7 answered.
