@@ -33,13 +33,13 @@ let spineTex: Texture | undefined;
 const spineMap = (): Texture => (spineTex ??= spine());
 
 /** Four turned legs at (±x, ±z). */
-const legs = (x: number, z: number, h: number, r: number, m: Material): Group =>
+export const legs = (x: number, z: number, h: number, r: number, m: Material): Group =>
 	group(
 		[-1, 1].flatMap((sx) => [-1, 1].map((sz) => mesh(turnedLeg(h, r), m, [sx * x, 0, sz * z])))
 	);
 
 /** A small brass knob on a front face. */
-const knob = (at: V3): Group =>
+export const knob = (at: V3): Group =>
 	group(
 		[
 			mesh(
@@ -52,7 +52,7 @@ const knob = (at: V3): Group =>
 						[0.02, 0.024],
 						[0, 0.03]
 					],
-					12
+					8
 				),
 				brass(),
 				[0, 0, 0]
@@ -150,7 +150,7 @@ export const bookshelf = (w: number, h: number, d: number, seed: number): Group 
 					[0.012, 0.08],
 					[0, 0.08]
 				],
-				16
+				8
 			),
 			brass(),
 			[-w * 0.25, h + 0.09, 0]
@@ -229,7 +229,7 @@ export const roundTable = (r: number, h: number, m: Material): Group =>
 					[r - 0.01, h],
 					[0, h]
 				],
-				48
+				14
 			),
 			m,
 			[0, 0, 0]
@@ -249,7 +249,7 @@ export const roundTable = (r: number, h: number, m: Material): Group =>
 					[0.05, h - 0.04],
 					[0, h - 0.04]
 				],
-				32
+				14
 			),
 			m
 		)
@@ -291,7 +291,7 @@ export const floorLamp = (shade: string): Group =>
 					[0.02, 0.85],
 					[0, 0.85]
 				],
-				12
+				8
 			),
 			brass()
 		),
@@ -299,7 +299,7 @@ export const floorLamp = (shade: string): Group =>
 	]);
 
 /** A conical shade, open at both ends, glowing from inside. */
-const lampShade = (rb: number, rt: number, h: number, color: string, at: V3): Group => {
+export const lampShade = (rb: number, rt: number, h: number, color: string, at: V3): Group => {
 	const pts: [number, number][] = Array.from({ length: 9 }, (_, i) => [
 		rb + (rt - rb) * (i / 8) + (i % 2) * 0.004,
 		(h * i) / 8
@@ -307,7 +307,7 @@ const lampShade = (rb: number, rt: number, h: number, color: string, at: V3): Gr
 	return group(
 		[
 			mesh(
-				lathe(`shade${rb},${rt},${h}`, pts, 24),
+				lathe(`shade${rb},${rt},${h}`, pts, 16),
 				glow(color, '#ffc27a', 1.6),
 				[0, 0, 0],
 				0,
@@ -367,7 +367,7 @@ export const plant = (seed: number, scale = 1, potColor = '#b4643f'): Group => {
 					[0.13, 0.18],
 					[0, 0.18]
 				],
-				32
+				14
 			),
 			ceramic(potColor)
 		),
@@ -379,7 +379,7 @@ export const plant = (seed: number, scale = 1, potColor = '#b4643f'): Group => {
 					[0.128, 0],
 					[0, 0.005]
 				],
-				24
+				8
 			),
 			painted('#3b2618'),
 			[0, 0.18, 0]
@@ -459,7 +459,7 @@ export const flowers = (seed: number, vase: string): Group => {
 					[0.028, 0.12],
 					[0, 0.12]
 				],
-				20
+				14
 			),
 			ceramic(vase)
 		),
@@ -546,7 +546,7 @@ export const kitchen = (len: number): Group => {
 						[0.07, 0.01],
 						[0, 0.012]
 					],
-					20
+					14
 				),
 				iron(),
 				[len / 2 - 0.25 + s * 0.1, 0.5, 0.01]
@@ -578,7 +578,7 @@ export const kitchen = (len: number): Group => {
 						[0.03, 0.12 + (i % 2) * 0.03],
 						[0, 0.12 + (i % 2) * 0.03]
 					],
-					16
+					8
 				),
 				ceramic(['#e9d8a6', '#d98e73', '#9cc0d6', '#f1e9dc'][i]),
 				[-len * 0.15 - 0.3 + i * 0.13, 0.93, -0.12]
@@ -597,7 +597,7 @@ export const kitchen = (len: number): Group => {
 								[0.09, 0.016],
 								[0, 0.006]
 							],
-							24
+							8
 						),
 						ceramic('#f6f1e7')
 					)
@@ -620,7 +620,7 @@ export const teacup = (color: string): Group =>
 					[0.055, 0.008],
 					[0, 0.004]
 				],
-				20
+				14
 			),
 			ceramic('#f8f3ea')
 		),
@@ -635,7 +635,7 @@ export const teacup = (color: string): Group =>
 					[0.031, 0.045],
 					[0, 0.03]
 				],
-				20
+				14
 			),
 			ceramic(color)
 		)
@@ -680,7 +680,7 @@ export const fireplace = (): Group =>
 						[0.03, 0.12],
 						[0, 0.18 - i * 0.02]
 					],
-					12
+					8
 				),
 				glow('#ffb35c', '#ff8a2a', 3.2),
 				[x, 0.1, 0.1],
@@ -700,7 +700,7 @@ export const fireplace = (): Group =>
 						[0.022, 0.11],
 						[0, 0.11]
 					],
-					12
+					8
 				),
 				brass(),
 				[x, 0.8, 0.05]
@@ -718,7 +718,7 @@ export const fireplace = (): Group =>
 					[0.06, 0.02],
 					[0, 0.02]
 				],
-				24
+				8
 			),
 			brass(),
 			[0, 0.88, 0.05]

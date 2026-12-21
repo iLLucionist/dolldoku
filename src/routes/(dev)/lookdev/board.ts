@@ -33,7 +33,67 @@ export const gridUniforms = {
 };
 export const COLS = 'ABCDE';
 
-export type Cutaway = 'fold' | 'lower' | 'fade' | 'off';
+export type Cutaway = 'xray' | 'fold' | 'lower' | 'fade' | 'off';
+
+/**
+ * X-ray inputs shared by every wall: cursor (0..1, y up), drawing-buffer size, hole radius (fraction
+ * of screen height), whether the cursor is on the board, the view depth of the hovered floor point
+ * (walls in front of it open up), and the master switch.
+ */
+export const xray = {
+	uXCursor: { value: new Vector2(0.5, 0.5) },
+	uXRes: { value: new Vector2(1, 1) },
+	uXRadius: { value: 0.14 },
+	uXOn: { value: 0 },
+	uXDepth: { value: 0 },
+	uXEnable: { value: 0 }
+};
+
+/**
+ * Smooth alpha (round 2 used a Bayer dither, which looks grainy without temporal antialiasing):
+ * the wall's own fade times a soft circular hole round the cursor, for parts in front of the
+ * hovered point. Walls are drawn as transparent, sorted back to front, after the opaque scene.
+ */
+const XRAY_GLSL = `
+	float xAlpha = 1.0;
+	if (uXEnable > 0.5) {
+		vec2 xd = (gl_FragCoord.xy / uXRes - uXCursor) * vec2(uXRes.x / uXRes.y, 1.0);
+		float inFront = smoothstep(uXDepth + 0.05, uXDepth - 0.25, -vViewPosition.z);
+		float hole = (1.0 - smoothstep(uXRadius * 0.35, uXRadius, length(xd))) * uXOn * inFront;
+		xAlpha = min(uXWall, 1.0 - hole * 0.9);
+		if (xAlpha < 0.01) discard;
+	}
+`;
+
+/** Patches a wall's materials once with the x-ray shader; its own fade lives in `userData.xWall`. */
+const patchWall = (w: WallRig): { value: number } => {
+	const existing = w.pivot.userData.xWall as { value: number } | undefined;
+	if (existing) return existing;
+	const uXWall = { value: 1 };
+	w.pivot.userData.xWall = uXWall;
+	for (const m of w.mats as (Material & { isMeshStandardMaterial?: boolean })[]) {
+		if (!m.isMeshStandardMaterial) continue;
+		m.onBeforeCompile = (shader) => {
+			Object.assign(shader.uniforms, xray, { uXWall });
+			shader.fragmentShader = shader.fragmentShader
+				.replace(
+					'void main() {',
+					'uniform vec2 uXCursor, uXRes; uniform float uXRadius, uXOn, uXDepth, uXEnable, uXWall;\nvoid main() {'
+				)
+				.replace(
+					'#include <clipping_planes_fragment>',
+					'#include <clipping_planes_fragment>' + XRAY_GLSL
+				)
+				.replace(
+					'#include <opaque_fragment>',
+					'diffuseColor.a *= xAlpha;\n#include <opaque_fragment>'
+				);
+		};
+		m.customProgramCacheKey = () => 'xray-wall';
+		m.needsUpdate = true;
+	}
+	return uXWall;
+};
 export type Board = {
 	root: Group;
 	cols: Sprite[];
@@ -149,14 +209,23 @@ export const updateCutaway = (
 	dz: number,
 	tilt: number,
 	mode: Cutaway,
-	fold: number
+	fold: number,
+	xr: { angle: number; min: number } = { angle: 60, min: 0.15 }
 ): boolean => {
 	let moving = false;
 	const lean = smooth(0.12, 0.45, tilt);
+	xray.uXEnable.value = mode === 'xray' ? 1 : 0;
+	// x-ray: a wall fades when the angle between its outside and the camera is under `angle`
+	const c0 = Math.cos(MathUtils.degToRad(Math.min(179, xr.angle + 20)));
+	const c1 = Math.cos(MathUtils.degToRad(xr.angle));
 	for (const w of walls) {
 		const d = w.n[0] * dx + w.n[1] * dz;
 		const target =
-			mode === 'off' ? 0 : (w.outer ? smooth(0.0, 0.25, d) : smooth(0.3, 0.75, Math.abs(d))) * lean;
+			mode === 'off'
+				? 0
+				: mode === 'xray'
+					? smooth(c0, c1, w.outer ? d : Math.abs(d)) * lean
+					: (w.outer ? smooth(0.0, 0.25, d) : smooth(0.3, 0.75, Math.abs(d))) * lean;
 		const cur = (w.pivot.userData.f as number | undefined) ?? 0;
 		const f = Math.abs(target - cur) < 0.002 ? target : MathUtils.lerp(cur, target, 0.18);
 		if (f !== target) moving = true;
@@ -167,15 +236,19 @@ export const updateCutaway = (
 		const low = (w.outer ? 0.22 : 0.14) / w.h;
 		w.content.scale.y =
 			mode === 'lower' || (mode === 'fold' && !w.outer) ? MathUtils.lerp(1, low, f) : 1;
+		const xWall = mode === 'xray' ? MathUtils.lerp(1, xr.min, f) : 1;
+		patchWall(w).value = xWall;
 		const opacity = mode === 'fade' ? MathUtils.lerp(1, 0.15, f) : 1;
 		for (const m of w.mats as (Material & { opacity: number })[]) {
-			const fading = opacity < 0.999;
+			// x-ray walls are always blended (the cursor hole can open any of them)
+			const fading = opacity < 0.999 || mode === 'xray';
 			if (m.transparent !== fading) {
 				m.transparent = fading;
 				m.needsUpdate = true;
 			}
 			m.opacity = opacity;
-			m.depthWrite = !fading;
+			// a mostly faded wall stops writing depth, so AO and the walls behind see through it
+			m.depthWrite = mode === 'xray' ? xWall > 0.5 : !fading;
 		}
 	}
 	return moving;

@@ -4,8 +4,10 @@
 	import { OrbitControls } from '@threlte/extras';
 	import { MathUtils, PMREMGenerator, Spherical, Vector3, type OrthographicCamera } from 'three';
 	import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+	import { step } from './timing.ts';
 	import type { OrbitControls as Controls } from 'three/examples/jsm/controls/OrbitControls.js';
 	import PostFX from './PostFX.svelte';
+	import Cast from './Cast.svelte';
 	import Room from './Room.svelte';
 	import { cameraActions, view, vibe } from './vibe.svelte.ts';
 
@@ -13,7 +15,10 @@
 
 	// Image-based light: a soft studio room baked into a PMREM, for bounce light and reflections.
 	const pmrem = new PMREMGenerator(renderer);
-	const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+	const envMap = step(
+		'environment map (PMREM)',
+		() => pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+	);
 	scene.environment = envMap;
 	$effect(() => {
 		scene.environmentIntensity = vibe.env.intensity;
@@ -25,7 +30,9 @@
 		pmrem.dispose();
 	});
 	const target: [number, number, number] = [0, 0.3, 0];
-	const baseZoom = Math.min(size.current.width, size.current.height) / 8.8;
+	// (a tab mounted hidden has a zero-size canvas: fall back to the window, or the view starts blank)
+	const baseZoom =
+		Math.min(size.current.width || innerWidth, size.current.height || innerHeight) / 8.8;
 	const ISO_PHI = Math.acos(1 / Math.sqrt(3)); // ≈54.7° from straight down: the classic isometric tilt
 	const QUARTER = Math.PI / 2;
 
@@ -176,7 +183,7 @@
 
 <svelte:window {onkeydown} />
 
-<T.Color attach="background" args={['#160f0a']} />
+<T.Color attach="background" args={[vibe.background]} />
 
 <!-- starts at the classic isometric view: azimuth 45°, on the (1, 1, 1) diagonal -->
 <T.OrthographicCamera
@@ -226,4 +233,5 @@
 <T.HemisphereLight args={[vibe.fill.sky, vibe.fill.ground, vibe.fill.intensity]} />
 
 <Room />
+<Cast />
 <PostFX />

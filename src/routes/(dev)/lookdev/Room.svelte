@@ -5,6 +5,7 @@
 	import {
 		DirectionalLight,
 		HemisphereLight,
+		PointLight,
 		type OrthographicCamera,
 		Plane,
 		Raycaster,
@@ -13,6 +14,7 @@
 		Vector3
 	} from 'three';
 	import {
+		xray,
 		gridUniforms,
 		buildBoard,
 		cellAt,
@@ -23,13 +25,29 @@
 	} from './board.ts';
 	import { buildHouse, disposeTree, F, roomAt } from './house.ts';
 	import { disposeKit } from './kit.ts';
+	import { mergeStatic, unifyMaterials } from './merge.ts';
+	import { record, step } from './timing.ts';
 	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
-	const house = buildHouse();
-	const board = buildBoard(house.rooms);
-	const world = buildWorldLabels(house.rooms, () => invalidate());
+	record('script start (ms since navigation)', performance.now());
+	const house = step('build house (geometry + canvas textures)', buildHouse);
+	// one mesh per material for everything static (walls stay separate: they fade one by one)
+	step('merge static meshes', () =>
+		mergeStatic(
+			house.root,
+			house.walls.map((w) => w.pivot)
+		)
+	);
+	step('unify materials', () => unifyMaterials(house.root));
+	// patch the x-ray wall shaders now, before the background compile (not during the first frame)
+	updateCutaway(house.walls, 0.7, 0.7, 0.8, vibe.board.cutaway, vibe.board.fold, {
+		angle: vibe.board.xrayAngle,
+		min: vibe.board.xrayMin
+	});
+	const board = step('build board overlay', () => buildBoard(house.rooms));
+	const world = step('build world labels', () => buildWorldLabels(house.rooms, () => invalidate()));
 	// The plaques draw on top of everything (after the post chain), so walls and furniture never hide
 	// them; the overlay scene gets its own soft light and the same environment for the brass.
 	const overlayLights = [
@@ -101,7 +119,12 @@
 			const h = Math.hypot(dir.x, dir.z) || 1;
 			const [dx, dz] = [dir.x / h, dir.z / h];
 			const b = vibe.board;
-			const moving = updateCutaway(house.walls, dx, dz, Math.sin(sph.phi), b.cutaway, b.fold);
+			const moving = updateCutaway(house.walls, dx, dz, Math.sin(sph.phi), b.cutaway, b.fold, {
+				angle: b.xrayAngle,
+				min: b.xrayMin
+			});
+			xray.uXRadius.value = b.xrayRadius;
+			renderer.getDrawingBufferSize(xray.uXRes.value);
 			const zoom = (cam as OrthographicCamera).zoom;
 			const p = cam.position;
 			const key =
@@ -115,6 +138,10 @@
 				if (b.labelStyle === 'screen') project();
 			}
 			last = key;
+			if (focusLight.intensity > 0 && focusLight.position.distanceTo(focusGoal) > 0.005) {
+				focusLight.position.lerp(focusGoal, 0.12);
+				invalidate();
+			}
 			if (moving) invalidate();
 		},
 		{ autoInvalidate: false }
@@ -135,6 +162,7 @@
 		last = '';
 		void b.cutaway;
 		void b.fold;
+		void (b.xrayAngle + b.xrayMin + b.xrayRadius);
 		invalidate();
 	});
 
@@ -152,21 +180,46 @@
 		const cell = ray.ray.intersectPlane(floor, hit) ? cellAt(hit.x, hit.z) : null;
 		board.marker.visible = !!cell;
 		gridUniforms.uOn.value = cell ? 1 : 0;
+		// x-ray hole: walls between the camera and the hovered floor point open up round the cursor
+		// (in front of the board's center when the cursor isn't over the floor)
+		xray.uXOn.value = 1;
+		xray.uXCursor.value.set((ev.clientX - r.left) / r.width, 1 - (ev.clientY - r.top) / r.height);
+		const focus = cell ? hit.clone() : new Vector3(0, F, 0);
+		xray.uXDepth.value = -focus.applyMatrix4(camera.current.matrixWorldInverse).z;
 		gridUniforms.uHover.value.set(hit.x, hit.z);
 		invalidate();
 		if (cell) board.marker.position.set(cell[0] - 2, F + 0.03, cell[1] - 2);
-		const text = cell
-			? `${cellName(cell)} · ${roomAt(house.rooms, hit.x, hit.z)?.name.toLowerCase() ?? ''}`
-			: '';
+		const room = cell ? roomAt(house.rooms, hit.x, hit.z) : undefined;
+		if (room)
+			focusGoal.set((room.x[0] + room.x[1]) / 2, vibe.focus.height, (room.z[0] + room.z[1]) / 2);
+		const text = cell ? `${cellName(cell)} · ${room?.name.toLowerCase() ?? ''}` : '';
 		if (text !== view.hover) {
 			view.hover = text;
 			invalidate();
 		}
 	};
 	renderer.domElement.addEventListener('pointermove', onmove);
+	/** The room-focus light: eases to the centre of the hovered room. */
+	const focusLight = new PointLight('#ffc27a', 0, 3.2, 1.6);
+	const focusGoal = new Vector3(-1, 1.1, -1);
+	focusLight.position.copy(focusGoal);
+	$effect(() => {
+		focusLight.intensity = vibe.focus.intensity;
+		focusLight.color.set(vibe.focus.color);
+		focusGoal.y = vibe.focus.height;
+		invalidate();
+	});
+	const onleave = (): void => {
+		xray.uXOn.value = 0;
+		gridUniforms.uOn.value = 0;
+		board.marker.visible = false;
+		invalidate();
+	};
+	renderer.domElement.addEventListener('pointerleave', onleave);
 
 	onDestroy(() => {
 		renderer.domElement.removeEventListener('pointermove', onmove);
+		renderer.domElement.removeEventListener('pointerleave', onleave);
 		disposeTree(house.root);
 		disposeTree(board.root);
 		for (const s of [...board.cols, ...board.rows, ...board.tags.map((t) => t.sprite)]) {
@@ -183,6 +236,9 @@
 <T is={house.root} />
 <T is={board.root} />
 <T is={world.root} />
+
+<!-- the room-focus light: warm, over the hovered room (gaslight mood) -->
+<T is={focusLight} />
 
 {#each house.lamps as l, i (i)}
 	<T.PointLight
