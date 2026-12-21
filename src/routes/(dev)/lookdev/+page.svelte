@@ -1,14 +1,27 @@
 <!-- @component Lookdev. SPIKE-002 (throwaway): a tilt-shift dollhouse vibe check with a Tweakpane panel for the look knobs. -->
 <script lang="ts">
 	import { Canvas } from '@threlte/core';
+	import { onMount } from 'svelte';
 	import { NoToneMapping, PCFSoftShadowMap } from 'three';
 	import { Pane } from 'tweakpane';
 	import Scene from './Scene.svelte';
-	import { vibe } from './vibe.svelte.ts';
+	import { cameraActions, vibe, type CameraAction } from './vibe.svelte.ts';
+
+	const buttons: [CameraAction, string, string][] = [
+		['top', 'Top', '1'],
+		['iso', 'Iso', '2'],
+		['side', 'Side', '3'],
+		['left', '⟲', 'Q'],
+		['right', '⟳', 'E'],
+		['zoomIn', '+', '+'],
+		['zoomOut', '−', '−'],
+		['reset', 'Reset', 'R']
+	];
 
 	let panel: HTMLDivElement;
 
-	$effect(() => {
+	// Build the panel once: inside an $effect it would track every knob it reads and rebuild on each change.
+	onMount(() => {
 		const pane = new Pane({ container: panel, title: 'Vibe (SPIKE-002)' });
 		const tilt = pane.addFolder({ title: 'Tilt-shift' });
 		tilt.addBinding(vibe.tilt, 'offset', { min: -0.5, max: 0.5, step: 0.01 });
@@ -38,7 +51,6 @@
 		grade.addBinding(vibe.grade, 'brightness', { min: -0.5, max: 0.5, step: 0.01 });
 		grade.addBinding(vibe.grade, 'vignette', { min: 0, max: 1, step: 0.01 });
 		grade.addBinding(vibe.grade, 'grain', { min: 0, max: 0.3, step: 0.005 });
-		pane.addBinding(vibe.view, 'zoom', { min: 0.5, max: 3, step: 0.05 });
 		pane.addButton({ title: 'Copy settings as JSON' }).on('click', () => {
 			void navigator.clipboard.writeText(JSON.stringify(vibe, null, 2));
 		});
@@ -54,11 +66,50 @@
 	</Canvas>
 </div>
 <div class="panel" bind:this={panel}></div>
+<div class="toolbar">
+	{#each buttons as [action, label, key] (action)}
+		<button type="button" title="{label} ({key})" onclick={() => cameraActions[action]?.()}>
+			{label} <kbd>{key}</kbd>
+		</button>
+	{/each}
+	<span class="hint">drag: orbit · right-drag: pan · wheel: zoom</span>
+</div>
 
 <style>
 	.stage {
 		position: fixed;
 		inset: 0;
+	}
+	.toolbar {
+		position: fixed;
+		left: 8px;
+		bottom: 8px;
+		display: flex;
+		gap: 4px;
+		align-items: center;
+		font:
+			12px system-ui,
+			sans-serif;
+	}
+	.toolbar button {
+		background: #2b2f36;
+		color: #e6e6e6;
+		border: 1px solid #444a55;
+		border-radius: 4px;
+		padding: 4px 8px;
+		cursor: pointer;
+	}
+	.toolbar button:hover {
+		background: #3a404a;
+	}
+	.toolbar kbd {
+		opacity: 0.55;
+		font-size: 10px;
+	}
+	.hint {
+		color: #cdb9a0;
+		opacity: 0.7;
+		margin-left: 6px;
 	}
 	.panel {
 		position: fixed;

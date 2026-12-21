@@ -131,7 +131,7 @@
 <!-- tabletop and the dollhouse base -->
 <Block
 	at={[0, -0.5, 0]}
-	size={[30, 0.2, 30]}
+	size={[120, 0.2, 120]}
 	color="#3b2618"
 	roughness={0.55}
 	radius={0}
