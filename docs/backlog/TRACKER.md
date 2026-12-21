@@ -91,4 +91,4 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 21 open, 9 answered.
+See [open-questions.md](open-questions.md): 22 open, 9 answered.

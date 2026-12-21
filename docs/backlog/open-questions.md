@@ -111,6 +111,11 @@ WebGL needs a browser, and "Claude reads the grid" can mean the coding session o
 Hover, a click on the room or its name, zooming in, or the room the camera is centered on? And does focus follow the selected suspect's hovered cell? **Affects:** PBI-013, PBI-057.
 **Proposed:** try hover (after a short delay, so sweeping the mouse doesn't flicker) and zoom-in in the P1 experiment; keep whichever feels calm. A selected room stays in focus until you select another or click outside.
 
+<a id="q-31"></a>
+### Q-31 — Free camera orbit in the game, or only in the dev views?
+In SPIKE-002 the owner asked for free orbit (all the way round, limited tilt), zoom, and Top / Iso / Side presets. [PBI-008](phases/P1-look-development/PBI-008-lookdev-route-camera-and-room-shell.md) says isometric with 90° turns and "no free orbit". Free orbit also means the cutaway walls and the row and column labels must follow any angle, not just four. **Affects:** PBI-008, PBI-010, PBI-021, PBI-024 (tile picking at any angle).
+**Proposed:** free orbit everywhere, with the tilt limited between top-down and about 80°, eased Top / Iso / Side presets, and Q/E for 90° turns; walls nearest the camera fold down and labels follow the edges facing the camera.
+
 ## Answered
 
 <a id="q-02"></a>

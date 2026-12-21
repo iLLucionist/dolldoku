@@ -59,7 +59,9 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - PBI-012: start from the table above; tone-map before grading and grain; re-apply knobs on pass rebuilds; keep the quality toggle (AO is the obvious "low" cut).
 - PBI-008: low interior walls (≈0.45), back walls ≈1.6 with a trim cap; frame the board at about min(w, h) / 8.8.
 - PBI-013 and PBI-046: the readability-versus-blur tension is real; keying the blur to zoom (PBI-046) may be how to get both.
-- PBI-013: add `@tweakpane/core` with `tweakpane`.
+- PBI-013: add `@tweakpane/core` with `tweakpane`; build the pane once (`onMount`), never in an `$effect` that reads the knobs, or every change rebuilds the pane and cuts off the drag.
+- **Camera (owner, 2026-12-21): free orbit wanted,** which changes PBI-008's "no free orbit". The spike now has `OrbitControls` (drag to orbit 360°, tilt limited to between straight down and ≈83°, wheel zoom to the cursor, right-drag pan, damping) plus eased presets: Top (1), Iso (2), Side (3), turn 90° (Q/E), zoom (+/−), Reset (R), also as buttons. Presets snap the azimuth to the nearest 90° (top, side) or 45° + 90° (iso). Actions chain onto the current flight's goal, so quick key presses add up. PBI-008 needs refining when the spike closes; see Q-31.
+- **Asked by the owner, not built yet:** walls nearest the camera folding down as it orbits (PBI-008's cutaway, now for any angle), A–E / 1–5 labels beside the board edges that move to the edges facing the camera (city-builder style), and a very subtle grid line per cell. Candidates for a SPIKE-002 follow-up round or straight into PBI-008 and PBI-010.
 
 ## Links
 - [postprocessing TiltShiftEffect](https://pmndrs.github.io/postprocessing/public/docs/class/src/effects/TiltShiftEffect.js~TiltShiftEffect.html)
@@ -68,3 +70,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 ## Log
 - 2026-12-21 — Created on the owner's request and started (timebox 1h).
 - 2026-12-21 — Built the throwaway room on `/lookdev`; fixed black blotches (tone-map order) and the tilt-shift reset; findings written. Set to `review`, waiting for the owner's verdict.
+- 2026-12-21 — Owner feedback: sliders didn't work (pane rebuilt on each change; fixed) and the camera couldn't move. Added orbit, zoom, pan and view presets; asked-for cutaway, labels and grid recorded above.
