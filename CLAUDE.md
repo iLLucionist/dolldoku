@@ -56,13 +56,15 @@ Full rules in [code-style.md](docs/conventions/code-style.md). The owner's prefe
 
 ## Key commands
 
-**Yarn 4, never npm.** _Commands filled in during Phase 0 (PBI-002 to PBI-006)._
+**Yarn 4, never npm** (Node 26 LTS; Yarn via Corepack). _Rest filled in during Phase 0 (PBI-003 to PBI-006)._
 
 | Task | Command |
 |------|---------|
-| Dev server | _tbd_ |
-| Tests | _tbd_ |
-| Lint | _tbd_ |
-| Type-check | _tbd_ |
-| Format | _tbd_ |
+| Install | `yarn install` (`--immutable` in CI) |
+| Dev server | `yarn dev` (dev-only routes: `/lookdev`, `/lab`) |
+| Build / preview | `yarn build` (static SPA in `build/`) / `yarn preview` |
+| Tests | `yarn test` |
+| Lint | `yarn lint` (Prettier check + ESLint) |
+| Type-check | `yarn check` |
+| Format | `yarn format` |
 | Rebuild tracker | _tbd_ |

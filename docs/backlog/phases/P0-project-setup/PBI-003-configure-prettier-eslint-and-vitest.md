@@ -63,6 +63,7 @@ As a developer, I want formatting, linting and tests set up to match our convent
 - Boundaries: `eslint-plugin-boundaries` expresses the allowed-dependency table directly (check it supports flat config and the `#lib` subpath import); plain `no-restricted-imports` patterns per folder are the fallback. Keep the config's table in the same order as architecture.md, so the two are easy to compare.
 - `Date.now()` is banned by convention in generation code; add it to the same rule for `src/lib/case` and `src/lib/gen` if it doesn't get in the way.
 - `tsconfig`: `strict: true` comes from `$app/tsconfig`; consider `noUncheckedIndexedAccess` (grids are indexed a lot). Note the choice in the Log.
+- From PBI-002: `.prettierignore` currently skips `docs/`, `CLAUDE.md` and `.obsidian/` as a stopgap so `yarn lint` passes; T1 decides whether docs are formatted (formatting them reflows 90+ Markdown files). `sv create`'s ESLint config uses `recommendedTypeChecked` with `projectService`, and `includeIgnoreFile(.gitignore)`. The seams are `export {};` plus a docstring, and `src/architecture.test.ts` already checks folders and docstrings against architecture.md; the boundary rules cover what it can't (imports).
 
 ## Test plan
 - Run `yarn lint`, `yarn check`, `yarn test` on the clean scaffold: all pass.
@@ -71,3 +72,4 @@ As a developer, I want formatting, linting and tests set up to match our convent
 ## Log
 - 2026-12-21 — Created.
 - 2026-12-21 — Refined from SPIKE-001.
+- 2026-12-21 — Refined from PBI-002.

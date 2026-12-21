@@ -43,9 +43,11 @@ As a developer, I want every push and pull request checked automatically, so tha
 - Yarn in CI: run `corepack enable` before `actions/setup-node` with `cache: yarn`, so the pinned `packageManager` version is used.
 - One job is enough; split into parallel jobs only if it gets slow.
 - Keep the workflow small, so P5 and P6 can add steps.
+- From PBI-002: pin `.nvmrc` to `26` (Node 26 LTS, [Q-02](../../open-questions.md#q-02)). Node 25+ doesn't bundle Corepack, so the workflow needs `npm i -g corepack` (the one npm call) before `corepack enable`; or use `actions/setup-node`'s own package-manager support if it reads `packageManager`. The `.yarn/install-state.gz` is ignored, so cache `node_modules` via the Yarn cache only. `NODE_USE_SYSTEM_CA` isn't needed on GitHub-hosted runners.
 
 ## Test plan
 - Open a test PR with a lint error: CI fails at the lint step. Remove it: CI passes.
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Refined from PBI-002.

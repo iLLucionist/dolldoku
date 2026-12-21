@@ -43,6 +43,7 @@ As a developer, I want a Threlte canvas with an orthographic camera looking at a
 - Orthographic frustum: size it from the canvas aspect ratio; Threlte's `T.OrthographicCamera` with `zoom` is the simplest start.
 - Use the versions from SPIKE-001; if the spike found API differences, follow those.
 - Keep it throwaway-friendly: PBI-008 replaces the camera with `CameraRig.svelte`.
+- From SPIKE-001 and PBI-002: the spike's scene worked as-is (`<Canvas>`, `T.OrthographicCamera makeDefault` with `zoom`, `oncreate={(c) => c.lookAt(0, 0, 0)}`). `GameScene.svelte` belongs in `src/lib/scene/` and is exported from `#lib/scene/index.ts` (the route imports only the seam); update `src/architecture.test.ts`'s "exports nothing yet" expectation for `scene` when it gets its first export. The home route is `src/routes/+page.svelte`; `ssr = false` is already set. Use `$app/env`, not `$app/environment`. A `<Canvas>` inside a `100vw` box gave a horizontal scrollbar in the spike; size it with `100%` of a full-viewport container instead.
 
 ## Test plan
 - Manual: dev server, resize the window, check the console, take a screenshot.
@@ -50,3 +51,4 @@ As a developer, I want a Threlte canvas with an orthographic camera looking at a
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Refined from PBI-002.
