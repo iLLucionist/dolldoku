@@ -46,6 +46,7 @@
 		"@threlte/core": "^8.7.0",
 		"@threlte/extras": "^9.25.1",
 		"culori": "^4.0.2",
+		"n8ao": "^2.1.2",
 		"postprocessing": "^6.39.6",
 		"three": "^0.187.0"
 	}

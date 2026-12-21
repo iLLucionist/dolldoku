@@ -2,13 +2,28 @@
 <script lang="ts">
 	import { T, useThrelte } from '@threlte/core';
 	import { OrbitControls } from '@threlte/extras';
-	import { MathUtils, Spherical, Vector3, type OrthographicCamera } from 'three';
+	import { MathUtils, PMREMGenerator, Spherical, Vector3, type OrthographicCamera } from 'three';
+	import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 	import type { OrbitControls as Controls } from 'three/examples/jsm/controls/OrbitControls.js';
 	import PostFX from './PostFX.svelte';
 	import Room from './Room.svelte';
 	import { cameraActions, vibe } from './vibe.svelte.ts';
 
-	const { size, invalidate } = useThrelte();
+	const { size, invalidate, scene, renderer } = useThrelte();
+
+	// Image-based light: a soft studio room baked into a PMREM, for bounce light and reflections.
+	const pmrem = new PMREMGenerator(renderer);
+	const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+	scene.environment = envMap;
+	$effect(() => {
+		scene.environmentIntensity = vibe.env.intensity;
+		invalidate();
+	});
+	$effect(() => () => {
+		scene.environment = null;
+		envMap.dispose();
+		pmrem.dispose();
+	});
 	const target: [number, number, number] = [0, 0.3, 0];
 	const baseZoom = Math.min(size.current.width, size.current.height) / 8.8;
 	const ISO_PHI = Math.acos(1 / Math.sqrt(3)); // ≈54.7° from straight down: the classic isometric tilt
@@ -140,6 +155,8 @@
 	shadow.camera.bottom={-4.5}
 	shadow.camera.near={1}
 	shadow.camera.far={30}
+	shadow.radius={vibe.key.softness}
+	shadow.blurSamples={12}
 	shadow.bias={-0.0004}
 	shadow.normalBias={0.015}
 />
