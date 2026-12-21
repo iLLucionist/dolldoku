@@ -197,7 +197,7 @@ export const rooms = (): RoomDef[] => [
 		name: 'BEDROOM',
 		x: [0.5, 2.5],
 		z: [-2.5, 0.5],
-		paper: floralStripe('#cfe4de', '#b6d4cd', '#d9664e', '#4f8a72'),
+		paper: floralStripe('#bfe0d8', '#9fcbc1', '#d9664e', '#3f7a64'),
 		floor: () =>
 			boxFloor(
 				fabric(
@@ -758,13 +758,7 @@ export const buildHouse = (): {
 		at(kitchenChair(), -1.25, 1.36),
 		at(kitchenChair(), -1.25, 2.1, pi),
 		// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
-		rugAt(
-			1.8,
-			1.3,
-			persian('#1a2a6a', '#9a1a2c', '#e8c060', '#c8a048', '#10162e', 14),
-			1.3,
-			1.55
-		),
+		rugAt(1.8, 1.3, persian('#1a2a6a', '#9a1a2c', '#e8c060', '#c8a048', '#10162e', 14), 1.3, 1.55),
 		at(
 			marbleFireplace(
 				marbleWhite,
