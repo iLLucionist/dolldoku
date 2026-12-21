@@ -184,7 +184,8 @@ export const rooms = (): RoomDef[] => [
 		x: [-2.5, 0.5],
 		z: [-2.5, 0.5],
 		paper: diaper('#1d3f2e', '#6e5a2c', '#c39a45'),
-		floor: () => plankFloor(3, 30, 25, 3, 3, 8),
+		// ebonised oak boards: darker than the parlour's honey herringbone, so the two read apart
+		floor: () => plankFloor(3, 18, 17, 3, 3, 8),
 		style: {
 			dado: 0.5,
 			wains: wood(WOOD.oak, undefined, 0.8),
@@ -697,7 +698,7 @@ export const buildHouse = (): {
 	const pi = Math.PI;
 	const furniture = group([
 		// library: Gothic Revival; bottle green, dark oak, oxblood leather, a Turkey-red carpet, brass
-		rugAt(1.7, 1.3, persian('#a01c14', '#1c2a44', '#e0b048', '#b8864a', '#2a120e', 11), -1.1, -1.0),
+		rugAt(1.7, 1.3, persian('#5a141a', '#1d3f2e', '#c39a45', '#8a6a3a', '#1a0a08', 11), -1.1, -1.0),
 		at(glazedBookcase(1.6, 1.3, 0.34, 3), -1.35, -2.33),
 		at(longcaseClock(), 0.02, -2.39),
 		at(chesterfield(0.82, '#5c1712'), -2.21, -1.15, pi / 2),
@@ -758,7 +759,7 @@ export const buildHouse = (): {
 		at(kitchenChair(), -1.25, 1.36),
 		at(kitchenChair(), -1.25, 2.1, pi),
 		// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
-		rugAt(1.8, 1.3, persian('#1a2a6a', '#9a1a2c', '#e8c060', '#c8a048', '#10162e', 14), 1.3, 1.55),
+		rugAt(1.8, 1.3, persian('#1a3296', '#b01830', '#f0c860', '#d0a850', '#0c1438', 14), 1.3, 1.55),
 		at(
 			marbleFireplace(
 				marbleWhite,
