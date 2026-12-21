@@ -12,7 +12,8 @@ import {
 	Scene,
 	Sprite,
 	SpriteMaterial,
-	type Material
+	type Material,
+	Vector2
 } from 'three';
 import { F, type RoomDef, type WallRig } from './house.ts';
 import { cellMarker, gridLines, label } from './textures.ts';
@@ -21,6 +22,15 @@ import { cellMarker, gridLines, label } from './textures.ts';
 export const overlay = new Scene();
 
 export const N = 5;
+
+/** Grid shader inputs: hover point (board x, z), whether it's on the board, faint and focus opacity, spot radius. */
+export const gridUniforms = {
+	uHover: { value: new Vector2() },
+	uOn: { value: 0 },
+	uBase: { value: 0.12 },
+	uFocus: { value: 0.9 },
+	uRadius: { value: 1.6 }
+};
 export const COLS = 'ABCDE';
 
 export type Cutaway = 'fold' | 'lower' | 'fade' | 'off';
@@ -49,17 +59,30 @@ export const buildBoard = (rooms: RoomDef[]): Board => {
 	const cols = [...COLS].map((c) => sprite(c, 0.3, true));
 	const rows = Array.from({ length: N }, (_, i) => sprite(String(i + 1), 0.3, true));
 	const tags = rooms.map((room) => ({ sprite: sprite(room.name, 0.2), room }));
-	const grid = new Mesh(
-		new PlaneGeometry(N, N),
-		new MeshBasicMaterial({
-			map: gridLines(N),
-			transparent: true,
-			depthWrite: false,
-			opacity: 0.35,
-			polygonOffset: true,
-			polygonOffsetFactor: -2
-		})
-	);
+	const gridMat = new MeshBasicMaterial({
+		map: gridLines(N),
+		transparent: true,
+		depthWrite: false,
+		polygonOffset: true,
+		polygonOffsetFactor: -2
+	});
+	// SimCity-style: the grid is faint everywhere and strong in a soft circle round the hovered point.
+	gridMat.onBeforeCompile = (shader) => {
+		Object.assign(shader.uniforms, gridUniforms);
+		shader.fragmentShader = shader.fragmentShader
+			.replace(
+				'void main() {',
+				'uniform vec2 uHover; uniform float uOn, uBase, uFocus, uRadius;\nvoid main() {'
+			)
+			.replace(
+				'#include <map_fragment>',
+				`#include <map_fragment>
+				vec2 gp = vec2(vMapUv.x * ${N.toFixed(1)} - ${(N / 2).toFixed(1)}, ${(N / 2).toFixed(1)} - vMapUv.y * ${N.toFixed(1)});
+				float spot = (1.0 - smoothstep(uRadius * 0.3, uRadius, distance(gp, uHover))) * uOn;
+				diffuseColor.a *= mix(uBase, uFocus, spot);`
+			);
+	};
+	const grid = new Mesh(new PlaneGeometry(N, N), gridMat);
 	grid.rotation.x = -Math.PI / 2;
 	grid.position.y = F + 0.026;
 	grid.renderOrder = 2;
@@ -133,9 +156,7 @@ export const updateCutaway = (
 	for (const w of walls) {
 		const d = w.n[0] * dx + w.n[1] * dz;
 		const target =
-			mode === 'off'
-				? 0
-				: (w.outer ? smooth(0.05, 0.45, d) : smooth(0.3, 0.75, Math.abs(d))) * lean;
+			mode === 'off' ? 0 : (w.outer ? smooth(0.0, 0.25, d) : smooth(0.3, 0.75, Math.abs(d))) * lean;
 		const cur = (w.pivot.userData.f as number | undefined) ?? 0;
 		const f = Math.abs(target - cur) < 0.002 ? target : MathUtils.lerp(cur, target, 0.18);
 		if (f !== target) moving = true;

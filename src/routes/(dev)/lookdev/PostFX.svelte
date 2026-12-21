@@ -4,6 +4,8 @@
 	import {
 		BlendFunction,
 		BloomEffect,
+		SMAAEffect,
+		SMAAPreset,
 		BrightnessContrastEffect,
 		EffectComposer,
 		EffectPass,
@@ -26,7 +28,7 @@
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
 	const composer = new EffectComposer(renderer, {
 		frameBufferType: HalfFloatType,
-		multisampling: 4
+		multisampling: vibe.msaa
 	});
 
 	const hueSat = new HueSaturationEffect();
@@ -38,6 +40,8 @@
 	let tilt: TiltShiftEffect | undefined;
 	let ssao: SSAOEffect | undefined;
 	let n8ao: N8AOPostPass | undefined;
+	let aoQuality = '';
+	const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
 	const bloom = new BloomEffect({ mipmapBlur: true, luminanceSmoothing: 0.25, radius: 0.7 });
 
 	/** Copies the knob values into the current effects. */
@@ -56,8 +60,14 @@
 			Object.assign(n8ao.configuration, {
 				intensity: vibe.ao.intensity,
 				aoRadius: vibe.ao.radius,
-				distanceFalloff: vibe.ao.radius * 1.5
+				distanceFalloff: vibe.ao.radius * 1.5,
+				halfRes: vibe.ao.halfRes
 			});
+		if (n8ao && aoQuality !== vibe.ao.quality) {
+			n8ao.setQualityMode(vibe.ao.quality);
+			aoQuality = vibe.ao.quality;
+		}
+		if (composer.multisampling !== vibe.msaa) composer.multisampling = vibe.msaa;
 		bloom.intensity = vibe.bloom.intensity;
 		bloom.luminanceMaterial.threshold = vibe.bloom.threshold;
 		hueSat.saturation = g.saturation;
@@ -72,14 +82,15 @@
 		const cam = camera.current;
 		const kernel = vibe.tilt.kernel;
 		const aoMode = vibe.ao.mode;
+		const smaaOn = vibe.smaa;
 		composer.removeAllPasses();
 		composer.addPass(new RenderPass(scene, cam));
 		ssao = undefined;
 		n8ao = undefined;
+		aoQuality = '';
 		if (aoMode === 'n8ao') {
 			n8ao = new N8AOPostPass(scene, cam, size.current.width, size.current.height);
 			n8ao.configuration.gammaCorrection = false; // tone mapping comes later in the chain
-			n8ao.setQualityMode('High');
 			composer.addPass(n8ao);
 		}
 		if (aoMode === 'ssao') {
@@ -95,6 +106,8 @@
 			});
 			composer.addPass(new EffectPass(cam, ssao));
 		}
+		// cheap screen-space antialiasing, far cheaper than MSAA on integrated GPUs
+		if (smaaOn) composer.addPass(new EffectPass(cam, smaa));
 		composer.addPass(new EffectPass(cam, bloom));
 		tilt = new TiltShiftEffect({ kernelSize: kernel });
 		composer.addPass(new EffectPass(cam, tilt));
@@ -112,7 +125,8 @@
 			JSON.stringify(vibe.tilt) +
 			JSON.stringify(vibe.ao) +
 			JSON.stringify(vibe.grade) +
-			JSON.stringify(vibe.bloom)
+			JSON.stringify(vibe.bloom) +
+			vibe.msaa
 		); // track every knob
 		applyKnobs();
 		invalidate();
@@ -142,9 +156,12 @@
 			// Labels and room tags straight onto the screen: unblurred and ungraded.
 			renderer.autoClear = false;
 			renderer.setRenderTarget(null);
+			renderer.clearDepth();
 			renderer.render(overlay, camera.current);
 			renderer.autoClear = true;
 			view.ms = view.ms * 0.8 + (performance.now() - t0) * 0.2;
+			// real frame rate: frames rendered in the last second (rendering is on demand)
+			view.frames = [...view.frames.filter((t) => t0 - t < 1000), t0];
 		},
 		{ stage: renderStage, autoInvalidate: false }
 	);

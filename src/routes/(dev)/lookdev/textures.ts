@@ -429,32 +429,37 @@ export const label = (text: string, round = false): { map: Texture; aspect: numb
 
 /** The 5×5 cell grid as a transparent overlay: soft lines and small corner crosses. */
 export const gridLines = (n: number): Texture =>
-	paint(512, 512, (g, w) => {
+	paint(1024, 1024, (g, w) => {
 		const s = w / n;
 		g.clearRect(0, 0, w, w);
-		g.strokeStyle = 'rgba(40,25,15,0.55)';
-		g.lineWidth = 2;
-		g.setLineDash([10, 8]);
-		for (let i = 1; i < n; i++) {
-			g.beginPath();
-			g.moveTo(i * s, 0);
-			g.lineTo(i * s, w);
-			g.moveTo(0, i * s);
-			g.lineTo(w, i * s);
-			g.stroke();
-		}
-		g.setLineDash([]);
-		g.lineWidth = 3.5;
-		g.strokeStyle = 'rgba(40,25,15,0.8)';
-		for (let i = 1; i < n; i++)
-			for (let j = 1; j < n; j++) {
+		// light lines (they read on dark wood and on tiles), with a soft dark halo for light floors
+		for (const [style, width] of [
+			['rgba(40,25,15,0.35)', 9],
+			['rgba(255,246,225,0.95)', 4.5]
+		] as const) {
+			g.strokeStyle = style;
+			g.lineWidth = width;
+			g.setLineDash([22, 14]);
+			for (let i = 1; i < n; i++) {
 				g.beginPath();
-				g.moveTo(i * s - 8, j * s);
-				g.lineTo(i * s + 8, j * s);
-				g.moveTo(i * s, j * s - 8);
-				g.lineTo(i * s, j * s + 8);
+				g.moveTo(i * s, 0);
+				g.lineTo(i * s, w);
+				g.moveTo(0, i * s);
+				g.lineTo(w, i * s);
 				g.stroke();
 			}
+			g.setLineDash([]);
+			g.lineWidth = width * 1.6;
+			for (let i = 1; i < n; i++)
+				for (let j = 1; j < n; j++) {
+					g.beginPath();
+					g.moveTo(i * s - 18, j * s);
+					g.lineTo(i * s + 18, j * s);
+					g.moveTo(i * s, j * s - 18);
+					g.lineTo(i * s, j * s + 18);
+					g.stroke();
+				}
+		}
 	});
 
 /** The hovered-cell marker: a rounded glowing frame with a faint fill. */

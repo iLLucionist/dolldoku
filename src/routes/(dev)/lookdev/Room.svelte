@@ -1,16 +1,92 @@
-<!-- @component SPIKE-002 (throwaway): the dollhouse floor (four rooms, furniture, peg dolls), its lamps, the board overlay (labels, grid, hover marker, room tags) and the orbit-driven wall cutaway. -->
+<!-- @component SPIKE-002 (throwaway): the dollhouse floor (four rooms, furniture, peg dolls), its lamps, the board overlay (labels in three switchable styles, grid, hover marker, room tags) and the orbit-driven wall cutaway. -->
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { onDestroy } from 'svelte';
-	import { Plane, Raycaster, Spherical, Vector2, Vector3, type MeshBasicMaterial } from 'three';
-	import { buildBoard, cellAt, cellName, overlay, placeLabels, updateCutaway } from './board.ts';
+	import {
+		DirectionalLight,
+		HemisphereLight,
+		type OrthographicCamera,
+		Plane,
+		Raycaster,
+		Spherical,
+		Vector2,
+		Vector3
+	} from 'three';
+	import {
+		gridUniforms,
+		buildBoard,
+		cellAt,
+		cellName,
+		overlay,
+		placeLabels,
+		updateCutaway
+	} from './board.ts';
 	import { buildHouse, disposeTree, F, roomAt } from './house.ts';
 	import { disposeKit } from './kit.ts';
+	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
-	const { camera, invalidate, renderer } = useThrelte();
+	const { camera, invalidate, renderer, scene } = useThrelte();
 	const house = buildHouse();
 	const board = buildBoard(house.rooms);
+	const world = buildWorldLabels(house.rooms, () => invalidate());
+	// The plaques draw on top of everything (after the post chain), so walls and furniture never hide
+	// them; the overlay scene gets its own soft light and the same environment for the brass.
+	const overlayLights = [
+		new HemisphereLight('#fff4e0', '#6a4a33', 1.2),
+		new DirectionalLight('#ffe2bd', 1.6)
+	];
+	overlayLights[1].position.set(4, 8, 6);
+	overlay.add(...world.plaques.map((p) => p.group), ...overlayLights);
+	overlay.environment = scene.environment;
+	overlay.environmentIntensity = 0.8;
+	const tagOf = new Map(board.tags.map((t) => [t.room, t.sprite]));
+	const plaqueAt = (room: (typeof house.rooms)[number]): Vector3 =>
+		tagOf.get(room)!.position.clone().setY(0.21);
+	const ndc = new Vector3();
+
+	/** Projects the label anchors to CSS pixels for the "screen" style. */
+	const project = (): void => {
+		const cam = camera.current;
+		const w = renderer.domElement.clientWidth;
+		const h = renderer.domElement.clientHeight;
+		const at = (key: string, text: string, pos: Vector3, room: boolean, opacity: number) => {
+			ndc.copy(pos).project(cam);
+			return { key, text, x: ((ndc.x + 1) / 2) * w, y: ((1 - ndc.y) / 2) * h, room, opacity };
+		};
+		const b = vibe.board;
+		view.screen = [
+			...(b.labels
+				? [...board.cols, ...board.rows].map((s, i) =>
+						at(`c${i}`, i < 5 ? 'ABCDE'[i] : String(i - 4), s.position, false, s.material.opacity)
+					)
+				: []),
+			...(b.tags
+				? board.tags
+						.filter((t) => !behind.includes(t.room))
+						.map((t) => at(t.room.name, t.room.name, t.sprite.position, true, 1))
+				: [])
+		];
+	};
+
+	/** Rooms whose name would sit behind another room: at low camera angles their tags stack on the front ones. */
+	let behind: (typeof house.rooms)[number][] = [];
+	const findBehind = (dx: number, dz: number, phi: number): void => {
+		behind = [];
+		if (phi < 1.0) return;
+		for (const t of board.tags) {
+			const p = t.sprite.position;
+			if (cellAt(p.x + dx * 0.6, p.z + dz * 0.6)) behind.push(t.room);
+		}
+	};
+	/** Applies label-style and room-tag visibility to the badges and plaques. */
+	const showTags = (): void => {
+		const b = vibe.board;
+		for (const t of board.tags)
+			t.sprite.visible = b.labelStyle === 'badges' && b.tags && !behind.includes(t.room);
+		for (const p of world.plaques)
+			p.group.visible = b.labelStyle === 'world' && b.tags && !behind.includes(p.room);
+	};
 
 	const sph = new Spherical();
 	const dir = new Vector3();
@@ -26,8 +102,18 @@
 			const [dx, dz] = [dir.x / h, dir.z / h];
 			const b = vibe.board;
 			const moving = updateCutaway(house.walls, dx, dz, Math.sin(sph.phi), b.cutaway, b.fold);
-			const key = `${dx.toFixed(3)},${dz.toFixed(3)},${b.tagHeight}`;
-			if (key !== last) placeLabels(board, dx, dz, b.tagHeight);
+			const zoom = (cam as OrthographicCamera).zoom;
+			const p = cam.position;
+			const key =
+				[dx, dz, b.tagHeight, zoom, p.x, p.y, p.z, sph.phi].map((v) => v.toFixed(3)).join() +
+				`,${renderer.domElement.clientWidth}x${renderer.domElement.clientHeight}`;
+			if (key !== last) {
+				placeLabels(board, dx, dz, b.tagHeight);
+				placePlaques(world, plaqueAt, dx, dz, sph.phi);
+				findBehind(dx, dz, sph.phi);
+				showTags();
+				if (b.labelStyle === 'screen') project();
+			}
 			last = key;
 			if (moving) invalidate();
 		},
@@ -36,10 +122,16 @@
 
 	$effect(() => {
 		const b = vibe.board;
-		(board.grid.material as MeshBasicMaterial).opacity = b.grid;
-		board.grid.visible = b.grid > 0;
-		for (const s of [...board.cols, ...board.rows]) s.visible = b.labels;
-		for (const t of board.tags) t.sprite.visible = b.tags;
+		gridUniforms.uBase.value = b.grid;
+		gridUniforms.uFocus.value = b.gridFocus;
+		gridUniforms.uRadius.value = b.gridRadius;
+		board.grid.visible = b.grid > 0 || b.gridFocus > 0;
+		const badges = b.labelStyle === 'badges';
+		for (const s of [...board.cols, ...board.rows]) s.visible = badges && b.labels;
+
+		world.rim.visible = b.labelStyle === 'world' && b.labels;
+		showTags();
+		if (b.labelStyle !== 'screen') view.screen = [];
 		last = '';
 		void b.cutaway;
 		void b.fold;
@@ -59,6 +151,9 @@
 		ray.setFromCamera(ndc, camera.current);
 		const cell = ray.ray.intersectPlane(floor, hit) ? cellAt(hit.x, hit.z) : null;
 		board.marker.visible = !!cell;
+		gridUniforms.uOn.value = cell ? 1 : 0;
+		gridUniforms.uHover.value.set(hit.x, hit.z);
+		invalidate();
 		if (cell) board.marker.position.set(cell[0] - 2, F + 0.03, cell[1] - 2);
 		const text = cell
 			? `${cellName(cell)} · ${roomAt(house.rooms, hit.x, hit.z)?.name.toLowerCase() ?? ''}`
@@ -79,12 +174,15 @@
 			s.material.dispose();
 		}
 		overlay.clear();
+		disposeWorldLabels(world);
+		view.screen = [];
 		disposeKit();
 	});
 </script>
 
 <T is={house.root} />
 <T is={board.root} />
+<T is={world.root} />
 
 {#each house.lamps as l, i (i)}
 	<T.PointLight
