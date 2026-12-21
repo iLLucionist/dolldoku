@@ -3,7 +3,7 @@
 	import { Canvas } from '@threlte/core';
 	import '@fontsource/cinzel/600.css';
 	import '@fontsource/cinzel/700.css';
-	import '@fontsource/cormorant-garamond/500-italic.css';
+	import '@fontsource/cormorant-garamond/600.css';
 	import { onMount } from 'svelte';
 	import { NoToneMapping, PCFShadowMap } from 'three';
 	import { Pane } from 'tweakpane';
@@ -207,7 +207,7 @@
 		style="left: {cast.hover.x}px; top: {cast.hover.y}px; --tint: {hovered.color}"
 	>
 		<b>{hovered.name}</b>
-		<i>{hovered.role}</i>
+		<span class="role">{hovered.role}</span>
 		<span class="rule"></span>
 		<small>{where(hovered.id)} · click to pick up</small>
 	</div>
@@ -392,13 +392,15 @@
 		color: #f3d98f;
 		text-shadow: 0 1px 0 #000;
 	}
-	.tooltip i {
+	.tooltip .role {
+		/* upright, not italic: easier to read at this size */
 		font:
-			italic 500 16px 'Cormorant Garamond',
+			600 17px/1.25 'Cormorant Garamond',
 			Georgia,
 			serif;
-		color: #e6d3b0;
-		margin-top: 1px;
+		letter-spacing: 0.02em;
+		color: #eadbbd;
+		margin-top: 2px;
 	}
 	.tooltip .rule {
 		width: 70%;
@@ -408,11 +410,11 @@
 	}
 	.tooltip small {
 		font:
-			600 9.5px 'Cinzel',
+			600 10.5px/1.4 'Cinzel',
 			Georgia,
 			serif;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: #a8916e;
+		color: #c4ab84;
 	}
 </style>

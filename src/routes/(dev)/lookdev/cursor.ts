@@ -29,6 +29,18 @@ export const cursor = {
 	overShelf: false
 };
 
+/**
+ * The horizontal direction toward the camera, from the camera's own axes (not its position, which
+ * panning moves): its backward axis plus its down axis, both flattened, so it stays defined in Top
+ * view (backward is vertical there, down still points toward the viewer's side). Also the tilt:
+ * 0 looking straight down, π/2 level.
+ */
+export const towardCamera = (cam: Object3D, out = new Vector3()): { dir: Vector3; phi: number } => {
+	const e = cam.matrixWorld.elements;
+	out.set(e[8] - e[4], 0, e[10] - e[6]).normalize();
+	return { dir: out, phi: Math.acos(Math.min(1, Math.max(-1, e[9]))) };
+};
+
 /** A hand orientation from where the finger points and which way the palm faces (hand: -y finger, +z palm). */
 export const aimHand = (finger: Vector3, palm: Vector3, out = new Quaternion()): Quaternion => {
 	const y = finger.clone().normalize().negate();

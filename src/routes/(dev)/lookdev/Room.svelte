@@ -31,7 +31,7 @@
 	import { record, step } from './timing.ts';
 	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
-	import { cursor, solids } from './cursor.ts';
+	import { cursor, solids, towardCamera } from './cursor.ts';
 	import { dirty, dirtySoon, legacy } from './frame.ts';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
@@ -160,10 +160,10 @@
 	useTask(
 		() => {
 			const cam = camera.current;
-			dir.copy(cam.position).sub(new Vector3(0, 0.3, 0));
-			sph.setFromVector3(dir);
-			const h = Math.hypot(dir.x, dir.z) || 1;
-			const [dx, dz] = [dir.x / h, dir.z / h];
+			// from the camera's axes, not its position: panning moves the position
+			const { phi } = towardCamera(cam, dir);
+			sph.phi = phi;
+			const [dx, dz] = [dir.x, dir.z];
 			const b = vibe.board;
 			const moving = updateCutaway(house.walls, dx, dz, Math.sin(sph.phi), b.cutaway, b.fold, {
 				angle: b.xrayAngle,
