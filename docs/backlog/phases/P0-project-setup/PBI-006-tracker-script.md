@@ -14,26 +14,26 @@ updated: 2026-12-21
 # PBI-006 — Rebuild the tracker from front matter
 
 ## Why
-As a developer, I want `npm run tracker` to rebuild `TRACKER.md` from the phase and PBI front matter, so that the tracker never drifts from the source of truth and nobody edits tables by hand.
+As a developer, I want `yarn tracker` to rebuild `TRACKER.md` from the phase and PBI front matter, so that the tracker never drifts from the source of truth and nobody edits tables by hand.
 
 ## Scope
 **In:**
 - `tools/tracker/` (a self-contained tool, [ADR 0005](../../../decisions/0005-self-contained-systems.md)): `index.ts` reads `docs/backlog/phases/*/phase.md` and every `PBI-*.md`, `BUG-*.md`, `SPIKE-*.md`, and writes `docs/backlog/TRACKER.md` in the [tracker template](../../templates/tracker.md)'s layout.
 - Validation: front matter parses; `id` matches the file name; status, priority, size and severity are allowed values; every `depends_on` ID exists; PBI IDs are unique.
 - A `--check` mode that exits non-zero if `TRACKER.md` is out of date, added to CI.
-- `npm run tracker` script.
+- `yarn tracker` script.
 
 **Out:**
 - Editing PBI files (the script only reads them).
 - Updating the PBI tables inside each `phase.md` (could be a later improvement; note it if it hurts).
 
 ## Acceptance criteria
-- [ ] Given the current backlog, when I run `npm run tracker`, then `TRACKER.md` contains the same phases, PBIs, bugs and spikes as the files, with the template's sections and columns.
+- [ ] Given the current backlog, when I run `yarn tracker`, then `TRACKER.md` contains the same phases, PBIs, bugs and spikes as the files, with the template's sections and columns.
 - [ ] "Now" shows the active phase, PBIs `in-progress`, the `ready` PBIs as "Next up" (ordered by phase, then priority, then ID, skipping those whose dependencies aren't done or listed earlier), and `blocked` items.
 - [ ] The Phases table shows done/total PBI counts and each phase's `milestone` field.
 - [ ] "Last updated" is the newest `updated` date in the backlog, so the output is deterministic.
 - [ ] Given a PBI whose `id` doesn't match its file name, or with an unknown status, or a `depends_on` pointing nowhere, the script exits non-zero and names the file.
-- [ ] Given a hand edit to `TRACKER.md`, `npm run tracker -- --check` fails; CI runs this check.
+- [ ] Given a hand edit to `TRACKER.md`, `yarn tracker --check` fails; CI runs this check.
 - [ ] Running the script twice produces no diff.
 
 ## Tasks

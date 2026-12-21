@@ -29,21 +29,21 @@ As a developer, I want formatting, linting and tests set up to match our convent
     - no `three`, `svelte` or `@threlte/*` in `shared`, `case`, `themes`, `gen`; no `svelte` or `@threlte/*` in `assets`;
     - no `export *` in `index.ts`.
 - Vitest for `src/**/*.test.ts`, with one sample test.
-- npm scripts: `format`, `lint`, `check`, `test`.
+- package scripts: `format`, `lint`, `check`, `test`.
 
 **Out:**
 - CI (PBI-004).
 - Linting hard-coded art values (no reliable rule; covered by review).
 
 ## Acceptance criteria
-- [ ] `npm run format` formats the repo with the settings above; `npm run lint` checks formatting too.
-- [ ] Given a file in `src/lib/gen/` that calls `Math.random()`, when I run `npm run lint`, then it fails with a message pointing to the seeded RNG.
-- [ ] Given `src/lib/shared/rng.ts` uses `Math.random`, `npm run lint` does not complain about it.
-- [ ] Given a file in `src/lib/case/` that imports `three`, `npm run lint` fails.
-- [ ] Given a file in `src/lib/gen/` that imports `#lib/case/solver.ts` (an internal file), `npm run lint` fails; importing `#lib/case/index.ts` passes.
-- [ ] Given a file in `src/lib/case/` that imports from `#lib/gen/index.ts` (a dependency pointing the wrong way), `npm run lint` fails.
-- [ ] `npm run check` (svelte-check, strict TS) passes on the scaffold.
-- [ ] `npm test` runs Vitest once (no watch) and passes with the sample test.
+- [ ] `yarn format` formats the repo with the settings above; `yarn lint` checks formatting too.
+- [ ] Given a file in `src/lib/gen/` that calls `Math.random()`, when I run `yarn lint`, then it fails with a message pointing to the seeded RNG.
+- [ ] Given `src/lib/shared/rng.ts` uses `Math.random`, `yarn lint` does not complain about it.
+- [ ] Given a file in `src/lib/case/` that imports `three`, `yarn lint` fails.
+- [ ] Given a file in `src/lib/gen/` that imports `#lib/case/solver.ts` (an internal file), `yarn lint` fails; importing `#lib/case/index.ts` passes.
+- [ ] Given a file in `src/lib/case/` that imports from `#lib/gen/index.ts` (a dependency pointing the wrong way), `yarn lint` fails.
+- [ ] `yarn check` (svelte-check, strict TS) passes on the scaffold.
+- [ ] `yarn test` runs Vitest once (no watch) and passes with the sample test.
 - [ ] `CLAUDE.md` "Key commands" lists format, lint, check and test.
 
 ## Tasks
@@ -51,7 +51,7 @@ As a developer, I want formatting, linting and tests set up to match our convent
 - [ ] PBI-003.T2 — ESLint flat config: TS + Svelte presets, `no-explicit-any`
 - [ ] PBI-003.T3 — `no-restricted-properties` for `Math.random` with an override for `shared/rng.ts`
 - [ ] PBI-003.T4 — System boundary rules (dependency direction, `index.ts`-only, no `export *`), mirroring architecture.md
-- [ ] PBI-003.T5 — Vitest config and a sample test; npm scripts
+- [ ] PBI-003.T5 — Vitest config and a sample test; package scripts
 - [ ] PBI-003.T6 — Tests: temporary fixture files proving each lint rule fires (then delete them, or keep as ESLint rule tests)
 - [ ] PBI-003.T7 — Update docs and tracker (`CLAUDE.md` key commands)
 
@@ -63,7 +63,7 @@ As a developer, I want formatting, linting and tests set up to match our convent
 - `tsconfig`: `strict: true` comes from `$app/tsconfig`; consider `noUncheckedIndexedAccess` (grids are indexed a lot). Note the choice in the Log.
 
 ## Test plan
-- Run `npm run lint`, `npm run check`, `npm test` on the clean scaffold: all pass.
+- Run `yarn lint`, `yarn check`, `yarn test` on the clean scaffold: all pass.
 - Add a throwaway violation for each lint rule and confirm each one fails, then remove them.
 
 ## Log

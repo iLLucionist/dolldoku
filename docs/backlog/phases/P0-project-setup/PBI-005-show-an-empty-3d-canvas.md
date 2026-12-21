@@ -27,10 +27,10 @@ As a developer, I want a Threlte canvas with an orthographic camera looking at a
 - Post-processing, shadows, materials (P1).
 
 ## Acceptance criteria
-- [ ] Given `npm run dev`, when I open `/`, then I see a cube rendered by Threlte through an orthographic camera (parallel edges stay parallel).
+- [ ] Given `yarn dev`, when I open `/`, then I see a cube rendered by Threlte through an orthographic camera (parallel edges stay parallel).
 - [ ] Given I resize the window, the canvas fills it and the cube stays centered and undistorted.
 - [ ] The browser console shows no errors or warnings from Threlte or Three.js.
-- [ ] `npm run build` output serves the same page (`npm run preview`).
+- [ ] `yarn build` output serves the same page (`yarn preview`).
 
 ## Tasks
 - [ ] PBI-005.T1 — `GameScene.svelte` with camera, cube and a simple light
@@ -45,7 +45,7 @@ As a developer, I want a Threlte canvas with an orthographic camera looking at a
 
 ## Test plan
 - Manual: dev server, resize the window, check the console, take a screenshot.
-- Manual: `npm run build && npm run preview`, same checks.
+- Manual: `yarn build && yarn preview`, same checks.
 
 ## Log
 - 2026-12-21 — Created.

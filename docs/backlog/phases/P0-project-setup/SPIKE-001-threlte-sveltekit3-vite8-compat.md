@@ -18,13 +18,13 @@ updated: 2026-12-21
 Do the current releases of `@threlte/core` and `@threlte/extras` install and run cleanly in a SvelteKit 3 app (Svelte 5, Vite 8), including `interactivity()`, `useTask` with auto-render off, and an `adapter-static` build? The plan flags this as unverified, and PBI-002 and all of P1 build on the answer.
 
 ## Approach
-In a throwaway folder outside the repo:
+In a throwaway folder outside the repo, using Yarn 4 with the `node-modules` linker (as PBI-002 will):
 
-1. `npx sv create` a SvelteKit 3 app (TypeScript). Note the versions of `@sveltejs/kit`, `svelte` and `vite`.
-2. `npm i three @threlte/core @threlte/extras postprocessing` and the dev types. Record any peer-dependency warnings or errors.
+1. `yarn dlx sv create` a SvelteKit 3 app (TypeScript). Note the versions of `@sveltejs/kit`, `svelte` and `vite`.
+2. `yarn add three @threlte/core @threlte/extras postprocessing` and the dev types. Record any peer-dependency warnings or errors.
 3. Render a `<Canvas>` with a `T.OrthographicCamera makeDefault` and a cube. Use a `#lib/...ts` import with the extension.
 4. Check `interactivity()` (click the cube) and a `useTask` that renders a `postprocessing` `EffectComposer` with auto-render off.
-5. `npm run build` with `adapter-static` (`fallback: 'index.html'`) and `export const ssr = false`; `npm run check`.
+5. `yarn build` with `adapter-static` (`fallback: 'index.html'`) and `export const ssr = false`; `yarn check`.
 6. If something fails: try the latest Threlte prerelease, then older Vite/Kit pins. Stop at the timebox.
 
 ## Findings

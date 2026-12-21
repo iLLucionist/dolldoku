@@ -13,16 +13,16 @@ finished:
 A SvelteKit 3 app with Threlte runs locally and in CI, with formatting, linting, type-checking, tests and the backlog tooling in place, so P1 can start building the golden room straight away.
 
 ## Milestone ("done when")
-- [ ] `npm run dev` shows a Threlte `<Canvas>` with an orthographic camera looking at a single cube.
+- [ ] `yarn dev` shows a Threlte `<Canvas>` with an orthographic camera looking at a single cube.
 - [ ] Threlte's compatibility with SvelteKit 3 / Vite 8 is confirmed, or versions are pinned to what works and noted in `plan.md`.
 - [ ] `adapter-static` with `fallback: 'index.html'` builds; SSR is off in `src/routes/+layout.ts`.
 - [ ] Prettier, ESLint (with the `Math.random` ban) and Vitest run, and CI runs lint, type-check and tests on every push.
-- [ ] `npm run tracker` rebuilds `TRACKER.md` from front matter.
+- [ ] `yarn tracker` rebuilds `TRACKER.md` from front matter.
 - [ ] The "Key commands" section of `CLAUDE.md` is filled in.
 
 ## Entry criteria
 - Docs, backlog and conventions exist (PBI-001).
-- Node.js and npm are installed on the dev machine (see [Q-02](../../open-questions.md#q-02)).
+- Node.js and Yarn are installed on the dev machine (see [Q-02](../../open-questions.md#q-02)).
 
 ## PBIs
 | ID | Title | Status | Priority | Size |
