@@ -14,8 +14,8 @@ A SvelteKit 3 app with Threlte runs locally and in CI, with formatting, linting,
 
 ## Milestone ("done when")
 - [ ] `yarn dev` shows a Threlte `<Canvas>` with an orthographic camera looking at a single cube.
-- [ ] Threlte's compatibility with SvelteKit 3 / Vite 8 is confirmed, or versions are pinned to what works and noted in `plan.md`.
-- [ ] `adapter-static` with `fallback: 'index.html'` builds; SSR is off in `src/routes/+layout.ts`.
+- [x] Threlte's compatibility with SvelteKit 3 / Vite 8 is confirmed, or versions are pinned to what works and noted in `plan.md`.
+- [x] `adapter-static` with `fallback: 'index.html'` builds; SSR is off in `src/routes/+layout.ts`.
 - [ ] Prettier, ESLint (with the `Math.random` ban) and Vitest run, and CI runs lint, type-check and tests on every push.
 - [ ] `yarn tracker` rebuilds `TRACKER.md` from front matter.
 - [ ] The "Key commands" section of `CLAUDE.md` is filled in.
@@ -28,8 +28,8 @@ A SvelteKit 3 app with Threlte runs locally and in CI, with formatting, linting,
 | ID | Title | Status | Priority | Size |
 |----|-------|--------|----------|------|
 | [PBI-001](PBI-001-set-up-docs-backlog-and-conventions.md) | Set up docs, backlog and conventions | done | must | M |
-| [SPIKE-001](SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | ready | must | S |
-| [PBI-002](PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | ready | must | M |
+| [SPIKE-001](SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | done | must | S |
+| [PBI-002](PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | done | must | M |
 | [PBI-003](PBI-003-configure-prettier-eslint-and-vitest.md) | Configure Prettier, ESLint and Vitest | ready | must | M |
 | [PBI-004](PBI-004-add-ci-workflow.md) | Add a CI workflow for lint, type-check and tests | ready | must | S |
 | [PBI-005](PBI-005-show-an-empty-3d-canvas.md) | Show an empty 3D canvas with an orthographic camera | ready | must | S |

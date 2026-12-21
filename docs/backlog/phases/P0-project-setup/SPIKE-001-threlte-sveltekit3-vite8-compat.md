@@ -2,7 +2,7 @@
 id: SPIKE-001
 title: Does Threlte work with SvelteKit 3 and Vite 8?
 phase: P0
-status: review         # draft | ready | in-progress | review | done | blocked | dropped
+status: done           # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: S                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
@@ -76,3 +76,4 @@ Learned along the way:
 ## Log
 - 2026-12-21 — Created.
 - 2026-12-21 — Ran the spike: everything works on the latest releases, no pins. Findings and decision written; set to `review`.
+- 2026-12-21 — Merged into `main` (with PBI-002, fast-forward). Done.
