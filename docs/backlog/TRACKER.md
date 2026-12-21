@@ -5,9 +5,9 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: none (SPIKE-002 in review: waiting for the owner's verdict on the look)
+- In progress: none (SPIKE-002 in review after round 2: waiting for the owner's verdict on the look)
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
-- Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
+- Then: P1 (PBI-007 to PBI-014 `ready`, PBI-058 `draft`) and P2 (PBI-015 to PBI-020, `ready`)
 - Blocked: none
 - Rules: [docs/rules.md](../rules.md) overrides plan.md's rules ([ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md), [ADR 0006](../decisions/0006-furniture-marks-free-cells.md): furniture marks free cells, rules are predicates)
 
@@ -15,7 +15,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | Phase | Name | Status | PBIs done | Milestone |
 |-------|------|--------|-----------|-----------|
 | [P0](phases/P0-project-setup/phase.md) | Project setup | active | 2 / 6 | App runs, empty 3D canvas |
-| [P1](phases/P1-look-development/phase.md) | Look development | planned | 0 / 8 | Art style decided and locked in code |
+| [P1](phases/P1-look-development/phase.md) | Look development | planned | 0 / 9 | Art style decided and locked in code |
 | [P2](phases/P2-case-model-and-rules/phase.md) | Case model and rules | planned | 0 / 6 | Rules covered by unit tests |
 | [P3](phases/P3-world-and-hud/phase.md) | World and HUD | planned | 0 / 7 | Playable POC (hand-written case) |
 | [P4](phases/P4-level-generation/phase.md) | Level generation | planned | 0 / 8 | Infinite, uniquely solvable cases from a seed |
@@ -83,6 +83,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-055](phases/P5-asset-generators/PBI-055-deterministic-asset-checks.md) | Run deterministic checks on generated assets | P5 | draft | must | L | opus-medium | PBI-054 | 2026-12-21 |
 | [PBI-056](phases/P5-asset-generators/PBI-056-vlm-judge-asset-review.md) | Review asset sheets with a VLM judge and approve them | P5 | draft | must | M | opus-medium | PBI-055 | 2026-12-21 |
 | [PBI-057](phases/P6-apply-the-look/PBI-057-room-focus-lighting.md) | Light the room in focus | P6 | draft | should | M | opus-medium | PBI-044 | 2026-12-21 |
+| [PBI-058](phases/P1-look-development/PBI-058-write-the-asset-spec-guide.md) | Write the asset-spec guide | P1 | draft | should | M | opus-medium | PBI-014 | 2026-12-21 |
 
 ## Bugs and spikes
 | ID | Title | Phase | Status | Severity / timebox | Model |

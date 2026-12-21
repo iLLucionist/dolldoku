@@ -6,7 +6,7 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: should       # must | should | could
 size: S                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 1h            # hard stop; report what you found when it runs out
+timebox: 1h + 2h       # round 1: 1h; round 2 (owner, 2026-12-21): about 2h
 depends_on: [PBI-002]
 plan_ref: "Phase 1 → Look development"
 created: 2026-12-21
@@ -54,6 +54,52 @@ Problems found and fixed:
 
 Open points for the owner's judgment: strong blur versus readable board; whether the light from behind-right (shadows falling toward the camera) or a front key reads better; AO worth its cost or not.
 
+### Round 2 (2026-12-21): cozier, rounder, readable
+The owner's verdict on round 1: "very 2000s 3D graphics"; wanted it livelier, more intimate, fluffier, rounder, cuter, more dollhouse, more polished and detailed. Mid-round the owner added the board-reading parts as must-haves (with a reference image of a top-down 6×6 board): **column letters, row numbers, clearly walled rooms, room name tags, a cell grid with a hover highlight, and walls that open up as the camera orbits.** Built in about 2 hours; commit `b1a1f69` on the spike branch. Still procedural only: no models, no photo textures, no `Math.random` (a seeded mulberry32 draws the canvas textures).
+
+**What changed the look most**, roughly in order:
+1. **Image-based light** (`RoomEnvironment` baked into a PMREM, `scene.environmentIntensity` 0.55) with the hemisphere fill cut to 0.35. Soft bounce on every surface and real reflections on lacquer and glaze; the single biggest step away from the "2000s" look.
+2. **Procedural canvas textures** instead of flat colors: plank floors with staggered joints, grain and a bump map (three species), flowered and striped wallpaper per room, wainscoting, a checkerboard kitchen, an oriental rug, a braided round rug, a patchwork quilt, gingham, book spines, two tiny paintings.
+3. **Soft, rounded shapes**: "puffy" boxes (a rounded box whose top bulges) for cushions, mattress, quilt and pillows; turned legs, posts, pedestals, lampshades, pots, teapots and the peg bodies from `LatheGeometry`; arched headboards and chair backs from bevelled `ExtrudeGeometry`; bent leaves for the plants; folded curtains.
+4. **Materials**: `MeshPhysicalMaterial` everywhere; sheen on fabric (plush at grazing angles), clearcoat on wood and on the varnished pegs, glossy glaze on ceramics, metal brass.
+5. **Warm glow**: emissive shades, window and fire plus a gentle bloom (`BloomEffect`, mipmap blur, intensity 0.7, threshold 0.82); four lamp point lights including the fireplace.
+6. **Peg dolls with character**: lathe body with collar and belt, little arms and hands, eyes, blush, a smile, and hair or a hat (bowler with a band and a mustache, bun, maid's cap with apron, curls).
+7. **N8AO** (`n8ao` 2.1.2, works with the orthographic camera; `gammaCorrection` off because tone mapping comes later) gives tighter, cleaner contact shading than `SSAOEffect`. This answers Q-05: N8AO, with SSAO or off as cheaper tiers.
+
+**Board readability** (all on by default):
+- **Four tile-aligned rooms** on the 5×5 board: Library A1–C3, Bedroom D1–E3, Kitchen A4–B5, Parlour C4–E5, each with its own floor and wallpaper, separated by walls with door gaps and dark wood caps. From the top they read like the owner's reference.
+- **A–E and 1–5 labels** as round cream badges just outside the board, on the two edges facing the camera; they jump edges as the camera turns, and a label row seen edge-on (Side view) fades out instead of stacking.
+- **Room name tags** (cream pills, dark outline) on each room's camera-facing wall, height 0.26.
+- **Labels and tags are drawn after the post chain**, straight onto the screen, so the tilt-shift never blurs them and the grade doesn't tint them.
+- **Cell grid**: a dashed line per cell edge with small crosses at the corners, opacity 0.5, on top of floors and rugs, under furniture.
+- **Hover marker**: a glowing rounded square on the cell under the pointer; the toolbar shows the cell and room ("D4 · parlour").
+- **Cutaway** (panel: Board → cutaway), driven by the orbit: walls whose outside faces the camera, and interior walls seen face-on, ease down. Modes: **lower** (default; walls drop to low stubs, clean and readable), **fold** (outer walls hinge outward flat onto the table like a real dollhouse front, interior walls lower; charming but the flat walls are a large pale area round the board), **fade** (walls go 15% opaque; murky), **off**. From straight above every wall stands, like the reference.
+
+**Settings** (round 2 defaults; "Copy settings as JSON" exports the rest):
+
+| Knob | Value | Notes |
+|---|---|---|
+| Tilt-shift | `focusArea` 0.8, `feather` 0.3 | the board is larger in frame now; 0.62 blurred the front row of dolls |
+| Key light | 2.4, `#ffd7a8`, azimuth −40°, elevation 50° | `PCFShadowMap` with `shadow.radius` 3 (three 0.187 removed `PCFSoftShadowMap`) |
+| Fill | hemisphere 0.35; environment 0.55 | |
+| Lamps | 2.2, `#ffb46b`; fireplace `#ff8a3a` | |
+| AO | N8AO, intensity 2.5, radius 0.35 world units, quality High | |
+| Bloom | 0.7, threshold 0.82 | |
+| Grade | saturation +0.12, contrast +0.08, vignette 0.45, grain 0.04 | |
+| Walls | outer 1.5 high, interior 0.95; stubs 0.22 / 0.14 | |
+
+**Costs** (1024×768, DPR 1, this laptop's GPU, render forced to finish with a pixel read-back): **N8AO 21.5 ms per frame, SSAO 17.1 ms, AO off 12.6 ms**; 363 geometries, about 80 textures, roughly 1 000 meshes. Rendering is on demand, so a still view costs nothing; the numbers matter while orbiting. N8AO is the obvious first cut for PBI-012's low quality, then bloom and shadow size. Geometry is memoized by size, so many pieces share it; a real build should also merge static meshes per room.
+
+Problems found and fixed:
+- **Labels vanished with AO off**: an overlay `RenderPass` plus `CopyPass` at the end of the chain only worked with an even number of effect passes (buffer ping-pong). Fix: render the overlay scene straight to the screen after `composer.render` (`autoClear` off).
+- **Tilt-shift blurred the near labels and front-row dolls**: labels moved out of the post chain; `focusArea` raised to 0.8.
+- **Room tags covered dolls** when they floated over the room; moved onto the room's camera-facing wall.
+- **The fireplace's plain back faced the camera** against an outer wall; moved to face the camera from an interior wall. Furniture whose back faces the camera will happen at other angles; the generators should give backs some detail.
+- **`map: undefined` warnings** from three for every untextured material; pass `null`.
+- **Wall pivots need Euler order `YXZ`** so the fold turns about the wall's own axis, not the world x-axis.
+
+Not done this round: walls that fold toward any camera angle are in, but door frames, a room-focus light (PBI-057), the room-in-focus behaviour and phone-size checks are not; the board is still the spike's hard-coded layout.
+
 ## Decision and follow-up PBIs
 _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups, depending on it:
 - PBI-012: start from the table above; tone-map before grading and grain; re-apply knobs on pass rebuilds; keep the quality toggle (AO is the obvious "low" cut).
@@ -61,7 +107,10 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - PBI-013 and PBI-046: the readability-versus-blur tension is real; keying the blur to zoom (PBI-046) may be how to get both.
 - PBI-013: add `@tweakpane/core` with `tweakpane`; build the pane once (`onMount`), never in an `$effect` that reads the knobs, or every change rebuilds the pane and cuts off the drag.
 - **Camera (owner, 2026-12-21): free orbit wanted,** which changes PBI-008's "no free orbit". The spike now has `OrbitControls` (drag to orbit 360°, tilt limited to between straight down and ≈83°, wheel zoom to the cursor, right-drag pan, damping) plus eased presets: Top (1), Iso (2), Side (3), turn 90° (Q/E), zoom (+/−), Reset (R), also as buttons. Presets snap the azimuth to the nearest 90° (top, side) or 45° + 90° (iso). Actions chain onto the current flight's goal, so quick key presses add up. PBI-008 needs refining when the spike closes; see Q-31.
-- **Asked by the owner, not built yet:** walls nearest the camera folding down as it orbits (PBI-008's cutaway, now for any angle), A–E / 1–5 labels beside the board edges that move to the edges facing the camera (city-builder style), and a very subtle grid line per cell. Candidates for a SPIKE-002 follow-up round or straight into PBI-008 and PBI-010.
+- **Asked by the owner and prototyped in round 2:** walls nearest the camera lowering or folding as it orbits (PBI-008's cutaway, now for any angle), A–E / 1–5 labels on the edges facing the camera, a subtle grid per cell with a hover highlight, walled rooms with name tags. PBI-008 (cutaway, camera), PBI-010 (labels, room names) and PBI-024 (tile picking) should start from the round 2 code and notes; the cutaway mode is for the owner to pick.
+- **PBI-012** (round 2): environment light first, then N8AO (Q-05), bloom on emissive lamps, `PCFShadowMap` + `shadow.radius`; draw labels after the post chain; low quality drops N8AO first.
+- **PBI-009 and PBI-011**: the kit (puffy boxes, lathe turnings, bevelled extrusions, sheen and clearcoat materials, canvas textures) is a good start for the hand-built golden room.
+- **New:** [PBI-058](PBI-058-write-the-asset-spec-guide.md), a guide for writing specs of new procedural assets, once the look is locked.
 
 ## Links
 - [postprocessing TiltShiftEffect](https://pmndrs.github.io/postprocessing/public/docs/class/src/effects/TiltShiftEffect.js~TiltShiftEffect.html)
@@ -71,3 +120,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - 2026-12-21 — Created on the owner's request and started (timebox 1h).
 - 2026-12-21 — Built the throwaway room on `/lookdev`; fixed black blotches (tone-map order) and the tilt-shift reset; findings written. Set to `review`, waiting for the owner's verdict.
 - 2026-12-21 — Owner feedback: sliders didn't work (pane rebuilt on each change; fixed) and the camera couldn't move. Added orbit, zoom, pan and view presets; asked-for cutaway, labels and grid recorded above.
+- 2026-12-21 — Round 2 (owner: "very 2000s 3D"; then labels, rooms, tags, grid and cutaway as must-haves): environment light, N8AO, bloom, canvas textures, rounded and puffy shapes, sheen and clearcoat, peg dolls with faces; four walled rooms, A–E / 1–5 labels, room tags, grid with hover, lower/fold/fade cutaway. Checked Iso, Top and Side in the browser; frame costs above. Added PBI-058. Back to `review`, waiting for the owner's verdict.

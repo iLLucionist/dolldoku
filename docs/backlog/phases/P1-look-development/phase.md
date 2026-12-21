@@ -37,6 +37,7 @@ One small diorama, hand-built at final quality, answers "what does this game loo
 | [PBI-012](PBI-012-lighting-and-post-processing.md) | Light the scene and add post-processing | ready | must | L |
 | [PBI-013](PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | ready | must | L |
 | [PBI-014](PBI-014-lock-the-look.md) | Lock the look in code | ready | must | L |
+| [PBI-058](PBI-058-write-the-asset-spec-guide.md) | Write the asset-spec guide | draft | should | M |
 
 ## Out of scope
 - Anything procedural: every size and color is hard-coded here (P5 makes generators).
