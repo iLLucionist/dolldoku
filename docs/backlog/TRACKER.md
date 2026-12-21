@@ -9,7 +9,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 - Next up (ready, in order): SPIKE-001, PBI-002, PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
 - Blocked: none
-- Rules: [docs/rules.md](../rules.md) overrides plan.md's rules ([ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md))
+- Rules: [docs/rules.md](../rules.md) overrides plan.md's rules ([ADR 0004](../decisions/0004-rules-sheet-supersedes-plan-rules.md), [ADR 0006](../decisions/0006-furniture-marks-free-cells.md): furniture marks free cells, rules are predicates)
 
 ## Phases
 | Phase | Name | Status | PBIs done | Milestone |
@@ -19,8 +19,8 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [P2](phases/P2-case-model-and-rules/phase.md) | Case model and rules | planned | 0 / 6 | Rules covered by unit tests |
 | [P3](phases/P3-world-and-hud/phase.md) | World and HUD | planned | 0 / 7 | Playable POC (hand-written case) |
 | [P4](phases/P4-level-generation/phase.md) | Level generation | planned | 0 / 8 | Infinite, uniquely solvable cases from a seed |
-| [P5](phases/P5-asset-generators/phase.md) | Asset generators | planned | 0 / 8 | Boxes replaced by real procedural models |
-| [P6](phases/P6-apply-the-look/phase.md) | Apply the look | planned | 0 / 5 | Every seed looks like the golden room |
+| [P5](phases/P5-asset-generators/phase.md) | Asset generators | planned | 0 / 11 | Boxes replaced by real procedural models |
+| [P6](phases/P6-apply-the-look/phase.md) | Apply the look | planned | 0 / 6 | Every seed looks like the golden room |
 | [P7](phases/P7-story-layer/phase.md) | Story layer | planned | 0 / 5 | Clues are found in the world, not listed (stretch) |
 
 ## Backlog
@@ -38,13 +38,13 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-010](phases/P1-look-development/PBI-010-hand-build-objects-and-board-labels.md) | Hand-build objects, room names and board labels | P1 | ready | must | M | opus-medium | PBI-008 | 2026-12-21 |
 | [PBI-011](phases/P1-look-development/PBI-011-hand-build-peg-figures.md) | Hand-build the peg figures | P1 | ready | must | M | opus-medium | PBI-009 | 2026-12-21 |
 | [PBI-012](phases/P1-look-development/PBI-012-lighting-and-post-processing.md) | Light the scene and add post-processing | P1 | ready | must | L | opus-high | PBI-008 | 2026-12-21 |
-| [PBI-013](phases/P1-look-development/PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | P1 | ready | must | M | opus-medium | PBI-009, PBI-010, PBI-011, PBI-012 | 2026-12-21 |
-| [PBI-014](phases/P1-look-development/PBI-014-lock-the-look.md) | Lock the look in code | P1 | ready | must | M | opus-medium | PBI-013 | 2026-12-21 |
+| [PBI-013](phases/P1-look-development/PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | P1 | ready | must | L | opus-medium | PBI-009, PBI-010, PBI-011, PBI-012 | 2026-12-21 |
+| [PBI-014](phases/P1-look-development/PBI-014-lock-the-look.md) | Lock the look in code | P1 | ready | must | L | opus-medium | PBI-013 | 2026-12-21 |
 | [PBI-015](phases/P2-case-model-and-rules/PBI-015-define-case-types.md) | Define the case types | P2 | ready | must | M | opus-high | PBI-003 | 2026-12-21 |
 | [PBI-016](phases/P2-case-model-and-rules/PBI-016-seeded-rng.md) | Add the seeded RNG with forks | P2 | ready | must | S | opus-medium | PBI-003 | 2026-12-21 |
 | [PBI-017](phases/P2-case-model-and-rules/PBI-017-validate-board-rules.md) | Validate the board rules | P2 | ready | must | M | opus-medium | PBI-015 | 2026-12-21 |
 | [PBI-018](phases/P2-case-model-and-rules/PBI-018-evaluate-position-and-room-clues.md) | Evaluate position and room clues | P2 | ready | must | M | opus-medium | PBI-017 | 2026-12-21 |
-| [PBI-019](phases/P2-case-model-and-rules/PBI-019-evaluate-object-and-relative-clues.md) | Evaluate object and relative clues | P2 | ready | must | M | opus-high | PBI-017 | 2026-12-21 |
+| [PBI-019](phases/P2-case-model-and-rules/PBI-019-evaluate-object-and-relative-clues.md) | Evaluate object, furniture and relative clues | P2 | ready | must | L | opus-high | PBI-017 | 2026-12-21 |
 | [PBI-020](phases/P2-case-model-and-rules/PBI-020-hand-write-case-hand-01.md) | Hand-write case hand-01 | P2 | ready | must | M | opus-high | PBI-018, PBI-019 | 2026-12-21 |
 | [PBI-021](phases/P3-world-and-hud/PBI-021-build-the-board-from-case-data.md) | Build the board from case data | P3 | draft | must | L | opus-medium | PBI-008, PBI-010, PBI-020 | 2026-12-21 |
 | [PBI-022](phases/P3-world-and-hud/PBI-022-placeholder-furniture-objects-and-figures.md) | Show placeholder furniture, objects and figures | P3 | draft | must | M | opus-medium | PBI-021 | 2026-12-21 |
@@ -63,11 +63,11 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-035](phases/P4-level-generation/PBI-035-worker-and-seed-routes.md) | Generate in a worker and route by seed | P4 | draft | must | M | opus-medium | PBI-034, PBI-027 | 2026-12-21 |
 | [PBI-036](phases/P5-asset-generators/PBI-036-palettes-and-themes.md) | Generate palettes and finish the themes | P5 | draft | must | L | opus-medium | PBI-014, PBI-029 | 2026-12-21 |
 | [PBI-037](phases/P5-asset-generators/PBI-037-asset-registry-materials-and-cache.md) | Add the asset registry, materials and cache | P5 | draft | must | L | opus-medium | PBI-014 | 2026-12-21 |
-| [PBI-038](phases/P5-asset-generators/PBI-038-generate-seating-and-soft-furniture.md) | Generate seating and soft furniture | P5 | draft | must | L | opus-medium | PBI-037 | 2026-12-21 |
-| [PBI-039](phases/P5-asset-generators/PBI-039-generate-objects.md) | Generate objects | P5 | draft | must | M | opus-medium | PBI-037 | 2026-12-21 |
-| [PBI-040](phases/P5-asset-generators/PBI-040-generate-tables-shelves-plants-and-lamps.md) | Generate tables, shelves, plants and lamps | P5 | draft | must | M | opus-medium | PBI-037 | 2026-12-21 |
-| [PBI-041](phases/P5-asset-generators/PBI-041-generate-figures.md) | Generate figures | P5 | draft | must | L | opus-medium | PBI-037, PBI-036 | 2026-12-21 |
-| [PBI-042](phases/P5-asset-generators/PBI-042-lab-route-and-silhouette-check.md) | Build the lab route and silhouette check | P5 | draft | must | L | opus-high | PBI-038, PBI-039, PBI-040 | 2026-12-21 |
+| [PBI-038](phases/P5-asset-generators/PBI-038-generate-seating-and-soft-furniture.md) | Generate seating and soft furniture | P5 | draft | must | L | opus-medium | PBI-037, PBI-056 | 2026-12-21 |
+| [PBI-039](phases/P5-asset-generators/PBI-039-generate-objects.md) | Generate objects | P5 | draft | must | M | opus-medium | PBI-037, PBI-056 | 2026-12-21 |
+| [PBI-040](phases/P5-asset-generators/PBI-040-generate-tables-shelves-plants-and-lamps.md) | Generate tables, shelves, plants and lamps | P5 | draft | must | M | opus-medium | PBI-037, PBI-056 | 2026-12-21 |
+| [PBI-041](phases/P5-asset-generators/PBI-041-generate-figures.md) | Generate figures | P5 | draft | must | L | opus-medium | PBI-037, PBI-036, PBI-056 | 2026-12-21 |
+| [PBI-042](phases/P5-asset-generators/PBI-042-lab-route-and-silhouette-check.md) | Build the lab route and silhouette check | P5 | draft | must | L | opus-high | PBI-054, PBI-038, PBI-039, PBI-040 | 2026-12-21 |
 | [PBI-043](phases/P5-asset-generators/PBI-043-replace-placeholders-in-game.md) | Replace the placeholders in-game | P5 | draft | must | M | opus-medium | PBI-038, PBI-039, PBI-040, PBI-041, PBI-036 | 2026-12-21 |
 | [PBI-044](phases/P6-apply-the-look/PBI-044-lighting-for-every-case.md) | Light every case like the golden room | P6 | draft | must | M | opus-medium | PBI-043 | 2026-12-21 |
 | [PBI-045](phases/P6-apply-the-look/PBI-045-post-processing-for-every-case.md) | Add post-processing and quality settings to every case | P6 | draft | must | L | opus-high | PBI-044 | 2026-12-21 |
@@ -79,6 +79,10 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-051](phases/P7-story-layer/PBI-051-suspect-personas.md) | Give suspects flavor-only personas | P7 | draft | could | S | opus-medium | PBI-049 | 2026-12-21 |
 | [PBI-052](phases/P7-story-layer/PBI-052-reveal-the-night.md) | Replay the night in a reveal | P7 | draft | could | L | opus-medium | PBI-027, PBI-041 | 2026-12-21 |
 | [PBI-053](phases/P7-story-layer/PBI-053-story-safety-check.md) | Check story text against the clues | P7 | draft | could | M | opus-medium | PBI-050, PBI-051 | 2026-12-21 |
+| [PBI-054](phases/P5-asset-generators/PBI-054-render-asset-sheets.md) | Render turnaround and contact sheets for assets | P5 | draft | must | M | opus-medium | PBI-037, PBI-014 | 2026-12-21 |
+| [PBI-055](phases/P5-asset-generators/PBI-055-deterministic-asset-checks.md) | Run deterministic checks on generated assets | P5 | draft | must | L | opus-medium | PBI-054 | 2026-12-21 |
+| [PBI-056](phases/P5-asset-generators/PBI-056-vlm-judge-asset-review.md) | Review asset sheets with a VLM judge and approve them | P5 | draft | must | M | opus-medium | PBI-055 | 2026-12-21 |
+| [PBI-057](phases/P6-apply-the-look/PBI-057-room-focus-lighting.md) | Light the room in focus | P6 | draft | should | M | opus-medium | PBI-044 | 2026-12-21 |
 
 ## Bugs and spikes
 | ID | Title | Phase | Status | Severity / timebox | Model |
@@ -86,4 +90,4 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | ready | timebox 2h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 20 open, 4 answered.
+See [open-questions.md](open-questions.md): 24 open, 6 answered.

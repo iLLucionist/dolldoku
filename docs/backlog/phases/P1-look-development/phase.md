@@ -20,6 +20,7 @@ One small diorama, hand-built at final quality, answers "what does this game loo
 - [ ] One reference outline per furniture and object kind built here, saved for the `/lab` silhouette check.
 - [ ] 3–5 reference screenshots saved as the target for every generated case.
 - [ ] Objects, furniture, figures, room names and row/column labels read clearly in silhouette, grayscale and phone-size checks.
+- [ ] Standable and blocking furniture can be told apart at a glance ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)), and the room-focus lighting experiment has a keep-or-drop decision.
 
 ## Entry criteria
 - P0 done: the app runs with Threlte, tooling and CI in place.
@@ -33,8 +34,8 @@ One small diorama, hand-built at final quality, answers "what does this game loo
 | [PBI-010](PBI-010-hand-build-objects-and-board-labels.md) | Hand-build objects, room names and board labels | ready | must | M |
 | [PBI-011](PBI-011-hand-build-peg-figures.md) | Hand-build the peg figures | ready | must | M |
 | [PBI-012](PBI-012-lighting-and-post-processing.md) | Light the scene and add post-processing | ready | must | L |
-| [PBI-013](PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | ready | must | M |
-| [PBI-014](PBI-014-lock-the-look.md) | Lock the look in code | ready | must | M |
+| [PBI-013](PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | ready | must | L |
+| [PBI-014](PBI-014-lock-the-look.md) | Lock the look in code | ready | must | L |
 
 ## Out of scope
 - Anything procedural: every size and color is hard-coded here (P5 makes generators).

@@ -23,7 +23,7 @@ As a developer, I want one `Game` class holding the case, placement, selection, 
 **Out:** UI (other P3 PBIs).
 
 ## Acceptance criteria
-- [ ] Placing a person on an occupied cell swaps or moves as specified; placing on an object cell is refused.
+- [ ] Placing a person on an occupied cell swaps or moves as specified; placing on a blocked cell is refused.
 - [ ] `result` is `$derived` from `validate` and updates on every change.
 - [ ] Victim handling follows the answer to [Q-17](../../open-questions.md#q-17).
 - [ ] Unit tests cover place, swap, clear and the derived result.
@@ -39,3 +39,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.

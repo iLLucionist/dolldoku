@@ -6,7 +6,7 @@ status: draft          # draft | ready | in-progress | review | done | blocked |
 priority: must         # must | should | could
 size: L                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-depends_on: [PBI-037]
+depends_on: [PBI-037, PBI-056]
 plan_ref: "Phase 5 → 5.3 (chair example), categories/"
 created: 2026-12-21
 updated: 2026-12-21
@@ -23,6 +23,7 @@ As a player, I want chairs, sofas, beds and rugs that vary from case to case but
 **Out:** other furniture (PBI-040).
 
 ## Acceptance criteria
+- [ ] Its assets pass the deterministic checks (PBI-055), and its contact sheets pass the judge review and are approved by the owner (PBI-056), as in [visual asset testing](../../../conventions/visual-asset-testing.md).
 - [ ] Each generator's default params reproduce the golden-room piece.
 - [ ] 100 random params per kind stay within the plan's outline rules (e.g. chair back ≥ 1.6× seat height, width ≤ 0.7).
 - [ ] Only `RoundedBoxGeometry`, `CylinderGeometry` and `LatheGeometry` are used.

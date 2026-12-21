@@ -7,6 +7,8 @@ date: 2026-12-21
 
 # 0004 — Rules sheet supersedes the plan's rules
 
+> **Partly superseded by [ADR 0006](0006-furniture-marks-free-cells.md)** (2026-12-21) on what blocks a cell: furniture is standable or blocking, named objects become props on blocking furniture, and rules are configurable predicates. The rest of this ADR still holds.
+
 ## Context
 [plan.md](../plan.md) Phase 2 defines six rules and nine clue kinds. While the backlog was being set up, the owner supplied the rule set they were given (a Dutch rules sheet, with a sample board). It differs from the plan in ways that change the data model:
 

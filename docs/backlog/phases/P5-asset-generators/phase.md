@@ -16,6 +16,7 @@ Procedural furniture, objects and figures replace the placeholder boxes in-game,
 - [ ] The placeholder boxes are replaced in-game by generated models.
 - [ ] Two themes (manor, ski lodge) look clearly different.
 - [ ] `/lab` shows no silhouette failures over 100 seeds per furniture and object kind, and the check runs in CI.
+- [ ] Every generated kind passes the deterministic asset checks in CI and has contact sheets approved through the judge review ([visual asset testing](../../../conventions/visual-asset-testing.md)).
 
 ## Entry criteria
 - P4 done. P1's `STYLE`, palette ranges, reference outlines and hand-built presets exist.
@@ -25,6 +26,9 @@ Procedural furniture, objects and figures replace the placeholder boxes in-game,
 |----|-------|--------|----------|------|
 | [PBI-036](PBI-036-palettes-and-themes.md) | Generate palettes and finish the themes | draft | must | L |
 | [PBI-037](PBI-037-asset-registry-materials-and-cache.md) | Add the asset registry, materials and cache | draft | must | L |
+| [PBI-054](PBI-054-render-asset-sheets.md) | Render turnaround and contact sheets for assets | draft | must | M |
+| [PBI-055](PBI-055-deterministic-asset-checks.md) | Run deterministic checks on generated assets | draft | must | L |
+| [PBI-056](PBI-056-vlm-judge-asset-review.md) | Review asset sheets with a VLM judge and approve them | draft | must | M |
 | [PBI-038](PBI-038-generate-seating-and-soft-furniture.md) | Generate seating and soft furniture | draft | must | L |
 | [PBI-039](PBI-039-generate-objects.md) | Generate objects | draft | must | M |
 | [PBI-040](PBI-040-generate-tables-shelves-plants-and-lamps.md) | Generate tables, shelves, plants and lamps | draft | must | M |
@@ -39,6 +43,8 @@ Procedural furniture, objects and figures replace the placeholder boxes in-game,
 ## Risks
 - Asset generation is the biggest rabbit hole → time-box each generator; the hand-built preset is always a valid fallback.
 - Outlines drift with random params → `paramSpace` stays within outline-safe ranges; `/lab` checks every kind.
+- Style drifts across generators and themes → visual unit tests on every batch, with anchors, decoys and owner approval (PBI-054 to PBI-056), built before the generators.
+- P5 now has 11 PBIs, above the 3–8 guideline → [Q-25](../../open-questions.md#q-25).
 
 ## Demo
 _Filled in at the end of the phase._

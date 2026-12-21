@@ -1,10 +1,10 @@
 ---
 id: PBI-019
-title: Evaluate object and relative clues
+title: Evaluate object, furniture and relative clues
 phase: P2
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
-size: M                # S | M | L
+size: L                # S | M | L
 model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-017]
 plan_ref: "docs/rules.md → Clue kinds: Near an object, Relative to someone else; Rules 3, 4"
@@ -12,7 +12,7 @@ created: 2026-12-21
 updated: 2026-12-21
 ---
 
-# PBI-019 — Evaluate object and relative clues
+# PBI-019 — Evaluate object, furniture and relative clues
 
 ## Why
 As a player, I want clues about objects and about other people checked against my placement, so that the most interesting clues in the game are handled correctly, including "beside" meaning same room only.
@@ -20,6 +20,7 @@ As a player, I want clues about objects and about other people checked against m
 ## Scope
 **In:** evaluation (`satisfied` / `broken` / `open`) for:
 - Near an object: `besideObject`, `diagonalToObject`, `besideObjectCount` (including 0, "not beside any object"), `sameRowAsObject`, `sameColAsObject`.
+- On or near furniture ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)): `onFurniture`, `notOnFurniture`, `besideFurniture` (any piece of that kind, same room).
 - Relative to someone else: `sameRoomAs`, `notSameRoomAs`, `relative` (`above`/`below`/`leftOf`/`rightOf`, somewhere or exactly one), `diagonalTo`.
 - The anonymous subject "someone in room X" on `relative` clues: some suspect (never the victim) in room X stands in that relation to the other person.
 
@@ -34,6 +35,7 @@ As a player, I want clues about objects and about other people checked against m
 - [ ] "Bas stood somewhere above Tom" ignores columns; "exactly one row above" needs Tom's row − 1, any column; left/right versions work on columns.
 - [ ] Given "Someone in the kitchen stood exactly one row above Tom", when only the victim is in the kitchen in that row, the clue isn't satisfied by the victim.
 - [ ] `diagonalTo` requires the same room.
+- [ ] Given Bas beside a bookshelf only through a wall, "Bas stood beside a bookshelf" is `broken`; "Bas was sitting on a chair" is `satisfied` only on a chair cell.
 
 ## Tasks
 - [ ] PBI-019.T1 — Same-room adjacency helpers (orthogonal and diagonal neighbors within a room)
@@ -41,6 +43,7 @@ As a player, I want clues about objects and about other people checked against m
 - [ ] PBI-019.T3 — `sameRowAsObject`, `sameColAsObject`
 - [ ] PBI-019.T4 — `sameRoomAs`, `notSameRoomAs`, `diagonalTo`
 - [ ] PBI-019.T5 — `relative` with direction and `exact`, plus the anonymous subject
+- [ ] PBI-019.T5b — `onFurniture`, `notOnFurniture`, `besideFurniture`
 - [ ] PBI-019.T6 — Tests: every kind, three outcomes, wall cases, the victim exclusion
 - [ ] PBI-019.T7 — Update docs and tracker
 
@@ -55,3 +58,4 @@ As a player, I want clues about objects and about other people checked against m
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates. Furniture clue kinds added; size M → L.
