@@ -28,7 +28,7 @@ One small diorama, hand-built at final quality, answers "what does this game loo
 ## PBIs
 | ID | Title | Status | Priority | Size |
 |----|-------|--------|----------|------|
-| [SPIKE-002](SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | in-progress | should | S |
+| [SPIKE-002](SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | review | should | S |
 | [PBI-007](PBI-007-collect-a-mood-board.md) | Collect a mood board | ready | must | S |
 | [PBI-008](PBI-008-lookdev-route-camera-and-room-shell.md) | Build the lookdev route, camera rig and room shell | ready | must | L |
 | [PBI-009](PBI-009-hand-build-furniture.md) | Hand-build the furniture | ready | must | L |
