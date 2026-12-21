@@ -19,7 +19,7 @@
 	} from 'three';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 	import { cellAt } from './board.ts';
-	import { aimHand, cursor, solids, topLayer } from './cursor.ts';
+	import { aimHand, cursor, solids, topLayer, towardCamera } from './cursor.ts';
 	import { disposeDoll, SUSPECTS } from './dolls.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
@@ -249,25 +249,45 @@
 		cast.hover = null;
 	};
 
+	/** The doll was grabbed on this press (drag-and-drop): the release drops it. */
+	let grabbed = false;
 	const ondown = (ev: PointerEvent): void => {
 		down = new Vector2(ev.clientX, ev.clientY);
 		cursor.pressed = true;
+		// pressing on a doll (on the shelf or the board) grabs it at once, and the orbit controls
+		// never see the press (this listener runs first: capture), so dragging carries it
+		if (ev.button === 0 && !cast.carrying) {
+			const id = overShelf ? shelfSlot : dollUnder(ndcOf(ev));
+			if (id) {
+				pick(id);
+				grabbed = true;
+				ev.stopImmediatePropagation();
+				ev.preventDefault();
+			}
+		}
 		invalidate();
 	};
 	const onup = (ev: PointerEvent): void => {
 		cursor.pressed = false;
 		invalidate();
-		if (!down || down.distanceTo(new Vector2(ev.clientX, ev.clientY)) > 5) return; // that was an orbit drag
+		const moved = !down || down.distanceTo(new Vector2(ev.clientX, ev.clientY)) > 5;
 		down = null;
+		if (grabbed) {
+			grabbed = false;
+			// dragged: let go over a tile (or back on the shelf); a plain click keeps carrying it
+			if (moved && cast.carrying) {
+				if (over && !overShelf) drop(over);
+				else cast.carrying = null;
+			}
+			return;
+		}
+		if (moved) return; // that was an orbit drag
 		if (ev.button === 2) {
 			cast.carrying = null; // right-click: back to the shelf
 		} else if (cast.carrying) {
 			if (overShelf)
 				cast.carrying = null; // put it back on the shelf
 			else if (over) drop(over);
-		} else {
-			const id = overShelf ? shelfSlot : dollUnder(ndcOf(ev));
-			if (id) pick(id);
 		}
 		invalidate();
 	};
@@ -280,7 +300,7 @@
 	const el = renderer.domElement;
 	// capture: runs before the board's own pointer handler, which reads cursor.overShelf
 	el.addEventListener('pointermove', onmove, true);
-	el.addEventListener('pointerdown', ondown);
+	el.addEventListener('pointerdown', ondown, true);
 	el.addEventListener('pointerleave', onleave);
 	// the orbit controls capture the pointer on their own element, so the release only reaches the window
 	window.addEventListener('pointerup', onup);
@@ -307,7 +327,7 @@
 		(delta) => {
 			const dt = Math.min(delta, 1 / 30);
 			const cam = camera.current as OrthographicCamera;
-			dir.copy(cam.position).setY(0);
+			towardCamera(cam, dir); // dolls face the camera (from its axes: panning moves its position)
 			const face = Math.atan2(dir.x, dir.z);
 			const carrying = cast.carrying;
 			let busy = false;
@@ -510,7 +530,7 @@
 		hand.dispose();
 		shelf.dispose();
 		el.removeEventListener('pointermove', onmove, true);
-		el.removeEventListener('pointerdown', ondown);
+		el.removeEventListener('pointerdown', ondown, true);
 		el.removeEventListener('pointerleave', onleave);
 		window.removeEventListener('pointerup', onup);
 		window.removeEventListener('keydown', onkey);
