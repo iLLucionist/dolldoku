@@ -4,8 +4,13 @@
 	import { onDestroy } from 'svelte';
 	import {
 		Box3,
+		BufferGeometry,
+		Line,
+		LineDashedMaterial,
+		Mesh,
+		MeshBasicMaterial,
+		PlaneGeometry,
 		type Material,
-		type Mesh,
 		type OrthographicCamera,
 		Euler,
 		Group,
@@ -18,7 +23,8 @@
 		Vector3
 	} from 'three';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
-	import { cellAt } from './board.ts';
+	import { cellAt, overlay } from './board.ts';
+	import { buildCameos } from './cameo.ts';
 	import { aimHand, cursor, solids, topLayer, towardCamera } from './cursor.ts';
 	import { disposeDoll, SUSPECTS } from './dolls.ts';
 	import { dirty } from './frame.ts';
@@ -27,8 +33,9 @@
 	import { unifyMaterials } from './merge.ts';
 	import { buildShelf } from './shelf.ts';
 	import { step } from './timing.ts';
-	import { handScene, SHADOW_LAYER } from './toplayer.ts';
-	import { cast } from './vibe.svelte.ts';
+	import { cellMarker } from './textures.ts';
+	import { handScene, occludeByHouse, SHADOW_LAYER } from './toplayer.ts';
+	import { cast, view } from './vibe.svelte.ts';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 
@@ -102,6 +109,55 @@
 			return [id, new Box3().setFromObject(g).max.y] as const;
 		})
 	);
+
+	// Cameos for Top view (busts painted once, when idle after the first frame).
+	const cameos = buildCameos(SUSPECTS);
+	overlay.add(cameos.group);
+	$effect(() => {
+		if (!view.ready) return;
+		const id = requestIdleCallback(() => {
+			step('cameo busts (after first frame)', () => cameos.paint(renderer, scene.environment));
+			invalidate();
+		});
+		return () => cancelIdleCallback(id);
+	});
+
+	// While carrying: where the doll will land. The tile outlined in the suspect's colour, a faint
+	// ghost of the doll standing there, and a dashed plumb line down from the dangling doll.
+	const targetMat = new MeshBasicMaterial({
+		map: cellMarker(),
+		transparent: true,
+		depthWrite: false,
+		polygonOffset: true,
+		polygonOffsetFactor: -4
+	});
+	occludeByHouse(targetMat);
+	const target = new Mesh(new PlaneGeometry(1, 1), targetMat);
+	target.rotation.x = -Math.PI / 2;
+	const ghostMat = new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false });
+	occludeByHouse(ghostMat);
+	const ghosts = new Map(
+		[...dolls].map(([id, g]) => {
+			const ghost = g.clone();
+			ghost.traverse((o) => {
+				const m = o as Mesh;
+				if (m.isMesh) m.material = ghostMat;
+			});
+			ghost.visible = false;
+			return [id, ghost] as const;
+		})
+	);
+	const plumbMat = new LineDashedMaterial({
+		dashSize: 0.05,
+		gapSize: 0.04,
+		transparent: true,
+		opacity: 0.9
+	});
+	const plumb = new Line(
+		new BufferGeometry().setFromPoints([new Vector3(), new Vector3(0, 1, 0)]),
+		plumbMat
+	);
+	overlay.add(target, plumb, ...ghosts.values());
 
 	// The hand lives in the top layer (walls never hide it, moving it doesn't redraw the house); the
 	// top layer casts its shadow onto the house below, which is what sells the height.
@@ -327,7 +383,8 @@
 		(delta) => {
 			const dt = Math.min(delta, 1 / 30);
 			const cam = camera.current as OrthographicCamera;
-			towardCamera(cam, dir); // dolls face the camera (from its axes: panning moves its position)
+			// dolls face the camera (from its axes: panning moves its position)
+			const { phi } = towardCamera(cam, dir);
 			const face = Math.atan2(dir.x, dir.z);
 			const carrying = cast.carrying;
 			let busy = false;
@@ -506,6 +563,35 @@
 				g.position.set(at[0] - 2, F + lifted, at[1] - 2);
 				g.quaternion.copy(tilted(new Vector2(), face));
 			}
+			// Top view: cameos over the placed dolls (fading in as the camera tilts down)
+			cameos.update(cam, phi, (id) => {
+				const g = dolls.get(id)!;
+				return cast.placed[id] && id !== carrying ? [g.position, heights.get(id)!] : null;
+			});
+			// the drop target while carrying over a tile
+			const aiming = !!carrying && !!over && !overShelf && handShown;
+			target.visible = plumb.visible = aiming;
+			for (const [id, ghost] of ghosts) ghost.visible = aiming && id === carrying;
+			if (aiming && carrying && over) {
+				const color = SUSPECTS.find((t) => t.id === carrying)!.color;
+				const cx = over[0] - 2;
+				const cz = over[1] - 2;
+				targetMat.color.set(color);
+				ghostMat.color.set(color);
+				plumbMat.color.set(color);
+				target.position.set(cx, F + 0.035, cz);
+				const ghost = ghosts.get(carrying)!;
+				ghost.position.set(cx, F, cz);
+				ghost.quaternion.copy(tilted(new Vector2(), face));
+				// from the dangling doll's feet to the tile's centre, where it will land
+				const feet = dolls.get(carrying)!.position;
+				const pts = plumb.geometry.attributes.position;
+				pts.setXYZ(0, feet.x, feet.y, feet.z);
+				pts.setXYZ(1, cx, F + 0.03, cz);
+				pts.needsUpdate = true;
+				plumb.geometry.computeBoundingSphere();
+				plumb.computeLineDistances();
+			}
 			if (busy) invalidate();
 		},
 		{ autoInvalidate: false }
@@ -536,6 +622,13 @@
 		window.removeEventListener('keydown', onkey);
 		for (const g of dolls.values()) disposeDoll(g);
 		for (const s of shelf.slots) disposeDoll(s.doll);
+		overlay.remove(cameos.group, target, plumb);
+		cameos.dispose();
+		targetMat.map?.dispose();
+		targetMat.dispose();
+		plumb.geometry.dispose();
+		plumbMat.dispose();
+		ghostMat.dispose();
 	});
 </script>
 
