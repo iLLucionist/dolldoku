@@ -13,6 +13,7 @@ Reference images belong to others; screenshots are ours but add weight. **Affect
 ### Q-05 — Which ambient occlusion implementation?
 The plan says "SSAO or N8AO"; N8AO is the separate `n8ao` package, which isn't in the P0 install list. **Affects:** PBI-012, PBI-045.
 **Proposed:** try N8AO first (add `n8ao` in PBI-012); fall back to `postprocessing`'s SSAO.
+**SPIKE-002 round 2:** N8AO 2.1.2 works with the orthographic camera and looks cleaner than SSAO, at about 4 ms more per frame than SSAO (21.5 vs 17.1 ms at 1024×768 on a laptop); SSAO or off as lower quality tiers. Waiting for the owner.
 
 <a id="q-06"></a>
 ### Q-06 — What language is in-game text in?
