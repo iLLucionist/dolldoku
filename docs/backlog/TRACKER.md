@@ -61,7 +61,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-033](phases/P4-level-generation/PBI-033-generate-and-minimize-clues.md) | Generate and minimize clues with text | P4 | draft | must | L | opus-medium | PBI-028, PBI-032 | 2026-12-21 |
 | [PBI-034](phases/P4-level-generation/PBI-034-pipeline-and-difficulty.md) | Assemble the pipeline and grade difficulty | P4 | draft | must | M | opus-medium | PBI-033 | 2026-12-21 |
 | [PBI-035](phases/P4-level-generation/PBI-035-worker-and-seed-routes.md) | Generate in a worker and route by seed | P4 | draft | must | M | opus-medium | PBI-034, PBI-027 | 2026-12-21 |
-| [PBI-036](phases/P5-asset-generators/PBI-036-palettes-and-themes.md) | Generate palettes and finish the themes | P5 | draft | must | L | opus-medium | PBI-014, PBI-029 | 2026-12-21 |
+| [PBI-036](phases/P5-asset-generators/PBI-036-palettes-and-themes.md) | Generate palettes and finish the themes | P5 | draft | must | L | opus-medium | PBI-014, PBI-029 | 2026-12-22 |
 | [PBI-037](phases/P5-asset-generators/PBI-037-asset-registry-materials-and-cache.md) | Add the asset registry, materials and cache | P5 | draft | must | L | opus-medium | PBI-014 | 2026-12-21 |
 | [PBI-038](phases/P5-asset-generators/PBI-038-generate-seating-and-soft-furniture.md) | Generate seating and soft furniture | P5 | draft | must | L | opus-medium | PBI-037, PBI-056 | 2026-12-21 |
 | [PBI-039](phases/P5-asset-generators/PBI-039-generate-objects.md) | Generate objects | P5 | draft | must | M | opus-medium | PBI-037, PBI-056 | 2026-12-21 |
