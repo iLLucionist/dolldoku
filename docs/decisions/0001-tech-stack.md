@@ -21,6 +21,7 @@ We use:
 - **Three.js** for rendering, and **`postprocessing`** for the effect chain (AO, tilt-shift, outlines, grade).
 - **`culori`** for OKLCH palette math, **Tweakpane** for the P1 debug panel.
 - **TypeScript** (strict) everywhere and **Vitest** for tests.
+- **Yarn 4** (via Corepack, `node-modules` linker) as the package manager; added by the owner on 2026-12-21.
 
 The plan flags Threlte + SvelteKit 3 + Vite 8 as unverified. [SPIKE-001](../backlog/phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) checks it; if it fails, we pin to versions that work and record that in a new ADR.
 

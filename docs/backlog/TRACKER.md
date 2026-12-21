@@ -1,7 +1,7 @@
 # Tracker
 _Last updated: 2026-12-21_
 
-Mirrors the front matter of every phase, PBI, bug and spike; update it in the same commit as any status change. Maintained by hand until PBI-006 adds `npm run tracker`.
+Mirrors the front matter of every phase, PBI, bug and spike; update it in the same commit as any status change. Maintained by hand until PBI-006 adds `yarn tracker`.
 
 ## Now
 - Active phase: P0 — Project setup

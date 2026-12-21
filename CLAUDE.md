@@ -20,8 +20,10 @@ Docs map: [docs/README.md](docs/README.md). Terms: [glossary](docs/glossary.md).
 - Follow [code style](docs/conventions/code-style.md) and [git workflow](docs/conventions/git-workflow.md).
 - **Never change scope silently.** New work becomes a new `draft` PBI; anything unclear goes in
   [open-questions.md](docs/backlog/open-questions.md) with the PBI it affects.
-- **When finished:** check the [Definition of Done](docs/conventions/definition-of-done.md), set the
-  PBI to `review`, and update the tracker (`npm run tracker` once it exists; by hand until then).
+- **When finished:** run the tests, lint and type-check; review the whole diff for bugs (`/code-review`)
+  and fix or record every finding; check the [Definition of Done](docs/conventions/definition-of-done.md);
+  set the PBI to `review`; update the tracker (`yarn tracker` once it exists; by hand until then).
+- **Then refine** the next PBIs with what you learned ([how](docs/backlog/README.md#refinement)).
 - **Never change `STYLE` values or palette role ranges without an ADR** in `docs/decisions/`.
 
 ## Code style in brief
@@ -47,7 +49,7 @@ Full rules in [code-style.md](docs/conventions/code-style.md). The owner's prefe
 
 ## Key commands
 
-_Filled in during Phase 0 (PBI-002 to PBI-006)._
+**Yarn 4, never npm.** _Commands filled in during Phase 0 (PBI-002 to PBI-006)._
 
 | Task | Command |
 |------|---------|

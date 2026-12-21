@@ -46,7 +46,7 @@ backlog/
 
 ## Source of truth
 
-Each PBI's **YAML front matter** is the source of truth. [TRACKER.md](TRACKER.md) mirrors it and **must be updated in the same commit** as any status change. Until the tracker script exists (PBI-006), update it by hand; after that, run `npm run tracker`.
+Each PBI's **YAML front matter** is the source of truth. [TRACKER.md](TRACKER.md) mirrors it and **must be updated in the same commit** as any status change. Until the tracker script exists (PBI-006), update it by hand; after that, run `yarn tracker`.
 
 ## Refinement
 
@@ -54,6 +54,15 @@ How much detail a phase has depends on how soon it starts:
 
 - The active phase and the next one or two: PBIs are `ready`, with acceptance criteria, tasks, technical notes and a test plan.
 - Later phases: PBIs are `draft`, with a title, why, 2–4 rough acceptance criteria and a size guess. They're refined into `ready` when the phase before them is nearly done.
+
+**Refine after every PBI.** A `ready` PBI is a plan made before the code existed. Finishing a PBI teaches things (real file names, APIs that turned out different, what was harder or easier, new risks), so before starting the next one:
+
+1. Re-read the PBIs that depend on the one just finished, and the next one or two in the tracker's "Next up".
+2. Update them with what you now know: acceptance criteria, tasks, technical notes, test plan, size, `depends_on`. Split anything that grew past L.
+3. Add a Log line to each one you changed: `YYYY-MM-DD — Refined after PBI-xxx: <what changed>`, and bump its `updated` date (and the tracker).
+4. If what you learned changes a later phase, note it in that phase's PBIs or in [open-questions.md](open-questions.md), not just in your head.
+
+Keep refinement to what the finished work actually showed: it adjusts the plan, it doesn't add features.
 
 Don't invent features beyond the plan. If something is unclear, add it to [open-questions.md](open-questions.md) with the PBI it affects. New work becomes a new `draft` PBI, never silent scope creep.
 

@@ -12,7 +12,7 @@ The plan flags this as unverified. **Affects:** SPIKE-001, PBI-002, PBI-005, all
 <a id="q-02"></a>
 ### Q-02 — Which Node.js version, and how do we run TypeScript scripts?
 Node.js isn't installed on the dev machine (checked 2026-12-21). CI and `tools/tracker/` need a fixed version. **Affects:** PBI-002, PBI-004, PBI-006.
-**Proposed:** current Node LTS, pinned in `.nvmrc`; run `tools/**/*.ts` with Node's built-in type stripping, falling back to `tsx` if that's not enough.
+**Proposed:** current Node LTS, pinned in `.nvmrc`; Yarn 4 via Corepack (decided: Yarn, 2026-12-21); run `tools/**/*.ts` with Node's built-in type stripping, falling back to `tsx` if that's not enough.
 
 <a id="q-03"></a>
 ### Q-03 — Where does the app live, and what's the package called?

@@ -25,7 +25,8 @@ docs(backlog): refine P3 PBIs [PBI-020]
 Use this checklist for every PR, or as a self-review before merging your own branch:
 
 - [ ] Every acceptance criterion in the PBI is met and ticked.
-- [ ] Tests pass (`npm test`); lint and type-check are clean.
+- [ ] Tests pass (`yarn test`); lint and type-check are clean.
+- [ ] The diff has been reviewed for bugs (`/code-review` in Claude Code); findings fixed or recorded, and summarized in the PBI Log.
 - [ ] The PBI's status, tasks and Log are updated, and so is the tracker.
 - [ ] Visual changes have a screenshot in the PBI Log.
 - [ ] No `Math.random` (or `Date.now()`) in generation code.

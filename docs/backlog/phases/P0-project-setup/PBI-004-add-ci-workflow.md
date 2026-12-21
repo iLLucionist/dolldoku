@@ -18,7 +18,7 @@ As a developer, I want every push and pull request checked automatically, so tha
 
 ## Scope
 **In:**
-- A GitHub Actions workflow (the repo's remote is on GitHub) running `npm ci`, `npm run lint`, `npm run check`, `npm test` and `npm run build`.
+- A GitHub Actions workflow (the repo's remote is on GitHub) running `yarn install --immutable`, `yarn lint`, `yarn check`, `yarn test` and `yarn build`.
 - Triggers: push to `main`, pull requests.
 
 **Out:**
@@ -30,15 +30,16 @@ As a developer, I want every push and pull request checked automatically, so tha
 - [ ] Given a push to `main` or a pull request, when CI runs, then lint, type-check, tests and build each run as a visible step.
 - [ ] Given a lint error, the workflow fails.
 - [ ] The Node version in CI matches the one chosen in [Q-02](../../open-questions.md#q-02) (via `.nvmrc` or `engines`).
-- [ ] npm dependencies are cached between runs.
+- [ ] Yarn dependencies are cached between runs.
 
 ## Tasks
 - [ ] PBI-004.T1 — Pin the Node version (`.nvmrc` and/or `package.json` `engines`)
-- [ ] PBI-004.T2 — Write `.github/workflows/ci.yml` with `actions/setup-node` and npm cache
+- [ ] PBI-004.T2 — Write `.github/workflows/ci.yml` with `actions/setup-node` and the Yarn cache
 - [ ] PBI-004.T3 — Tests: push a branch with a deliberate lint error, see it fail; fix, see it pass
 - [ ] PBI-004.T4 — Update docs and tracker (mention CI in `CLAUDE.md` and git-workflow.md)
 
 ## Technical notes
+- Yarn in CI: run `corepack enable` before `actions/setup-node` with `cache: yarn`, so the pinned `packageManager` version is used.
 - One job is enough; split into parallel jobs only if it gets slow.
 - Keep the workflow small, so P5 and P6 can add steps.
 
