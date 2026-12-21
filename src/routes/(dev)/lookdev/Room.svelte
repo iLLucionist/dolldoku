@@ -29,7 +29,7 @@
 	import { disposeKit } from './kit.ts';
 	import { mergeStatic, unifyMaterials } from './merge.ts';
 	import { record, step } from './timing.ts';
-	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
+	import { buildWorldLabels, disposeWorldLabels, highlightRim, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 	import { cursor, solids, towardCamera } from './cursor.ts';
 	import { dirty, dirtySoon, legacy } from './frame.ts';
@@ -249,6 +249,11 @@
 		const room = cell ? roomAt(house.rooms, hit.x, hit.z) : undefined;
 		if (room)
 			focusGoal.set((room.x[0] + room.x[1]) / 2, vibe.focus.height, (room.z[0] + room.z[1]) / 2);
+		// the hovered tile's column letter and row number light up on the rim (painted in the house)
+		if (highlightRim(world, cell ? 'ABCDE'[cell[0]] : null, cell ? String(cell[1] + 1) : null)) {
+			dirty();
+			invalidate();
+		}
 		const text = cell ? `${cellName(cell)} · ${room?.name.toLowerCase() ?? ''}` : '';
 		if (text !== view.hover) {
 			view.hover = text;
@@ -268,6 +273,7 @@
 	});
 	const onleave = (): void => {
 		dirty();
+		highlightRim(world, null, null);
 		xray.uXOn.value = 0;
 		gridUniforms.uOn.value = 0;
 		board.marker.visible = false;

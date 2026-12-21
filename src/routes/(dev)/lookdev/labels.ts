@@ -17,10 +17,18 @@ const COLS = 'ABCDE';
 export type WorldLabels = {
 	root: Group;
 	rim: Group;
+	/** Every painted rim letter by its text (each appears on two sides), for the hover highlight. */
+	marks: Map<string, Text[]>;
 	plaques: { group: Group; room: RoomDef }[];
 };
 
 const paint = new MeshStandardMaterial({ roughness: 0.5 });
+/** The hovered tile's letters: gold paint that glows softly, readable in the gaslight mood too. */
+const litPaint = new MeshStandardMaterial({
+	roughness: 0.4,
+	emissive: '#ff9a2a',
+	emissiveIntensity: 2.2
+});
 
 /** A centered SDF text mesh in the xy plane facing +z. */
 const text = (s: string, size: number, color: string, onSync: () => void): Text => {
@@ -38,12 +46,18 @@ const text = (s: string, size: number, color: string, onSync: () => void): Text 
 };
 
 /** One side of the rim: its labels lie flat, upright for someone looking from outside that side. */
-const side = (labels: string[], angle: number, onSync: () => void): Group => {
+const side = (
+	labels: string[],
+	angle: number,
+	onSync: () => void,
+	marks: Map<string, Text[]>
+): Group => {
 	const g = new Group();
 	g.rotation.y = angle;
 	const cream = wood('#f3e6c8', undefined, 0.6);
 	labels.forEach((s, i) => {
-		const t = text(s, 0.3, '#f6ead0', onSync);
+		const t = text(s, 0.3, RIM_INK, onSync);
+		marks.set(s, [...(marks.get(s) ?? []), t]);
 		t.rotation.x = -Math.PI / 2;
 		t.position.set(i - 2, 0.003, RIM);
 		g.add(t);
@@ -76,17 +90,18 @@ export const nameplate = (name: string, onSync: () => void): Group => {
 export const buildWorldLabels = (rooms: RoomDef[], onSync: () => void): WorldLabels => {
 	const nums = ['1', '2', '3', '4', '5'];
 	const rim = new Group();
+	const marks = new Map<string, Text[]>();
 	// front (+z) and back (-z) carry the columns, right (+x) and left (-x) the rows
 	rim.add(
-		side([...COLS], 0, onSync),
-		side([...COLS].reverse(), Math.PI, onSync),
-		side([...nums].reverse(), Math.PI / 2, onSync),
-		side(nums, -Math.PI / 2, onSync)
+		side([...COLS], 0, onSync, marks),
+		side([...COLS].reverse(), Math.PI, onSync, marks),
+		side([...nums].reverse(), Math.PI / 2, onSync, marks),
+		side(nums, -Math.PI / 2, onSync, marks)
 	);
 	const plaques = rooms.map((room) => ({ group: nameplate(room.name, onSync), room }));
 	const root = new Group();
 	root.add(rim, ...plaques.map((p) => p.group));
-	return { root, rim, plaques };
+	return { root, rim, marks, plaques };
 };
 
 /** Stands each plaque at its tag point (on the room's camera-facing wall), turned toward the camera. */
@@ -110,5 +125,29 @@ export const disposeWorldLabels = (w: WorldLabels): void => {
 		if (o instanceof Text) o.dispose();
 	});
 	paint.dispose();
+	litPaint.dispose();
 	plate.dispose();
+};
+
+const RIM_INK = '#f6ead0';
+const RIM_LIT = '#ffb040';
+
+/**
+ * Softly lights the hovered tile's column letter and row number on the rim (warm gold, a little
+ * larger), so "B3" reads at a glance; null clears it. Returns true when anything changed.
+ */
+export const highlightRim = (w: WorldLabels, col: string | null, row: string | null): boolean => {
+	let changed = false;
+	for (const [s, texts] of w.marks) {
+		const lit = s === col || s === row;
+		for (const t of texts) {
+			const color = lit ? RIM_LIT : RIM_INK;
+			if (t.color === color) continue;
+			t.color = color;
+			t.material = lit ? litPaint : paint;
+			t.scale.setScalar(lit ? 1.3 : 1);
+			changed = true;
+		}
+	}
+	return changed;
 };
