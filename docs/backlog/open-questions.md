@@ -4,16 +4,6 @@ Things the [plan](../plan.md) and the [rules](../rules.md) leave unclear. Each n
 
 ## Open
 
-<a id="q-02"></a>
-### Q-02 — Which Node.js version, and how do we run TypeScript scripts?
-Node.js isn't installed on the dev machine (checked 2026-12-21). CI and `tools/tracker/` need a fixed version. **Affects:** PBI-002, PBI-004, PBI-006.
-**Proposed:** current Node LTS, pinned in `.nvmrc`; Yarn 4 via Corepack (decided: Yarn, 2026-12-21); run `tools/**/*.ts` with Node's built-in type stripping, falling back to `tsx` if that's not enough.
-
-<a id="q-03"></a>
-### Q-03 — Where does the app live, and what's the package called?
-The plan runs `npx sv create dollhouse-detective`, which makes a subfolder; this repo is `dolldoku` with docs at the root. The setup prompt calls the game "Dollhouse Doku", the plan "Dollhouse Detective". **Affects:** PBI-002.
-**Proposed:** scaffold into the repo root; package name `dolldoku`; "Dollhouse Doku" as the working title.
-
 <a id="q-04"></a>
 ### Q-04 — Do mood-board images and lookdev screenshots go in the repo?
 Reference images belong to others; screenshots are ours but add weight. **Affects:** PBI-007, PBI-013, PBI-014.
@@ -122,6 +112,14 @@ Hover, a click on the room or its name, zooming in, or the room the camera is ce
 **Proposed:** try hover (after a short delay, so sweeping the mouse doesn't flicker) and zoom-in in the P1 experiment; keep whichever feels calm. A selected room stays in focus until you select another or click outside.
 
 ## Answered
+
+<a id="q-02"></a>
+### Q-02 — Which Node.js version, and how do we run TypeScript scripts? — answered 2026-12-21
+**Answer (owner accepted the proposal):** the current Node LTS, Node 26 (26.15.1 installed via Chocolatey on 2026-12-21), pinned in `.nvmrc`; Yarn 4 via Corepack; `tools/**/*.ts` run with Node's built-in type stripping, falling back to `tsx` if that's not enough. Node 25+ no longer bundles Corepack, so setup and CI install it first (`npm i -g corepack`, the only npm call). On the dev machine Node needs `NODE_USE_SYSTEM_CA=1` (set machine-wide) because the network re-signs TLS. **Affects:** PBI-002, PBI-004, PBI-006.
+
+<a id="q-03"></a>
+### Q-03 — Where does the app live, and what's the package called? — answered 2026-12-21
+**Answer (owner accepted the proposal):** the app is scaffolded into the repo root; the package is `dolldoku`; "Dollhouse Doku" is the working title. **Affects:** PBI-002.
 
 <a id="q-01"></a>
 ### Q-01 — Does Threlte support SvelteKit 3 and Vite 8? — answered 2026-12-21
