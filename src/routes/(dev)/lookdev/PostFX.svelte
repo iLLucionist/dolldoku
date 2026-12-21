@@ -18,7 +18,7 @@
 		VignetteEffect
 	} from 'postprocessing';
 	import { N8AOPostPass } from 'n8ao';
-	import { HalfFloatType } from 'three';
+	import { HalfFloatType, Vector2 } from 'three';
 	import { untrack } from 'svelte';
 	import { overlay } from './board.ts';
 	import { view, vibe } from './vibe.svelte.ts';
@@ -34,6 +34,7 @@
 	const vignette = new VignetteEffect();
 	const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: true });
 	const toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
+	const buf = new Vector2();
 	let tilt: TiltShiftEffect | undefined;
 	let ssao: SSAOEffect | undefined;
 	let n8ao: N8AOPostPass | undefined;
@@ -133,6 +134,10 @@
 	useTask(
 		(delta) => {
 			const t0 = performance.now();
+			// Keep the post buffers at the canvas's real pixel size (window resizes, monitor changes).
+			renderer.getDrawingBufferSize(buf);
+			if (buf.x !== composer.inputBuffer.width || buf.y !== composer.inputBuffer.height)
+				composer.setSize(size.current.width, size.current.height);
 			composer.render(delta);
 			// Labels and room tags straight onto the screen: unblurred and ungraded.
 			renderer.autoClear = false;
