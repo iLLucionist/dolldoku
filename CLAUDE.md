@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+**Dollhouse Doku** (working title): a procedurally generated, tilt-shift, isometric murder-mystery
+logic puzzle. SvelteKit 3 · Svelte 5 (runes) · Threlte · Three.js · TypeScript · Vitest.
+
+## Start every session here
+
+1. Read [docs/backlog/TRACKER.md](docs/backlog/TRACKER.md) first.
+2. Then the PBI you're working on (`docs/backlog/phases/<phase>/PBI-…md`).
+3. Then the matching section of [docs/plan.md](docs/plan.md) (the PBI's `plan_ref`).
+4. For anything about the puzzle itself, [docs/rules.md](docs/rules.md). It overrides plan.md's rules
+   and clue kinds ([ADR 0004](docs/decisions/0004-rules-sheet-supersedes-plan-rules.md)).
+
+The docs map is [docs/README.md](docs/README.md); terms are in [docs/glossary.md](docs/glossary.md).
+
+## How to work
+
+- **One PBI at a time.** Set its `status` to `in-progress` when you start (front matter and tracker),
+  tick tasks as you go, and add a Log line every session.
+- Follow [code style](docs/conventions/code-style.md) and [git workflow](docs/conventions/git-workflow.md).
+- **Never change scope silently.** New work becomes a new `draft` PBI; anything unclear goes in
+  [open-questions.md](docs/backlog/open-questions.md) with the PBI it affects.
+- **When finished:** check the [Definition of Done](docs/conventions/definition-of-done.md), set the
+  PBI to `review`, and update the tracker (`npm run tracker` once it exists; by hand until then).
+- **Never change `STYLE` values or palette role ranges without an ADR** in `docs/decisions/`.
+
+## Code style in brief
+
+Full rules in [code-style.md](docs/conventions/code-style.md). The owner's preferences:
+
+- **Functional first:** small, pure functions; compose them; use higher-order functions for variation.
+- **Classes only where idiomatic:** reactive state in `*.svelte.ts`, and Three.js objects.
+- **Clear organization:** components (`scene/`, `hud/`, `routes/`), logic (`case/`, `gen/`, `themes/`,
+  `assets/`), state (`state/`), back-end (the generator worker; `lib/server/` if a server ever comes).
+- **Docstrings:** a short, clear one at the top of every file and on every exported function.
+- **One-liner comments** inside a function only where it isn't clear what happens.
+
+## Hard rules
+
+- No `Math.random`, `Date.now()` or order-dependent code in generation; use the seeded RNG with
+  one `fork('label')` per subsystem ([ADR 0003](docs/decisions/0003-seeded-determinism.md)).
+- `#lib/case` and `#lib/gen` are pure TypeScript: no Three.js, Svelte or DOM imports.
+- No hard-coded sizes, bevels or colors in render code: use `STYLE` and palette roles.
+- Imports use `#lib/...` with the file extension.
+- Front matter is the source of truth; the tracker changes in the same commit as a status change.
+
+## Key commands
+
+_Filled in during Phase 0 (PBI-002 to PBI-006)._
+
+| Task | Command |
+|------|---------|
+| Dev server | _tbd_ |
+| Tests | _tbd_ |
+| Lint | _tbd_ |
+| Type-check | _tbd_ |
+| Format | _tbd_ |
+| Rebuild tracker | _tbd_ |
