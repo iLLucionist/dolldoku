@@ -5,7 +5,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: none (SPIKE-001 and PBI-002 in review)
+- In progress: none
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
 - Blocked: none
@@ -14,7 +14,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 ## Phases
 | Phase | Name | Status | PBIs done | Milestone |
 |-------|------|--------|-----------|-----------|
-| [P0](phases/P0-project-setup/phase.md) | Project setup | active | 1 / 6 | App runs, empty 3D canvas |
+| [P0](phases/P0-project-setup/phase.md) | Project setup | active | 2 / 6 | App runs, empty 3D canvas |
 | [P1](phases/P1-look-development/phase.md) | Look development | planned | 0 / 8 | Art style decided and locked in code |
 | [P2](phases/P2-case-model-and-rules/phase.md) | Case model and rules | planned | 0 / 6 | Rules covered by unit tests |
 | [P3](phases/P3-world-and-hud/phase.md) | World and HUD | planned | 0 / 7 | Playable POC (hand-written case) |
@@ -27,7 +27,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | ID | Title | Phase | Status | Priority | Size | Model | Depends on | Updated |
 |----|-------|-------|--------|----------|------|-------|------------|---------|
 | [PBI-001](phases/P0-project-setup/PBI-001-set-up-docs-backlog-and-conventions.md) | Set up docs, backlog and conventions | P0 | done | must | M | opus-medium | — | 2026-12-21 |
-| [PBI-002](phases/P0-project-setup/PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | P0 | review | must | M | opus-medium | SPIKE-001 | 2026-12-21 |
+| [PBI-002](phases/P0-project-setup/PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | P0 | done | must | M | opus-medium | SPIKE-001 | 2026-12-21 |
 | [PBI-003](phases/P0-project-setup/PBI-003-configure-prettier-eslint-and-vitest.md) | Configure Prettier, ESLint and Vitest | P0 | ready | must | M | opus-medium | PBI-002 | 2026-12-21 |
 | [PBI-004](phases/P0-project-setup/PBI-004-add-ci-workflow.md) | Add a CI workflow for lint, type-check and tests | P0 | ready | must | S | opus-medium | PBI-003 | 2026-12-21 |
 | [PBI-005](phases/P0-project-setup/PBI-005-show-an-empty-3d-canvas.md) | Show an empty 3D canvas with an orthographic camera | P0 | ready | must | S | opus-medium | PBI-002 | 2026-12-21 |
@@ -87,7 +87,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 ## Bugs and spikes
 | ID | Title | Phase | Status | Severity / timebox | Model |
 |----|-------|-------|--------|--------------------|-------|
-| [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | review | timebox 2h | opus-medium |
+| [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | done | timebox 2h | opus-medium |
 
 ## Open questions
 See [open-questions.md](open-questions.md): 21 open, 9 answered.

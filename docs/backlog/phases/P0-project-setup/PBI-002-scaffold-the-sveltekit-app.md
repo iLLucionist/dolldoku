@@ -2,7 +2,7 @@
 id: PBI-002
 title: Scaffold the SvelteKit 3 app
 phase: P0
-status: review         # draft | ready | in-progress | review | done | blocked | dropped
+status: done           # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
@@ -77,3 +77,4 @@ As a developer, I want a SvelteKit 3 app with every dependency from the plan ins
   - Checked: `yarn install --immutable`, `yarn check` (0 errors, 0 warnings), `yarn test`, `yarn lint`, `yarn build` on a fresh clone. In the browser: `/`, `/case/42`, `/lookdev`, `/lab` render in dev; in `yarn preview` `/` and `/case/42` render and `/lookdev`, `/lab` show 404.
   - Code review (`/code-review`): no important findings.
   - Set to `review`.
+- 2026-12-21 — Merged into `main` (fast-forward, owner approved). Done.
