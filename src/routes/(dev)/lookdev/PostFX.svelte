@@ -23,6 +23,7 @@
 	import { HalfFloatType, Vector2 } from 'three';
 	import { untrack } from 'svelte';
 	import { overlay } from './board.ts';
+	import { record, report } from './timing.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
@@ -41,6 +42,9 @@
 	let ssao: SSAOEffect | undefined;
 	let n8ao: N8AOPostPass | undefined;
 	let aoQuality = '';
+	let firstDone = false;
+	let compiled = false;
+	let compiling = false;
 	const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
 	const bloom = new BloomEffect({ mipmapBlur: true, luminanceSmoothing: 0.25, radius: 0.7 });
 
@@ -147,12 +151,34 @@
 
 	useTask(
 		(delta) => {
+			// compile every shader program in the background first (parallel where the GPU driver allows),
+			// so the page shows a loading card instead of freezing on the first frame
+			if (!compiled) {
+				if (!compiling) {
+					compiling = true;
+					const c0 = performance.now();
+					void renderer.compileAsync(scene, camera.current).then(() => {
+						record('compile shaders (async)', performance.now() - c0);
+						compiled = true;
+						invalidate();
+					});
+				}
+				return;
+			}
 			const t0 = performance.now();
 			// Keep the post buffers at the canvas's real pixel size (window resizes, monitor changes).
 			renderer.getDrawingBufferSize(buf);
 			if (buf.x !== composer.inputBuffer.width || buf.y !== composer.inputBuffer.height)
 				composer.setSize(size.current.width, size.current.height);
 			composer.render(delta);
+			if (!firstDone) {
+				firstDone = true;
+				// the first frame compiles every shader program, so it is the slow one
+				renderer.getContext().finish();
+				record('first frame (shader compile + render)', performance.now() - t0);
+				report('first frame shown (ms since navigation)');
+				view.ready = true;
+			}
 			// Labels and room tags straight onto the screen: unblurred and ungraded.
 			renderer.autoClear = false;
 			renderer.setRenderTarget(null);
