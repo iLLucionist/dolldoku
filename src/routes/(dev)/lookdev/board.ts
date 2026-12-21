@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { F, type RoomDef, type WallRig } from './house.ts';
 import { cellMarker, gridLines, label } from './textures.ts';
+import { occludeByHouse } from './toplayer.ts';
 
 /** Labels and room tags render in this scene after the blur and grade, so they stay crisp. */
 export const overlay = new Scene();
@@ -161,8 +162,11 @@ export const buildBoard = (rooms: RoomDef[]): Board => {
 	marker.position.y = F + 0.03;
 	marker.visible = false;
 	marker.renderOrder = 3;
+	// grid and marker follow the cursor, so they live in the top layer, hidden by the house's depth
+	occludeByHouse(gridMat);
+	occludeByHouse(marker.material);
 	root.add(grid, marker);
-	overlay.add(...cols, ...rows, ...tags.map((t) => t.sprite));
+	overlay.add(root, ...cols, ...rows, ...tags.map((t) => t.sprite));
 	return { root, cols, rows, tags, grid, marker };
 };
 

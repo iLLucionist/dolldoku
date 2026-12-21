@@ -24,7 +24,9 @@ export const vibe = $state({
 		intensity: 2.5,
 		radius: 0.35,
 		halfRes: true,
-		quality: widen<AoQuality>('Medium')
+		quality: widen<AoQuality>('Medium'),
+		/** Skip AO while the camera moves (it comes back the moment it stops): about a third of a frame. */
+		still: true
 	},
 	/** Antialiasing samples on the post buffers (0, 2 or 4); 4 costs a lot on integrated GPUs. */
 	msaa: 0,
@@ -56,9 +58,6 @@ export const view = $state({
 	/** The first frame is on screen (the loading card hides). */
 	ready: false,
 	hover: '',
-	ms: 0,
-	/** Timestamps of the frames rendered in the last second, for the fps read-out. */
-	frames: [] as number[],
 	/** The last benchmark: average and worst-1% fps over a fixed camera flight, plus what it ran on. */
 	bench: null as null | {
 		running: boolean;

@@ -6,12 +6,14 @@
 import {
 	BufferAttribute,
 	type BufferGeometry,
+	Color,
 	DataTexture,
 	type Material,
 	Mesh,
 	type Object3D,
 	SRGBColorSpace,
-	type Texture
+	Texture,
+	Vector2
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -29,20 +31,58 @@ const prepared = (m: Mesh, rootInverse: Object3D['matrixWorld']): BufferGeometry
 	return g;
 };
 
+type Standard = Material & {
+	isMeshStandardMaterial?: boolean;
+	vertexColors: boolean;
+	color: Color;
+};
+
+/**
+ * A material's look without its base colour: materials that differ only in colour can share one
+ * merged mesh, with the colour moved into the vertices. Materials with custom shaders or their own
+ * vertex colours keep their identity.
+ */
+const lookOf = (m: Standard): string => {
+	if (!m.isMeshStandardMaterial || m.vertexColors || Object.hasOwn(m, 'onBeforeCompile'))
+		return m.uuid;
+	const parts = [m.type];
+	for (const [k, v] of Object.entries(m)) {
+		if (['uuid', 'name', 'id', 'version', 'color', 'userData', '_listeners'].includes(k)) continue;
+		if (v instanceof Color) parts.push(`${k}:${v.getHexString()}`);
+		else if (v instanceof Texture) parts.push(`${k}:${v.uuid}`);
+		else if (v instanceof Vector2) parts.push(`${k}:${v.x},${v.y}`);
+		else if (v === null || ['number', 'string', 'boolean'].includes(typeof v))
+			parts.push(`${k}:${v}`);
+		else if (v && Object.getPrototypeOf(v) === Object.prototype)
+			parts.push(`${k}:${JSON.stringify(v)}`);
+	}
+	return parts.join('|');
+};
+
+/** Adds the material's base colour as a vertex colour (linear, like three's colours). */
+const withColor = (g: BufferGeometry, c: Color): BufferGeometry => {
+	const n = g.attributes.position.count;
+	const rgb = new Float32Array(n * 3);
+	for (let i = 0; i < n; i++) rgb.set([c.r, c.g, c.b], i * 3);
+	g.setAttribute('color', new BufferAttribute(rgb, 3));
+	return g;
+};
+
 /**
  * Merges every plain mesh under `root` (single material, not instanced, not inside `skip`) by
- * material and shadow flags. Returns the draw calls saved.
+ * material look (colour baked into the vertices) and shadow flags. Returns the draw calls saved.
  */
-export const mergeStatic = (root: Object3D, skip: Object3D[]): number => {
+export const mergeStatic = (root: Object3D, skip: Object3D[], byLook = true): number => {
 	root.updateMatrixWorld(true);
 	const rootInverse = root.matrixWorld.clone().invert();
-	const buckets = new Map<string, { material: Material; cast: boolean; meshes: Mesh[] }>();
+	const buckets = new Map<string, { material: Standard; cast: boolean; meshes: Mesh[] }>();
 	const visit = (o: Object3D): void => {
 		if (skip.includes(o)) return;
 		const m = o as Mesh & { isInstancedMesh?: boolean };
 		if (m.isMesh && !m.isInstancedMesh && !Array.isArray(m.material) && m.visible) {
-			const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}`;
-			const b = buckets.get(key) ?? { material: m.material, cast: m.castShadow, meshes: [] };
+			const mat = m.material as Standard;
+			const key = `${byLook ? lookOf(mat) : mat.uuid}|${m.castShadow}|${m.receiveShadow}`;
+			const b = buckets.get(key) ?? { material: mat, cast: m.castShadow, meshes: [] };
 			b.meshes.push(m);
 			buckets.set(key, b);
 		}
@@ -52,12 +92,23 @@ export const mergeStatic = (root: Object3D, skip: Object3D[]): number => {
 	let saved = 0;
 	for (const { material, cast, meshes } of buckets.values()) {
 		if (meshes.length < 2) continue;
+		const byColor = byLook && lookOf(material) !== material.uuid;
 		const merged = mergeGeometries(
-			meshes.map((m) => prepared(m, rootInverse)),
+			meshes.map((m) => {
+				const g = prepared(m, rootInverse);
+				return byColor ? withColor(g, (m.material as Standard).color) : g;
+			}),
 			false
 		);
 		if (!merged) continue;
-		const mesh = new Mesh(merged, material);
+		let shared: Material = material;
+		if (byColor) {
+			const c = material.clone();
+			c.color.set(0xffffff);
+			c.vertexColors = true;
+			shared = c;
+		}
+		const mesh = new Mesh(merged, shared);
 		mesh.castShadow = cast;
 		mesh.receiveShadow = meshes[0].receiveShadow;
 		for (const m of meshes) m.removeFromParent();

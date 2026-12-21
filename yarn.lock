@@ -950,6 +950,7 @@ __metadata:
     svelte: "npm:^5.57.3"
     svelte-check: "npm:^4.7.8"
     three: "npm:^0.187.0"
+    three-mesh-bvh: "npm:^0.10.1"
     troika-three-text: "npm:^0.54.0"
     tweakpane: "npm:^4.0.5"
     typescript: "npm:^6.0.3"

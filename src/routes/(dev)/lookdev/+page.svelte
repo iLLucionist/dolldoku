@@ -6,6 +6,7 @@
 	import { NoToneMapping, PCFShadowMap } from 'three';
 	import { Pane } from 'tweakpane';
 	import { cursor } from './cursor.ts';
+	import { frame } from './frame.ts';
 	import HandCursor from './HandCursor.svelte';
 	import Scene from './Scene.svelte';
 	import { SUSPECTS } from './dolls.ts';
@@ -45,10 +46,13 @@
 		const id = setInterval(() => (now = performance.now()), 250);
 		return () => clearInterval(id);
 	});
+	// (frame.frames is a plain array written every frame; reading it on the 250 ms tick keeps Svelte quiet)
 	const fps = $derived.by(() => {
-		const recent = view.frames.filter((t) => now - t < 1000);
-		const lastFrame = view.frames.at(-1) ?? 0;
-		return now - lastFrame > 600 ? 'idle (renders on demand)' : `${recent.length} fps`;
+		const count = (list: number[]): number => list.filter((t) => now - t < 1000).length;
+		const lastFrame = frame.frames.at(-1) ?? 0;
+		return now - lastFrame > 600
+			? 'idle (renders on demand)'
+			: `${count(frame.frames)} fps · house ${count(frame.fulls)}/s`;
 	});
 
 	// Build the panel once: inside an $effect it would track every knob it reads and rebuild on each change.
@@ -140,6 +144,7 @@
 		ao.addBinding(vibe.ao, 'intensity', { min: 0, max: 8, step: 0.1 });
 		ao.addBinding(vibe.ao, 'radius', { min: 0.02, max: 1.5, step: 0.01 });
 		ao.addBinding(vibe.ao, 'halfRes', { label: 'AO half res' });
+		ao.addBinding(vibe.ao, 'still', { label: 'AO only when still' });
 		ao.addBinding(vibe.ao, 'quality', {
 			label: 'AO quality',
 			options: {

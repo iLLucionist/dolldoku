@@ -50,6 +50,7 @@
 		"n8ao": "^2.1.2",
 		"postprocessing": "^6.39.6",
 		"three": "^0.187.0",
+		"three-mesh-bvh": "^0.10.1",
 		"troika-three-text": "^0.54.0"
 	}
 }
