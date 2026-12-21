@@ -100,6 +100,29 @@ Problems found and fixed:
 
 Not done this round: walls that fold toward any camera angle are in, but door frames, a room-focus light (PBI-057), the room-in-focus behaviour and phone-size checks are not; the board is still the spike's hard-coded layout.
 
+### Round 2, owner follow-ups (2026-12-21)
+- **"Ridiculously low res" was a bug**: after a window resize the post buffers kept their old size (420×925 under a 1748×895 canvas). The render task now resizes the composer whenever the drawing buffer and the post buffers disagree (also covers DPR changes).
+- **Label styles, switchable** (Board → label style):
+  - **world**: A–E / 1–5 painted in cream on a wider wooden rim (base 6.2 wide), on all four sides, each readable from its own side like a printed board, with pinstripes. Brass room nameplates on each room's camera-facing wall. Text is SDF (`troika-three-text`, Fredoka 600 from `@fontsource/fredoka`, no network), so it stays sharp at any zoom. The plaques are drawn after the post chain on top of everything (the owner wanted them never hidden by walls), with their own light and environment, and tilt to face the camera's elevation.
+  - **screen**: HTML pills (Fredoka, cream gradient, soft shadow) pinned to projected anchors; crispest, reads as interface.
+  - **badges**: round 2's canvas sprites, for comparison.
+- **Hover grid, SimCity style**: the grid is faint everywhere (0.12) and strong (0.9) in a soft circle round the cursor (radius 1.6 cells), in a patched `MeshBasicMaterial`. Grid lines were too thin to see before (about half a screen pixel); now light dashed lines with a dark halo on a 1024² texture.
+- **Low-angle fixes**: the glossy tabletop mirrored the studio light at grazing angles (matte now); a black band where the 60-unit table ended (400 units, camera far 600); outer walls lower more decisively; room tags of rooms behind other rooms hide below about 57° from vertical instead of stacking.
+- **fps read-out** (frames in the last second; "idle" when nothing renders) and a **benchmark** (B): a 12 s flight round the full orbit through Top, Iso and Side with zoom in and out, rendering every frame; reports average fps, worst 1%, GPU, resolution and settings (also in the console as `[bench]`).
+- **Frame rate**: the browser pane runs on the laptop's **Intel integrated GPU** ("ANGLE (Intel, Intel(R) Graphics … D3D11)"), not the discrete one; Windows picks the power-saving GPU for the app unless it's set to High performance in Settings → System → Display → Graphics. Benchmarks at 2276×1126 on the Intel GPU:
+
+| Settings | Avg fps | Worst 1% |
+|---|---|---|
+| Round 2 defaults (N8AO High full-res, MSAA 4×) | ≈18 (56 ms a frame) | — |
+| N8AO Medium half-res, MSAA 2× | 32–33 | 14–24 |
+| … blur kernel medium instead of large | 33 | 14 |
+| … MSAA off | 47 | 24 |
+| **N8AO Medium half-res, MSAA off, SMAA on (new default)** | **40** | **17** |
+| … N8AO Low | 41 | 18 |
+| … AO off | 58 | 24 |
+
+  Multisampling on the half-float post buffers is the biggest single cost on this GPU; SMAA costs about 7 fps; the blur kernel size costs nothing measurable. The plain 3D scene takes about 11 ms: about 1 060 draw calls and 760 000 triangles (lathe and sphere segment counts, rounded-box segments), which a real build should cut by merging static meshes per room and lowering segment counts. The worst-1% dips are not explained yet (candidates: garbage from per-frame arrays, shadow-map updates, material recompiles when the cutaway changes).
+
 ## Decision and follow-up PBIs
 _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups, depending on it:
 - PBI-012: start from the table above; tone-map before grading and grain; re-apply knobs on pass rebuilds; keep the quality toggle (AO is the obvious "low" cut).
@@ -121,3 +144,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - 2026-12-21 — Built the throwaway room on `/lookdev`; fixed black blotches (tone-map order) and the tilt-shift reset; findings written. Set to `review`, waiting for the owner's verdict.
 - 2026-12-21 — Owner feedback: sliders didn't work (pane rebuilt on each change; fixed) and the camera couldn't move. Added orbit, zoom, pan and view presets; asked-for cutaway, labels and grid recorded above.
 - 2026-12-21 — Round 2 (owner: "very 2000s 3D"; then labels, rooms, tags, grid and cutaway as must-haves): environment light, N8AO, bloom, canvas textures, rounded and puffy shapes, sheen and clearcoat, peg dolls with faces; four walled rooms, A–E / 1–5 labels, room tags, grid with hover, lower/fold/fade cutaway. Checked Iso, Top and Side in the browser; frame costs above. Added PBI-058. Back to `review`, waiting for the owner's verdict.
+- 2026-12-21 — Owner follow-ups: fixed the low-resolution bug, added switchable label styles (painted rim and brass plaques, HTML, badges), the hover-spotlight grid, low-angle fixes, an fps read-out and a benchmark; measured on the Intel GPU and moved to cheaper defaults (40 fps avg, from about 18).
