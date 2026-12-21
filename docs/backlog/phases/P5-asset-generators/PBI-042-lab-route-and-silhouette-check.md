@@ -17,7 +17,7 @@ updated: 2026-12-21
 As a developer, I want a gallery of 100 seeds per kind and an automatic silhouette check, so that I catch unreadable models before players do.
 
 ## Scope
-**In:** dev-only `/lab` with a grid of 100 seeds per kind, theme and seed controls, a silhouette toggle (black on white from the game angle), and an offscreen IoU check against each kind's reference outline, flagging anything under a threshold; run in CI.
+**In:** dev-only `/lab` (`src/routes/(dev)/lab/`, using only `assets`' and `themes`' public APIs) with a grid of 100 seeds per kind, theme and seed controls, a silhouette toggle (black on white from the game angle), and an offscreen IoU check against each kind's reference outline, flagging anything under a threshold; run in CI.
 
 **Out:** screenshot regression tests of whole cases (P6).
 

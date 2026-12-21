@@ -6,6 +6,7 @@ Map of the `docs/` folder. Coding agents start at [CLAUDE.md](../CLAUDE.md) in t
 |------|-----------|
 | [rules.md](rules.md) | **The game rules and every clue kind.** Authoritative: replaces plan.md's rules section ([ADR 0004](decisions/0004-rules-sheet-supersedes-plan-rules.md)). |
 | [plan.md](plan.md) | The POC plan: stack, phases, generation pipeline, art and their "done when". The reference for every PBI, except where rules.md overrides it. |
+| [architecture.md](architecture.md) | Code organization: self-contained systems, the dependency graph and the seams between them. |
 | [glossary.md](glossary.md) | Domain terms: case, seed, clue kind, occupiable, golden room, `STYLE`… |
 | [conventions/code-style.md](conventions/code-style.md) | TypeScript, Svelte 5, imports, module boundaries, determinism, art rules, Three.js hygiene. |
 | [conventions/git-workflow.md](conventions/git-workflow.md) | Branches, commit messages, PR checklist. |

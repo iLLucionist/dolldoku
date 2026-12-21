@@ -17,7 +17,7 @@ updated: 2026-12-21
 As a player, I want to open `/case/<seed>`, a random case from the title screen, or today's daily case, without the page freezing, so that there's always a new case to play and cases can be shared by link.
 
 ## Scope
-**In:** `src/lib/gen/worker.ts`; `/case/[seed]` generating in the worker behind a "Setting the scene…" loader; the title screen picking a random seed; a daily case seeded by today's date; "New case" in the status bar.
+**In:** the `worker` system (the back-end seam, [architecture.md](../../../architecture.md#seams)): `protocol.ts` (typed, serializable messages), `worker.ts` (runs `gen`), `client.ts` (`generateCase(seed)`); `/case/[seed]` generating in the worker behind a "Setting the scene…" loader; the title screen picking a random seed; a daily case seeded by today's date; "New case" in the status bar.
 
 **Out:** the story intro (P7).
 

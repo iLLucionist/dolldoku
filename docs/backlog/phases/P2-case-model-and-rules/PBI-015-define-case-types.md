@@ -28,6 +28,8 @@ As a developer, I want one typed model of a case (board, rooms, furniture, objec
 - Small pure helpers: `cellName(vec)` → `"A1"`, `parseCellName("A1")` → vec, `isFree(cell)`, `cellAt(case, vec)`.
 - A structural check `checkCaseShape(c)`: N×N cells; every cell in exactly one room and the room's `cells` match; room labels unique; object ids and names unique; N people with exactly one victim; the victim has no clues; every clue reference (person, room, object) exists.
 
+- `case/index.ts`: the system docstring and explicit exports of the types and helpers above, plus `index.test.ts`, the contract test that later PBIs extend ([architecture.md](../../../architecture.md#example-seam)).
+
 **Out:**
 - Rule and clue evaluation (PBI-017 to PBI-019).
 - Furniture and object *visual* parameters beyond a `params` record (P5).

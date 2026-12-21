@@ -14,7 +14,7 @@ See [plan.md](../plan.md), "Phase 2 → Seeded RNG".
 
 ## Decision
 - **One seed reproduces the whole case:** layout, furniture, people, clues, models and colors.
-- All randomness goes through `rngFromSeed(seed)` in `#lib/case/rng.ts` (mulberry32 with a string hash).
+- All randomness goes through `rngFromSeed(seed)` in `#lib/shared/rng.ts` (mulberry32 with a string hash). The plan put it in `#lib/case/rng.ts`; [ADR 0005](0005-self-contained-systems.md) moved it.
 - **Each subsystem forks its own stream** with a fixed label: `fork('layout')`, `fork('furnish')`, `fork('solution')`, `fork('clues')`, `fork('assets')`… A fork depends only on the seed and its label, not on how much another stream was used.
 - `Math.random`, `Date.now()` and other non-deterministic or order-dependent sources are banned in generation code. ESLint enforces the `Math.random` ban outside `rng.ts`.
 - Fork labels are part of the contract: renaming one changes every seed's output for that subsystem, so it counts as a breaking change.

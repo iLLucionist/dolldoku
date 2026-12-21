@@ -11,8 +11,8 @@ The plan flags this as unverified. **Affects:** SPIKE-001, PBI-002, PBI-005, all
 
 <a id="q-02"></a>
 ### Q-02 — Which Node.js version, and how do we run TypeScript scripts?
-Node.js isn't installed on the dev machine (checked 2026-12-21). CI and `scripts/tracker.ts` need a fixed version. **Affects:** PBI-002, PBI-004, PBI-006.
-**Proposed:** current Node LTS, pinned in `.nvmrc`; run `scripts/*.ts` with Node's built-in type stripping, falling back to `tsx` if that's not enough.
+Node.js isn't installed on the dev machine (checked 2026-12-21). CI and `tools/tracker/` need a fixed version. **Affects:** PBI-002, PBI-004, PBI-006.
+**Proposed:** current Node LTS, pinned in `.nvmrc`; run `tools/**/*.ts` with Node's built-in type stripping, falling back to `tsx` if that's not enough.
 
 <a id="q-03"></a>
 ### Q-03 — Where does the app live, and what's the package called?
@@ -36,13 +36,14 @@ The rules sheet is Dutch; the plan, theme examples and clue templates are Englis
 
 <a id="q-07"></a>
 ### Q-07 — What happens to `/lookdev` after P1?
-Keep it as a living visual reference (and screenshot test), or remove it? Should it ship in production builds? **Affects:** PBI-008, PBI-048.
-**Proposed:** keep it, dev-only like `/lab`, and include it in the P6 screenshot tests.
+Keep it as a living visual reference (and screenshot test), or remove it? **Affects:** PBI-008, PBI-048.
+Partly answered: it's dev-only, in `src/routes/(dev)/` behind a 404 guard ([ADR 0005](../decisions/0005-self-contained-systems.md)).
+**Proposed:** keep it after P1 and include it in the P6 screenshot tests.
 
 <a id="q-08"></a>
 ### Q-08 — Where does data that pure code needs live?
 Clue text needs object and furniture phrases; the plan puts `phrase` and `occupiable` in `#lib/assets/registry.ts`, which imports Three.js, but `#lib/case` and `#lib/gen` must stay pure. Themes are read by the generator too. **Affects:** PBI-015, PBI-029, PBI-033, PBI-037.
-**Proposed:** pure data (kinds, phrases, object banks) lives in `#lib/case` or `#lib/themes`; the Three.js registry imports it, never the other way round. `#lib/themes` is pure ([code-style.md](../conventions/code-style.md#architecture-boundaries)).
+**Proposed:** pure data (kinds, phrases, object banks) lives in the `case` or `themes` system and is exported from its `index.ts`; `assets` imports it, never the other way round ([architecture.md](../architecture.md#systems)).
 
 <a id="q-09"></a>
 ### Q-09 — Room names: unique per case, and how do clues refer to rooms?
