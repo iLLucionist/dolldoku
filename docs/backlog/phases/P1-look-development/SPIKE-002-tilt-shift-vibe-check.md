@@ -6,11 +6,11 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: should       # must | should | could
 size: S                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 1h + 2h       # round 1: 1h; round 2 (owner, 2026-12-21): about 2h
+timebox: 1h + 2h + 3h  # round 1: 1h; round 2 (owner, 2026-12-21): about 2h; round 3: performance, hand, shelf, rooms
 depends_on: [PBI-002]
 plan_ref: "Phase 1 → Look development"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # SPIKE-002 — Does the tilt-shift dollhouse look work, and roughly with which settings?
@@ -123,6 +123,44 @@ Not done this round: walls that fold toward any camera angle are in, but door fr
 
   Multisampling on the half-float post buffers is the biggest single cost on this GPU; SMAA costs about 7 fps; the blur kernel size costs nothing measurable. The plain 3D scene takes about 11 ms: about 1 060 draw calls and 760 000 triangles (lathe and sphere segment counts, rounded-box segments), which a real build should cut by merging static meshes per room and lowering segment counts. The worst-1% dips are not explained yet (candidates: garbage from per-frame arrays, shadow-map updates, material recompiles when the cutaway changes).
 
+### Round 3 (2026-12-21/22): performance, hand and shelf, room colours
+Owner: performance "really sucky", the UI lagged all the time (Intel integrated GPU). Then: one hand over house and shelf, a shelf with a place in the world, distinct Victorian rooms. Mid-round: a realistic wooden bookcase in perspective with brass plates (the first flat one was "ugly"), a serif theme font instead of the rounded one, a better tooltip, drag-and-drop from the shelf, something for Top view where dolls all look alike, a clear drop target, and the hovered tile's column and row lit on the rim.
+
+**Measured first, then fixed** (Chrome, Intel Graphics via ANGLE D3D11, DPR 1; frames timed to completion with `gl.finish`, so CPU and GPU both count; `?legacy` in the URL restores the round 2 behaviour for a fair before/after in one session):
+
+| | Before | After |
+|---|---|---|
+| Frame while only the mouse moves (1898×970) | 14.7 ms, every frame redraws the house | **0.5 ms** (the house redraws at most about 11 times a second, for the x-ray hole) |
+| Real frame rate while moving the mouse | 32 fps, hitches up to 250 ms | 108–118 fps, no long frames |
+| Orbit benchmark (B), 1898×970, avg / worst 1% | 49 / 12 fps | **74 / 28 fps** |
+| Draw calls per orbit frame / meshes | 814 / 321 | 497 / 246 |
+| Hover raycast | 4–6 ms | well under 1 ms (BVH) |
+| First frame / first picture since navigation | 1.27 s / 3.5 s | 0.72 s / 1.9–2.7 s |
+| Shader programs | 76 | 53 |
+
+What was wrong, worst first:
+1. **Every mouse move redrew the whole house** through AO, bloom and blur (about 926 draw calls, 20–40 ms of CPU per frame). Now the post chain's result is cached and a mouse move only redraws a cheap top layer: the cached picture, the hand's shadow, the hover grid and marker, plaques, the bookcase and the hand. The grid and marker still hide behind furniture by testing the house's depth picture.
+2. **The hand's shadow came from an invisible second hand in the house**, so it forced full redraws. Now it's a decal: a 512² depth map of the hand alone from a steep light, tested against the house's depth.
+3. **Shadows were redrawn every frame**, though the key light never moves; now only when something that casts one moves (not while orbiting).
+4. **Merging saved nothing**: every mesh had its own material. Merging now groups by material *look* (colour moved into the vertices), also inside each wall.
+5. **Every shader compiled twice**: the early compile built programs for the screen's colour format, but the house renders into the linear post buffer. Compiling for the right target cut programs from 76 to 53 and the first frame from 1.1 s to 0.7 s.
+6. **AO is skipped while the camera moves** and comes back the moment it stops (panel: "AO only when still"); about a third of a frame on this GPU.
+7. Smaller: a BVH (`three-mesh-bvh`) for hover raycasts; no Svelte state written every frame; the orbit controls' damping nudges the camera microscopically for seconds, so camera changes under 1e-5 don't count; the gaslight room light glides faster (each step is a house redraw); the second WebGL context (the shelf hand) and the 0.7 s of shelf thumbnails are gone.
+
+Firefox was not measured: the browser pane is Chromium.
+
+**Hand and shelf.** One hand, in the top layer with the main camera. Over the house it hovers just above whatever is under the cursor and casts a shadow; toward the shelf it rises, grows and turns north-east, and in the shelf it moves freely. The "ready to pinch" pose turns its thumb side toward the camera, so the open C reads; on the board the open pinch waits above the hovered doll's head. Pressing on a doll (board or shelf) grabs it at once and the orbit controls never see the press, so dragging carries it and releasing over a tile drops it; click-then-click still works. While carrying, the target tile is outlined in the suspect's colour, a faint ghost of the doll stands where it will land, and a dashed line runs from its feet to it.
+
+**The bookcase** is a 3D object with its own perspective camera, drawn in the top layer at the top right, turned toward the centre and tipped back so you look into it: procedural figured, French-polished mahogany (wavy grain, flame figure, pores, bump and roughness maps, clearcoat), a stepped cornice with a broken pediment and turned finials, a plinth on bun feet, engraved brass plates with screws, soft shading in the corners, its own shadowed lamp light. The real dolls stand on it; a doll on the board leaves its place empty (a faded ghost showed the dolls' inner parts as red blobs).
+
+**Theme type and tooltip.** Cinzel (engraved Roman capitals) for plates, rim letters and names; Cormorant Garamond for the role line, upright (the owner found the italic hard to read). The tooltip is a dark card with a gold hairline frame under the doll, not a speech bubble over it (the hand waits there). The owner wants this dressing (tooltip, plates, shelf, labels, fonts) treated as part of the theme: noted in PBI-036.
+
+**Reading the board.** In Top view every doll looks like a hat, so as the camera tilts down each placed doll gets a brass-framed cameo with a three-quarter bust of its model (painted once into a small texture), rimmed in the suspect's colour, plus a ring of that colour round its base. Hovering a tile lights its column letter and row number on the rim in glowing amber. Plaques, cutaway and doll facing now use the camera's own axes: after panning, or in Top view, the camera's *position* gave diagonal plaques.
+
+**Rooms.** The room-colour pass gave each room its own Victorian scheme (Gothic Revival library: green diaper paper, oak; Aesthetic bedroom: teal floral stripe, coral; Arts & Crafts kitchen: buttermilk, Prussian blue, checker floor; High Victorian parlour: crimson damask, gilt, honey herringbone). Library and parlour still read alike from above (warm wood, two red Persian rugs): the library now has ebonised boards and an oxblood-and-green rug, the parlour a sapphire carpet. Checked in Iso, Top and Side, in both moods.
+
+Not done: a Firefox measurement; the drop target and cameos are first takes; the shelf's position is screen-fixed (it doesn't move with orbiting), which suits a HUD-like shelf but is the owner's call.
+
 ## Decision and follow-up PBIs
 _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups, depending on it:
 - PBI-012: start from the table above; tone-map before grading and grain; re-apply knobs on pass rebuilds; keep the quality toggle (AO is the obvious "low" cut).
@@ -145,3 +183,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - 2026-12-21 — Owner feedback: sliders didn't work (pane rebuilt on each change; fixed) and the camera couldn't move. Added orbit, zoom, pan and view presets; asked-for cutaway, labels and grid recorded above.
 - 2026-12-21 — Round 2 (owner: "very 2000s 3D"; then labels, rooms, tags, grid and cutaway as must-haves): environment light, N8AO, bloom, canvas textures, rounded and puffy shapes, sheen and clearcoat, peg dolls with faces; four walled rooms, A–E / 1–5 labels, room tags, grid with hover, lower/fold/fade cutaway. Checked Iso, Top and Side in the browser; frame costs above. Added PBI-058. Back to `review`, waiting for the owner's verdict.
 - 2026-12-21 — Owner follow-ups: fixed the low-resolution bug, added switchable label styles (painted rim and brass plaques, HTML, badges), the hover-spotlight grid, low-angle fixes, an fps read-out and a benchmark; measured on the Intel GPU and moved to cheaper defaults (40 fps avg, from about 18).
+- 2026-12-22 — Round 3: profiled first (mouse moves redrew the whole house; shadows every frame; merging a no-op; every shader compiled twice), then fixed: a cached house picture with a cheap top layer, a decal hand shadow, shadows and AO only when needed, merge by look, BVH hover. Mouse-move frames 14.7 → 0.5 ms, orbit 49 → 74 fps avg, first frame 1.27 → 0.72 s. One hand over house and shelf; a perspective mahogany bookcase with brass plates; serif theme type; drag-and-drop; drop target; Top-view cameos; rim highlight; library and parlour set apart. PBI-036 notes the theme covers the map and HUD dressing. Back to `review`, waiting for the owner's verdict.
