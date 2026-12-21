@@ -58,6 +58,7 @@ As a developer, I want formatting, linting and tests set up to match our convent
 
 ## Technical notes
 - Start from what `sv create` generated in PBI-002; change as little as possible.
+- From SPIKE-001: `sv create` (sv 1.11) already writes `prettier.config.js` (with the Svelte plugin), `.prettierignore`, a flat `eslint.config.js` (TS + Svelte + Prettier), and Vitest in `vite.config.ts` (a `server` project for `src/**/*.test.ts`, `requireAssertions: true`) with a sample test. Scripts `format`, `lint` (`prettier --check . && eslint .`), `check` and `test` (`yarn run test:unit --run`) exist too. So this PBI mostly compares settings and adds the custom rules. Versions: ESLint 10, typescript-eslint 8.72, Prettier 3.10; check `eslint-plugin-boundaries` supports ESLint 10.
 - `no-restricted-properties`: `{ object: 'Math', property: 'random', message: 'Use the seeded RNG (#lib/shared/rng.ts, ADR 0003).' }`.
 - Boundaries: `eslint-plugin-boundaries` expresses the allowed-dependency table directly (check it supports flat config and the `#lib` subpath import); plain `no-restricted-imports` patterns per folder are the fallback. Keep the config's table in the same order as architecture.md, so the two are easy to compare.
 - `Date.now()` is banned by convention in generation code; add it to the same rule for `src/lib/case` and `src/lib/gen` if it doesn't get in the way.
@@ -69,3 +70,4 @@ As a developer, I want formatting, linting and tests set up to match our convent
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Refined from SPIKE-001.

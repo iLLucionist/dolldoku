@@ -4,11 +4,6 @@ Things the [plan](../plan.md) and the [rules](../rules.md) leave unclear. Each n
 
 ## Open
 
-<a id="q-01"></a>
-### Q-01 — Does Threlte support SvelteKit 3 and Vite 8?
-The plan flags this as unverified. **Affects:** SPIKE-001, PBI-002, PBI-005, all of P1.
-**Proposed:** answered by [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md); pin versions if needed.
-
 <a id="q-02"></a>
 ### Q-02 — Which Node.js version, and how do we run TypeScript scripts?
 Node.js isn't installed on the dev machine (checked 2026-12-21). CI and `tools/tracker/` need a fixed version. **Affects:** PBI-002, PBI-004, PBI-006.
@@ -127,6 +122,10 @@ Hover, a click on the room or its name, zooming in, or the room the camera is ce
 **Proposed:** try hover (after a short delay, so sweeping the mouse doesn't flicker) and zoom-in in the P1 experiment; keep whichever feels calm. A selected room stays in focus until you select another or click outside.
 
 ## Answered
+
+<a id="q-01"></a>
+### Q-01 — Does Threlte support SvelteKit 3 and Vite 8? — answered 2026-12-21
+**Answer:** yes, on the latest releases with no pins ([SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md)): Kit 3.5, Svelte 5.63, Vite 8.4, `@threlte/core` 8.7, `@threlte/extras` 9.25, three 0.187. The one constraint is that `postprocessing` 6.39 needs three below 0.188. **Affects:** PBI-002, PBI-005, all of P1.
 
 <a id="q-10"></a>
 ### Q-10 — Does "beside" count through a wall? — answered 2026-12-21

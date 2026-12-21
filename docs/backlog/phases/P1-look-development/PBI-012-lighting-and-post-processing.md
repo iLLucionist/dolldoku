@@ -49,6 +49,7 @@ As a player, I want the board to look like a real miniature photographed up clos
 - The plan names "SSAO or N8AO". N8AO ships as the separate `n8ao` package, not in the P0 install list: [Q-05](../../open-questions.md#q-05).
 - `postprocessing` has `TiltShiftEffect`; outlines can be `OutlineEffect` (selection-based) or an edge-detection pass. Try both; outlines must not hide the object treatment from PBI-010.
 - Shadow camera: fit it tightly to the 5×5 board.
+- From SPIKE-001: the composer-in-`useTask` pattern works (`autoRender.set(false)`, task on `renderStage`, `autoInvalidate: false`; renders on demand). After a canvas resize the output went from black to transparent, so set the renderer clear color/alpha and call `composer.setSize` on resize explicitly, and check both. `postprocessing` 6.39 needs `three <0.188`.
 
 ## Test plan
 - Manual: all presets × high/low, four rotations, phone-size window.
@@ -56,3 +57,4 @@ As a player, I want the board to look like a real miniature photographed up clos
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Refined from SPIKE-001.

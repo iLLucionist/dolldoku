@@ -45,6 +45,7 @@ SvelteKit 3 notes (check against the current docs at svelte.dev; details may shi
 - `$lib` is replaced by the subpath import `#lib`. Imports include the extension: `import { solve } from '#lib/case/solver.ts'`.
 - `tsconfig.json` extends `$app/tsconfig`.
 - Confirm Threlte's current release supports SvelteKit 3 / Vite 8 before going further. If not, pin to what works and note it here.
+  - **Checked 2026-12-21 ([SPIKE-001](backlog/phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md)):** it works on the latest releases (Kit 3.5, Svelte 5.63, Vite 8.4, Threlte core 8.7 / extras 9.25, three 0.187). No pins needed, except that `postprocessing` 6.39 caps `three` below 0.188.
 
 Configuration:
 
