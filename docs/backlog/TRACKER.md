@@ -5,7 +5,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: none
+- In progress: SPIKE-002 (tilt-shift vibe check, timebox 1h)
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
 - Blocked: none
@@ -88,6 +88,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | ID | Title | Phase | Status | Severity / timebox | Model |
 |----|-------|-------|--------|--------------------|-------|
 | [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | done | timebox 2h | opus-medium |
+| [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | in-progress | timebox 1h | opus-medium |
 
 ## Open questions
 See [open-questions.md](open-questions.md): 21 open, 9 answered.
