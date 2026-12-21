@@ -1,0 +1,40 @@
+---
+id: PBI-029
+title: Define the manor theme for generation
+phase: P4
+status: draft          # draft | ready | in-progress | review | done | blocked | dropped
+priority: must         # must | should | could
+size: M                # S | M | L
+depends_on: [PBI-015]
+plan_ref: "Phase 5 → 5.6 Themes (data needed by Phase 4)"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+# PBI-029 — Define the manor theme for generation
+
+## Why
+As a developer, I want the manor theme's generation data (room types with names, size ranges, furniture recipes, an object bank, name and job banks) as pure data, so that the generator has something to draw from.
+
+## Scope
+**In:** `src/lib/themes/index.ts` (the `Theme` type, minus visual fields that P5 adds) and `manor.ts` with rooms, recipes, objects and people banks.
+
+**Out:** hues, decor, lighting and the second theme (PBI-036).
+
+## Acceptance criteria
+- [ ] The manor theme has enough room types with distinct names to fill a 9×9 case without repeating a name.
+- [ ] It has an object bank of named objects, larger than the most objects a case needs ([Q-19](../../open-questions.md#q-19)).
+- [ ] Name and job banks cover at least 9 people with unique names.
+- [ ] `#lib/themes` has no Three.js or Svelte imports (lint).
+
+## Tasks
+_Added at refinement._
+
+## Technical notes
+- Where phrases for clue text live (theme vs. a pure registry): [Q-08](../../open-questions.md#q-08). Text language: [Q-06](../../open-questions.md#q-06).
+
+## Test plan
+_Added at refinement._
+
+## Log
+- 2026-12-21 — Created as draft.

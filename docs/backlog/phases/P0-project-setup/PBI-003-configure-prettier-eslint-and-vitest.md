@@ -1,0 +1,62 @@
+---
+id: PBI-003
+title: Configure Prettier, ESLint and Vitest
+phase: P0
+status: ready          # draft | ready | in-progress | review | done | blocked | dropped
+priority: must         # must | should | could
+size: M                # S | M | L
+depends_on: [PBI-002]
+plan_ref: "Phase 0 → Project setup"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+# PBI-003 — Configure Prettier, ESLint and Vitest
+
+## Why
+As a developer, I want formatting, linting and tests set up to match our conventions, so that style is automatic and rules like "no `Math.random`" are enforced by tools instead of by memory.
+
+## Scope
+**In:**
+- Prettier: `printWidth: 100`, `singleQuote: true`, Svelte plugin.
+- ESLint (flat config, TypeScript + Svelte), with:
+  - `Math.random` banned everywhere except `src/lib/case/rng.ts`.
+  - `@typescript-eslint/no-explicit-any` as an error.
+  - Module boundaries from [code-style.md](../../../conventions/code-style.md#architecture-boundaries): no `three`, `svelte`, `@threlte/*` or `#lib/assets|scene|hud|state` imports from `src/lib/case`, `src/lib/gen` or `src/lib/themes`; no `svelte` or `@threlte/*` imports from `src/lib/assets`.
+- Vitest for `src/**/*.test.ts`, with one sample test.
+- npm scripts: `format`, `lint`, `check`, `test`.
+
+**Out:**
+- CI (PBI-004).
+- Linting hard-coded art values (no reliable rule; covered by review).
+
+## Acceptance criteria
+- [ ] `npm run format` formats the repo with the settings above; `npm run lint` checks formatting too.
+- [ ] Given a file in `src/lib/gen/` that calls `Math.random()`, when I run `npm run lint`, then it fails with a message pointing to the seeded RNG.
+- [ ] Given `src/lib/case/rng.ts` uses `Math.random`, `npm run lint` does not complain about it.
+- [ ] Given a file in `src/lib/case/` that imports `three`, `npm run lint` fails.
+- [ ] `npm run check` (svelte-check, strict TS) passes on the scaffold.
+- [ ] `npm test` runs Vitest once (no watch) and passes with the sample test.
+- [ ] `CLAUDE.md` "Key commands" lists format, lint, check and test.
+
+## Tasks
+- [ ] PBI-003.T1 — Prettier config (`printWidth`, `singleQuote`, Svelte plugin) and `.prettierignore` (keep `docs/` formatted too, or exclude it: decide and note)
+- [ ] PBI-003.T2 — ESLint flat config: TS + Svelte presets, `no-explicit-any`
+- [ ] PBI-003.T3 — `no-restricted-properties` for `Math.random` with an override for `rng.ts`
+- [ ] PBI-003.T4 — `no-restricted-imports` per folder for the module boundaries
+- [ ] PBI-003.T5 — Vitest config and a sample test; npm scripts
+- [ ] PBI-003.T6 — Tests: temporary fixture files proving each lint rule fires (then delete them, or keep as ESLint rule tests)
+- [ ] PBI-003.T7 — Update docs and tracker (`CLAUDE.md` key commands)
+
+## Technical notes
+- Start from what `sv create` generated in PBI-002; change as little as possible.
+- `no-restricted-properties`: `{ object: 'Math', property: 'random', message: 'Use the seeded RNG (#lib/case/rng.ts, ADR 0003).' }`.
+- `Date.now()` is banned by convention in generation code; add it to the same rule for `src/lib/case` and `src/lib/gen` if it doesn't get in the way.
+- `tsconfig`: `strict: true` comes from `$app/tsconfig`; consider `noUncheckedIndexedAccess` (grids are indexed a lot). Note the choice in the Log.
+
+## Test plan
+- Run `npm run lint`, `npm run check`, `npm test` on the clean scaffold: all pass.
+- Add a throwaway violation for each lint rule and confirm each one fails, then remove them.
+
+## Log
+- 2026-12-21 — Created.

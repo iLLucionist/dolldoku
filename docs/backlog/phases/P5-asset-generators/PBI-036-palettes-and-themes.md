@@ -1,0 +1,39 @@
+---
+id: PBI-036
+title: Generate palettes and finish the themes
+phase: P5
+status: draft          # draft | ready | in-progress | review | done | blocked | dropped
+priority: must         # must | should | could
+size: L                # S | M | L
+depends_on: [PBI-014, PBI-029]
+plan_ref: "Phase 5 → 5.2 Palette; 5.6 Themes"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+# PBI-036 — Generate palettes and finish the themes
+
+## Why
+As a player, I want every case colored in a harmonious, readable palette, and a second setting to play in, so that cases feel varied but always look like the same game.
+
+## Scope
+**In:** palette generation in OKLCH with `culori` (hue from the theme, L and C from the locked role ranges, suspect hues spread by the golden angle); the manor theme's visual fields (hues, decor, lighting); a ski lodge theme.
+
+**Out:** lighting tuning per theme (P6).
+
+## Acceptance criteria
+- [ ] Generated colors always fall within their role's locked L and C ranges.
+- [ ] Suspects in a case have well-separated hues, and each also has a unique hat and pattern.
+- [ ] The ski lodge theme has its own rooms, names, objects and recipes, and themes never override `STYLE`.
+
+## Tasks
+_Added at refinement._
+
+## Technical notes
+- Uses `fork('assets')`, never the puzzle streams ([ADR 0003](../../../decisions/0003-seeded-determinism.md)).
+
+## Test plan
+_Added at refinement._
+
+## Log
+- 2026-12-21 — Created as draft.
