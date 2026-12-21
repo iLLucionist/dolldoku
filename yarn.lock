@@ -110,10 +110,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/fredoka@npm:^5.3.1":
+"@fontsource/cinzel@npm:^5.3.1":
   version: 5.3.1
-  resolution: "@fontsource/fredoka@npm:5.3.1"
-  checksum: 10c0/2e4b03d24065b34a24e32c578119669fa35623a9c6d691b0734ce816c3ce28419586f98070354fc8a2a6c6442315d6a795bbfae028a3bd3c8e7522710e0d7d3d
+  resolution: "@fontsource/cinzel@npm:5.3.1"
+  checksum: 10c0/6a29a67e045799f0177839c8ccca432cf96fce17820e85723218d3b843df2dad747ba2aaa9736368aa73d364bd8673f76b56de2bdf1f06a1c823b916d8c89d0f
+  languageName: node
+  linkType: hard
+
+"@fontsource/cormorant-garamond@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/cormorant-garamond@npm:5.3.1"
+  checksum: 10c0/25ef582ea29c19913b1a3e4556647d792419a55c585b93e8fcf4e8c62a1a3c01496417290c7828c722822fa116b01c15be2b24b748b8be148a67b964b1e233c6
   languageName: node
   linkType: hard
 
@@ -928,7 +935,8 @@ __metadata:
   resolution: "dolldoku@workspace:."
   dependencies:
     "@eslint/js": "npm:^10.0.1"
-    "@fontsource/fredoka": "npm:^5.3.1"
+    "@fontsource/cinzel": "npm:^5.3.1"
+    "@fontsource/cormorant-garamond": "npm:^5.3.1"
     "@sveltejs/adapter-static": "npm:^4.0.1"
     "@sveltejs/kit": "npm:^3.2.0"
     "@sveltejs/vite-plugin-svelte": "npm:^7.3.1"

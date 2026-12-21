@@ -1,4 +1,4 @@
-<!-- @component SPIKE-002 (throwaway): the suspects on the board. Renders their shelf thumbnails once, stands placed ones on their cells facing the camera, swaps the cursor for a gloved hand that carries a doll dangling like a pendulum, and lets go of it so it falls, bounces and rocks into place. Hover a doll for its tooltip; click to pick up, click a cell to drop; right-click or Escape returns it to the shelf. -->
+<!-- @component SPIKE-002 (throwaway): the suspects, the bookcase and the hand. Dolls stand on their cells facing the camera; the bookcase hangs at the right of the view in the top layer, with the real dolls on it. One gloved hand, Black & White style, replaces the cursor: over the house it hovers just above whatever is under the cursor and casts a shadow; toward the bookcase it rises, grows and turns north-east. It opens into a "ready to pinch" pose (thumb side toward you) over a doll, carries one dangling like a pendulum and lets go so it falls, bounces and rocks into place. Click a doll (on the board or the shelf) to pick it up, a cell to drop it, the shelf (or right-click, or Escape) to put it back. -->
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { onDestroy } from 'svelte';
@@ -7,32 +7,28 @@
 		type Material,
 		type Mesh,
 		type OrthographicCamera,
-		DirectionalLight,
 		Euler,
 		Group,
-		HemisphereLight,
+		MathUtils,
 		type Object3D,
-		PerspectiveCamera,
 		Plane,
 		Quaternion,
 		Raycaster,
-		Scene,
-		SRGBColorSpace,
 		Vector2,
-		Vector3,
-		WebGLRenderTarget
+		Vector3
 	} from 'three';
-	import { cellAt, overlay } from './board.ts';
-	import { buildHand } from './hand.ts';
-	import { aimHand, cursor, pointLean, solids, topLayer } from './cursor.ts';
-	import { dirty } from './frame.ts';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
-	import { SHADOW_LAYER } from './toplayer.ts';
-	import { unifyMaterials } from './merge.ts';
-	import { step } from './timing.ts';
+	import { cellAt } from './board.ts';
+	import { aimHand, cursor, solids, topLayer } from './cursor.ts';
 	import { disposeDoll, SUSPECTS } from './dolls.ts';
+	import { dirty } from './frame.ts';
+	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
-	import { cast, view } from './vibe.svelte.ts';
+	import { unifyMaterials } from './merge.ts';
+	import { buildShelf } from './shelf.ts';
+	import { step } from './timing.ts';
+	import { handScene, SHADOW_LAYER } from './toplayer.ts';
+	import { cast } from './vibe.svelte.ts';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 
@@ -50,59 +46,25 @@
 				})
 			)
 	);
-
-	/** Renders each suspect once into a small transparent image for the shelf. */
-	const renderThumbs = (): void => {
-		const W = 200;
-		const H = 260;
-		const rt = new WebGLRenderTarget(W, H, { samples: 4 });
-		rt.texture.colorSpace = SRGBColorSpace;
-		const studio = new Scene();
-		studio.environment = scene.environment;
-		studio.environmentIntensity = 0.7;
-		const key = new DirectionalLight('#fff1dc', 2.2);
-		key.position.set(1.5, 3, 3);
-		studio.add(new HemisphereLight('#fff6ea', '#5a3d2a', 1.1), key);
-		const cam = new PerspectiveCamera(24, W / H, 0.1, 20);
-		cam.position.set(0.35, 0.85, 2.3);
-		cam.lookAt(0, 0.42, 0);
-		const px = new Uint8Array(W * H * 4);
-		const canvas = document.createElement('canvas');
-		canvas.width = W;
-		canvas.height = H;
-		const ctx = canvas.getContext('2d')!;
-		const before = renderer.getClearAlpha();
-		renderer.setClearAlpha(0);
-		for (const s of SUSPECTS) {
-			const g = s.build();
-			studio.add(g);
-			renderer.setRenderTarget(rt);
-			renderer.clear();
-			renderer.render(studio, cam);
-			renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
-			const img = ctx.createImageData(W, H);
-			for (let y = 0; y < H; y++)
-				img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-			ctx.clearRect(0, 0, W, H);
-			ctx.putImageData(img, 0, 0);
-			cast.thumbs[s.id] = canvas.toDataURL('image/png');
-			studio.remove(g);
-			disposeDoll(g);
-		}
-		renderer.setRenderTarget(null);
-		renderer.setClearAlpha(before);
-		rt.dispose();
-	};
-	// after the first frames, so the board shows up before the shelf pictures are made
+	// The bookcase in the top layer, with its own copy of each doll.
+	const shelf = step('build shelf', () => buildShelf(SUSPECTS, () => invalidate()));
+	topLayer.shelf = shelf;
+	shelf.scene.environment = scene.environment;
+	handScene.environment = scene.environment;
+	/** How far in front of the camera the hand works at the shelf (the house is about 17 away). */
+	const SHELF_DEPTH = 7;
+	unifyMaterials(root);
+	// a BVH per doll mesh: hovering tests dolls on every mouse move
+	root.traverse((o) => {
+		const m = o as Mesh;
+		if (!m.isMesh) return;
+		m.geometry.boundsTree = new MeshBVH(m.geometry);
+		m.raycast = acceleratedRaycast;
+	});
+	// dolls on the board or in the hand show as faded ghosts on the shelf
 	$effect(() => {
-		if (!view.ready) return;
-		const id = requestIdleCallback(
-			() => step('shelf thumbnails (after first frame)', renderThumbs),
-			{
-				timeout: 1500
-			}
-		);
-		return () => cancelIdleCallback(id);
+		for (const s of SUSPECTS) shelf.setAway(s.id, !!cast.placed[s.id] || cast.carrying === s.id);
+		invalidate();
 	});
 
 	// Pointer: hover a doll for its tooltip, carry one onto the hovered cell.
@@ -111,6 +73,7 @@
 	const hit = new Vector3();
 	let over: [number, number] | null = null;
 	let down: Vector2 | null = null;
+	let shelfSlot: string | null = null;
 
 	const ndcOf = (ev: PointerEvent): Vector2 => {
 		const r = renderer.domElement.getBoundingClientRect();
@@ -130,15 +93,6 @@
 		return (o?.userData.id as string | undefined) ?? null;
 	};
 
-	unifyMaterials(root);
-	// a BVH per doll mesh: hovering tests dolls on every mouse move
-	root.traverse((o) => {
-		const m = o as Mesh;
-		if (!m.isMesh) return;
-		m.geometry.boundsTree = new MeshBVH(m.geometry);
-		m.raycast = acceleratedRaycast;
-	});
-
 	/** Each doll's height to the top of its head (scaled), where the hand pinches it. */
 	const SCALE = 1.3;
 	const heights = new Map(
@@ -149,36 +103,37 @@
 		})
 	);
 
-	// The hand itself is drawn by HandCursor on its own layer; this tells it where and how.
-	const pinchPx = new Vector3();
-	let inside = false;
-
-	// Black & White style: the hand lives in the world above the house. It's drawn in the top layer
-	// (overlay scene, so walls never hide it and moving it doesn't redraw the house), and the top layer
-	// casts its shadow onto the house below, which is what sells the height.
+	// The hand lives in the top layer (walls never hide it, moving it doesn't redraw the house); the
+	// top layer casts its shadow onto the house below, which is what sells the height.
 	const hand = buildHand();
-	overlay.add(hand.root);
+	handScene.add(hand.root);
 	/** Lets an object (and its children) cast the top layer's hand shadow. */
 	const castsHandShadow = (o: Object3D, on: boolean): void =>
 		o.traverse((c) => (on ? c.layers.enable(SHADOW_LAYER) : c.layers.disable(SHADOW_LAYER)));
 	castsHandShadow(hand.root, true);
 	topLayer.casters = [hand.root];
-	const HAND_SCALE = 2.6; // compact, cursor-sized: about two-thirds of a cell from wrist to fingertip
+	const HAND_SCALE = 2.6; // over the house: about two-thirds of a cell from wrist to fingertip
+	const SHELF_HAND = 0.9; // over the shelf: hand length in shelf units (90 px)
 	const HOVER = 0.07; // fingertip height above what's under the cursor
-	hand.root.scale.setScalar(HAND_SCALE);
 	const surface = new Vector3(); // what the finger hovers over: house, furniture or floor
 	let lastNdc = new Vector2();
 	let needCast = true;
 	let tap = 0;
 	let grip = 0;
 	let ready = 0;
+	/** 0 over the house, 1 at the shelf: the hand rises, grows and turns north-east in between. */
+	let nearShelf = 0;
 	const qPoint = new Quaternion();
+	const qReady = new Quaternion();
 	const qCarry = new Quaternion();
 	const R = new Vector3();
 	const U = new Vector3();
 	const V = new Vector3();
 	const anchor = new Vector3();
 	const pointAt = new Vector3();
+	const shelfAt = new Vector3();
+	/** Just above the hovered doll's head: where the open pinch waits in the ready pose. */
+	const headAt = new Vector3();
 
 	/** The surface under the cursor: the nearest opaque mesh (walls are see-through, so skipped), else the floor plane. */
 	const castSurface = (): void => {
@@ -200,38 +155,50 @@
 		else if (floorHit) surface.copy(hit);
 	};
 	let floorHit = false;
+	let inside = false;
+	let overShelf = false;
+
+	/** Where on screen (CSS px over the canvas) a point is, for the tooltip. */
+	const toScreen = (p: Vector3): { x: number; y: number } => {
+		const r = renderer.domElement.getBoundingClientRect();
+		p.project(camera.current);
+		return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * r.height };
+	};
 
 	const onmove = (ev: PointerEvent): void => {
-		if (!inside) onenter();
+		inside = true;
+		const r = renderer.domElement.getBoundingClientRect();
+		cursor.x = ev.clientX - r.left;
+		cursor.y = ev.clientY - r.top;
+		cursor.width = r.width;
 		const ndc = ndcOf(ev);
 		lastNdc = ndc;
 		needCast = true;
-		ray.setFromCamera(ndc, camera.current);
-		floorHit = !!ray.ray.intersectPlane(floor, hit);
+		const cam = camera.current as OrthographicCamera;
+		shelf.place(r.width, r.height);
+		overShelf = shelf.over(ndc);
+		cursor.overShelf = overShelf;
+		shelfSlot = overShelf ? shelf.under(ndc) : null;
+		ray.setFromCamera(ndc, cam);
+		floorHit = !overShelf && !!ray.ray.intersectPlane(floor, hit);
 		over = floorHit ? cellAt(hit.x, hit.z) : null;
-		const id = cast.carrying ? null : dollUnder(ndc);
+		const id = cast.carrying ? null : overShelf ? shelfSlot : dollUnder(ndc);
 		cursor.ready = !!id;
-		cursor.dirty = true;
-		if (id) {
-			const r = renderer.domElement.getBoundingClientRect();
-			const top = dolls
-				.get(id)!
-				.position.clone()
-				.setY(F + heights.get(id)! + 0.1)
-				.project(camera.current);
-			cast.hover = { id, x: ((top.x + 1) / 2) * r.width, y: ((1 - top.y) / 2) * r.height };
+		if (id && shelfSlot) {
+			const f = shelf.feetNdc(id);
+			cast.hover = { id, x: ((f.x + 1) / 2) * r.width, y: ((1 - f.y) / 2) * r.height };
+		} else if (id) {
+			headAt.copy(dolls.get(id)!.position).setY(F + heights.get(id)! + 0.1);
+			cast.hover = { id, ...toScreen(dolls.get(id)!.position.clone()) }; // under its feet (the hand waits above the head)
 		} else if (cast.hover) cast.hover = null;
 		invalidate();
 	};
-	const onenter = (): void => {
-		inside = true;
-	};
 	const onleave = (): void => {
 		inside = false;
+		overShelf = false;
+		cursor.overShelf = false;
 		cast.hover = null;
 		cursor.ready = false;
-		cursor.carry = false;
-		cursor.dirty = true;
 		invalidate();
 	};
 
@@ -274,26 +241,33 @@
 		cast.carrying = null;
 	};
 
+	/** Picks a doll up (off the board or the shelf). */
+	const pick = (id: string): void => {
+		delete bodies[id];
+		cast.placed[id] = null;
+		cast.carrying = id;
+		cast.hover = null;
+	};
+
 	const ondown = (ev: PointerEvent): void => {
 		down = new Vector2(ev.clientX, ev.clientY);
+		cursor.pressed = true;
 		invalidate();
 	};
 	const onup = (ev: PointerEvent): void => {
+		cursor.pressed = false;
 		invalidate();
 		if (!down || down.distanceTo(new Vector2(ev.clientX, ev.clientY)) > 5) return; // that was an orbit drag
 		down = null;
 		if (ev.button === 2) {
 			cast.carrying = null; // right-click: back to the shelf
 		} else if (cast.carrying) {
-			if (over) drop(over);
+			if (overShelf)
+				cast.carrying = null; // put it back on the shelf
+			else if (over) drop(over);
 		} else {
-			const id = dollUnder(ndcOf(ev));
-			if (id) {
-				delete bodies[id];
-				cast.placed[id] = null;
-				cast.carrying = id;
-				cast.hover = null;
-			}
+			const id = overShelf ? shelfSlot : dollUnder(ndcOf(ev));
+			if (id) pick(id);
 		}
 		invalidate();
 	};
@@ -304,9 +278,9 @@
 		}
 	};
 	const el = renderer.domElement;
-	el.addEventListener('pointermove', onmove);
+	// capture: runs before the board's own pointer handler, which reads cursor.overShelf
+	el.addEventListener('pointermove', onmove, true);
 	el.addEventListener('pointerdown', ondown);
-	el.addEventListener('pointerenter', onenter);
 	el.addEventListener('pointerleave', onleave);
 	// the orbit controls capture the pointer on their own element, so the release only reaches the window
 	window.addEventListener('pointerup', onup);
@@ -321,6 +295,9 @@
 	const prevHand = new Vector3();
 	const prevVel = new Vector3();
 	const hang = new Vector3();
+	const goal = new Vector3();
+	const tip = new Vector3();
+	const pinch = new Vector3();
 
 	/** Rotation for a tilt (x tips the top toward -x, z toward -z) on top of facing the camera. */
 	const tilted = (t: Vector2, face: number): Quaternion =>
@@ -329,10 +306,15 @@
 	useTask(
 		(delta) => {
 			const dt = Math.min(delta, 1 / 30);
-			dir.copy(camera.current.position).setY(0);
+			const cam = camera.current as OrthographicCamera;
+			dir.copy(cam.position).setY(0);
 			const face = Math.atan2(dir.x, dir.z);
 			const carrying = cast.carrying;
 			let busy = false;
+			const ease = (v: number, to: number, k: number): number =>
+				v + (to - v) * (1 - Math.exp(-dt * k));
+			const canvas = renderer.domElement;
+			shelf.place(canvas.clientWidth, canvas.clientHeight);
 
 			// a doll just picked up (from the board or the shelf) starts at its own height
 			if (carrying !== lastCarrying) {
@@ -340,6 +322,7 @@
 				if (lastCarrying) {
 					const g = dolls.get(lastCarrying)!;
 					castsHandShadow(g, false);
+					g.scale.setScalar(SCALE);
 					root.add(g);
 				}
 				if (carrying) {
@@ -348,51 +331,77 @@
 					swingVel.set(0, 0);
 					const g = dolls.get(carrying)!;
 					castsHandShadow(g, true);
-					overlay.add(g);
+					handScene.add(g);
 				}
 				topLayer.casters = carrying ? [hand.root, dolls.get(carrying)!] : [hand.root];
 				lastCarrying = carrying;
 				dirty(true);
 			}
 
+			// toward the shelf: from 180 px left of it, the hand rises, grows and turns north-east
+			const left = shelf.left();
+			const toward = overShelf
+				? 1
+				: inside
+					? MathUtils.smoothstep(cursor.x, left - 180, left + 10)
+					: nearShelf;
+			nearShelf = ease(nearShelf, toward, 14);
+			const s = nearShelf;
+			const k = 100 / cam.zoom; // world units per shelf unit (100 px)
+			const handScale = MathUtils.lerp(HAND_SCALE, (SHELF_HAND * k) / 0.25, s);
+			const grow = handScale / HAND_SCALE;
+			// the point under the cursor just in front of the shelf, at the shelf's depth from the camera
+			ray.setFromCamera(lastNdc, cam);
+			ray.ray.at(SHELF_DEPTH - 0.7 * k - cam.near, shelfAt);
+
 			// the hand floats above the hovered floor point: low when empty, high enough to carry a doll
-			// (pointing: the fingertip just above the floor; carrying: high enough for the doll to dangle)
 			const targetLift = carrying ? heights.get(carrying)! + 0.45 : 0.32;
-			lift += (targetLift - lift) * (1 - Math.exp(-dt * 8));
+			lift = ease(lift, targetLift, 8);
 			prevHand.copy(handPos);
-			const goal = hit.clone().addScaledVector(UP, lift);
+			goal.copy(hit).addScaledVector(UP, lift).lerp(shelfAt, s);
 			handPos.lerp(goal, 1 - Math.exp(-dt * 30));
 			prevVel.copy(handVel);
 			handVel.copy(handPos).sub(prevHand).divideScalar(Math.max(dt, 1e-3));
 			handAcc.copy(handVel).sub(prevVel).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 60);
-			const handShown = inside && floorHit;
-			if (needCast && handShown) {
+			const handShown = inside && (floorHit || overShelf || s > 0.02);
+			if (needCast && floorHit) {
 				castSurface();
 				needCast = false;
 			}
 			// pose: point, tap on click, ready over a doll, pinch while carrying
-			const ease = (v: number, to: number, k: number): number =>
-				v + (to - v) * (1 - Math.exp(-dt * k));
 			grip = ease(grip, carrying ? 1 : 0, 14);
 			tap = ease(tap, cursor.pressed ? 1 : 0, 30);
 			ready = ease(ready, cursor.ready && !carrying ? 1 : 0, 12);
 			if (
 				Math.abs(tap - (cursor.pressed ? 1 : 0)) > 0.01 ||
-				Math.abs(grip - (carrying ? 1 : 0)) > 0.01
+				Math.abs(grip - (carrying ? 1 : 0)) > 0.01 ||
+				Math.abs(ready - (cursor.ready && !carrying ? 1 : 0)) > 0.01 ||
+				Math.abs(toward - s) > 0.002
 			)
 				busy = true;
-			// orientation from the camera: finger into the scene, leaning north-west (north-east toward the shelf)
-			const e = camera.current.matrixWorld.elements;
+			// orientation from the camera: the finger leans north-west over the house, north-east at the
+			// shelf, mostly up the screen and only partly into depth, so you see the back of the hand
+			const e = cam.matrixWorld.elements;
 			R.set(e[0], e[1], e[2]);
 			U.set(e[4], e[5], e[6]);
 			V.set(-e[8], -e[9], -e[10]);
-			const [lx, ly] = pointLean(cursor.x, innerWidth);
-			// mostly up-left on screen, only partly into depth, so you see the back of the hand, not into the cuff
-			const finger = V.clone()
-				.multiplyScalar(0.45)
-				.addScaledVector(R, lx * 1.2)
-				.addScaledVector(U, ly * 1.2);
-			aimHand(finger, new Vector3(0, -1, 0).addScaledVector(R, -0.15 * Math.sign(lx)), qPoint);
+			const lean = -0.55 + 1.1 * s;
+			aimHand(
+				V.clone()
+					.multiplyScalar(0.45)
+					.addScaledVector(R, lean * 1.2)
+					.addScaledVector(U, 0.6),
+				new Vector3(0, -1, 0).addScaledVector(R, -0.15 * Math.sign(lean)),
+				qPoint
+			);
+			// ready to pinch: fingers down and a little away, thumb side toward the camera, so the open
+			// "C" between thumb and index reads (the thumb is on the hand's -x side)
+			const fingerReady = V.clone()
+				.multiplyScalar(0.55)
+				.addScaledVector(U, -1)
+				.addScaledVector(R, lean * 0.5);
+			const yReady = fingerReady.clone().normalize().negate();
+			aimHand(fingerReady, new Vector3().crossVectors(yReady, V), qReady);
 			aimHand(
 				V.clone()
 					.multiplyScalar(0.35)
@@ -402,26 +411,22 @@
 			);
 			hand.setPose(grip, tap, ready);
 			hand.root.visible = handShown;
-			topLayer.shadow = handShown ? 0.5 : 0;
-			hand.root.quaternion.slerpQuaternions(qPoint, qCarry, grip);
+			topLayer.shadow = handShown ? 0.5 * (1 - s) : 0;
+			hand.root.quaternion.slerpQuaternions(qPoint, qReady, ready).slerp(qCarry, grip);
+			hand.root.scale.setScalar(handScale);
 			hand.root.position.set(0, 0, 0);
 			hand.root.updateMatrixWorld(true);
 			// place it: fingertip just above the surface (pointing), pinch at the carry point (carrying)
-			pointAt.copy(surface).addScaledVector(UP, HOVER);
+			pointAt.copy(surface).addScaledVector(UP, HOVER).lerp(shelfAt, s);
+			// on the board the open pinch waits above the hovered doll's head; on the shelf the hand
+			// follows the mouse freely (the pinch, not the fingertip, sits at the cursor)
+			if (cast.hover && !shelfSlot) pointAt.lerp(headAt, ready);
 			anchor.lerpVectors(
-				hand.tip.getWorldPosition(new Vector3()),
-				hand.pinch.getWorldPosition(new Vector3()),
-				grip
+				hand.tip.getWorldPosition(tip),
+				hand.pinch.getWorldPosition(pinch),
+				Math.max(grip, ready)
 			);
-			const at = pointAt.clone().lerp(handPos, grip).sub(anchor);
-			hand.root.position.copy(at);
-			// tell the hand layer where the pinch is on screen (the doll hangs from it) and the board scale
-			const r = renderer.domElement.getBoundingClientRect();
-			pinchPx.copy(handPos).project(camera.current);
-			cursor.carry = false; // the board draws its own hand now
-			cursor.carryX = r.left + ((pinchPx.x + 1) / 2) * r.width;
-			cursor.carryY = r.top + ((1 - pinchPx.y) / 2) * r.height;
-			cursor.pxPerUnit = (camera.current as OrthographicCamera).zoom;
+			hand.root.position.copy(pointAt).lerp(handPos, grip).sub(anchor);
 			if (handShown && (goal.distanceTo(handPos) > 0.002 || Math.abs(targetLift - lift) > 0.002))
 				busy = true;
 
@@ -430,13 +435,14 @@
 				const body = bodies[id];
 				if (id === carrying) {
 					// a pendulum hanging from the pinch: the hand's acceleration swings it, damping settles it
-					const L = heights.get(id)! * 0.6;
+					const L = heights.get(id)! * 0.6 * grow;
 					swingVel.x += (-(G / L) * swing.x - handAcc.x / L - 3 * swingVel.x) * dt;
 					swingVel.y += (-(G / L) * swing.y - handAcc.z / L - 3 * swingVel.y) * dt;
 					swing.addScaledVector(swingVel, dt).clampLength(0, 0.9);
 					g.visible = handShown;
+					g.scale.setScalar(SCALE * grow);
 					g.quaternion.copy(tilted(swing, face));
-					hang.set(0, -heights.get(id)!, 0).applyQuaternion(qTilt);
+					hang.set(0, -heights.get(id)! * grow, 0).applyQuaternion(qTilt);
 					g.position.copy(handPos).add(hang);
 					if (swingVel.length() > 0.01 || swing.length() > 0.005) busy = true;
 					continue;
@@ -460,9 +466,9 @@
 							body.landed = true;
 						}
 					}
-					const k = body.landed ? 160 : 25;
-					body.spin.x += (-k * body.tilt.x - 9 * body.spin.x) * dt;
-					body.spin.y += (-k * body.tilt.y - 9 * body.spin.y) * dt;
+					const kk = body.landed ? 160 : 25;
+					body.spin.x += (-kk * body.tilt.x - 9 * body.spin.x) * dt;
+					body.spin.y += (-kk * body.tilt.y - 9 * body.spin.y) * dt;
 					body.tilt.addScaledVector(body.spin, dt);
 					g.position.copy(body.pos);
 					g.quaternion.copy(tilted(body.tilt, face));
@@ -476,7 +482,7 @@
 					dirty(true); // a falling doll is in the house: redraw it and its shadow
 					continue;
 				}
-				const lifted = cast.hover?.id === id ? 0.04 : 0;
+				const lifted = cast.hover?.id === id && !shelfSlot ? 0.04 : 0;
 				g.position.set(at[0] - 2, F + lifted, at[1] - 2);
 				g.quaternion.copy(tilted(new Vector2(), face));
 			}
@@ -490,8 +496,8 @@
 		dirty(true);
 		invalidate();
 	});
-	// a hovered doll lifts a little: that's in the house
 	const hoverId = $derived(cast.hover?.id); // changes only when another doll is hovered
+	// a hovered doll on the board lifts a little: that's in the house
 	$effect(() => {
 		void hoverId;
 		dirty(true);
@@ -499,15 +505,17 @@
 	});
 
 	onDestroy(() => {
-		overlay.remove(hand.root);
+		handScene.remove(hand.root);
+		topLayer.shelf = null;
 		hand.dispose();
-		el.removeEventListener('pointermove', onmove);
+		shelf.dispose();
+		el.removeEventListener('pointermove', onmove, true);
 		el.removeEventListener('pointerdown', ondown);
-		el.removeEventListener('pointerenter', onenter);
 		el.removeEventListener('pointerleave', onleave);
 		window.removeEventListener('pointerup', onup);
 		window.removeEventListener('keydown', onkey);
 		for (const g of dolls.values()) disposeDoll(g);
+		for (const s of shelf.slots) disposeDoll(s.doll);
 	});
 </script>
 
