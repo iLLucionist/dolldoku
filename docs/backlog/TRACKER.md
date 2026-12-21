@@ -5,7 +5,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: PBI-002 (SPIKE-001 in review)
+- In progress: none (SPIKE-001 and PBI-002 in review)
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014) and P2 (PBI-015 to PBI-020), both `ready`
 - Blocked: none
@@ -27,7 +27,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | ID | Title | Phase | Status | Priority | Size | Model | Depends on | Updated |
 |----|-------|-------|--------|----------|------|-------|------------|---------|
 | [PBI-001](phases/P0-project-setup/PBI-001-set-up-docs-backlog-and-conventions.md) | Set up docs, backlog and conventions | P0 | done | must | M | opus-medium | — | 2026-12-21 |
-| [PBI-002](phases/P0-project-setup/PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | P0 | in-progress | must | M | opus-medium | SPIKE-001 | 2026-12-21 |
+| [PBI-002](phases/P0-project-setup/PBI-002-scaffold-the-sveltekit-app.md) | Scaffold the SvelteKit 3 app | P0 | review | must | M | opus-medium | SPIKE-001 | 2026-12-21 |
 | [PBI-003](phases/P0-project-setup/PBI-003-configure-prettier-eslint-and-vitest.md) | Configure Prettier, ESLint and Vitest | P0 | ready | must | M | opus-medium | PBI-002 | 2026-12-21 |
 | [PBI-004](phases/P0-project-setup/PBI-004-add-ci-workflow.md) | Add a CI workflow for lint, type-check and tests | P0 | ready | must | S | opus-medium | PBI-003 | 2026-12-21 |
 | [PBI-005](phases/P0-project-setup/PBI-005-show-an-empty-3d-canvas.md) | Show an empty 3D canvas with an orthographic camera | P0 | ready | must | S | opus-medium | PBI-002 | 2026-12-21 |

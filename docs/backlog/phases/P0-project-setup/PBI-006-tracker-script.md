@@ -50,6 +50,7 @@ As a developer, I want `yarn tracker` to rebuild `TRACKER.md` from the phase and
 - The hand-written `TRACKER.md` from PBI-001 is the reference output; differences should be deliberate.
 - Sort everything explicitly; never rely on file-system order (same rule as [ADR 0003](../../../decisions/0003-seeded-determinism.md)).
 - Links: render IDs as relative links to their files, as the hand-written tracker does.
+- From PBI-002: Node 26 strips TypeScript types without a flag, so `node tools/tracker/index.ts` should work without `tsx` (no enums or parameter properties; type-only imports with `import type`). Package scripts run with Yarn 4. Front matter values carry trailing comments (`status: review         # draft | …`), so the YAML parser must drop comments (the `yaml` package does).
 
 ## Test plan
 - Unit tests on fixture backlogs, including each validation error.
@@ -57,3 +58,4 @@ As a developer, I want `yarn tracker` to rebuild `TRACKER.md` from the phase and
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-21 — Refined from PBI-002.
