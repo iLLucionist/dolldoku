@@ -1,0 +1,161 @@
+/**
+ * SPIKE-002 (throwaway): board readability: A–E / 1–5 labels on the edges facing the camera, a
+ * subtle cell grid, a hover marker, floating room name tags, and the wall cutaway (fold, lower or
+ * fade) driven by the camera's orbit.
+ */
+import {
+	Group,
+	MathUtils,
+	Mesh,
+	MeshBasicMaterial,
+	PlaneGeometry,
+	Scene,
+	Sprite,
+	SpriteMaterial,
+	type Material
+} from 'three';
+import { F, type RoomDef, type WallRig } from './house.ts';
+import { cellMarker, gridLines, label } from './textures.ts';
+
+/** Labels and room tags render in this scene after the blur and grade, so they stay crisp. */
+export const overlay = new Scene();
+
+export const N = 5;
+export const COLS = 'ABCDE';
+
+export type Cutaway = 'fold' | 'lower' | 'fade' | 'off';
+export type Board = {
+	root: Group;
+	cols: Sprite[];
+	rows: Sprite[];
+	tags: { sprite: Sprite; room: RoomDef }[];
+	grid: Mesh;
+	marker: Mesh;
+};
+
+const sprite = (text: string, h: number, round = false): Sprite => {
+	const { map, aspect } = label(text, round);
+	const s = new Sprite(
+		new SpriteMaterial({ map, depthTest: false, transparent: true, toneMapped: false })
+	);
+	s.scale.set(h * aspect, h, 1);
+	s.renderOrder = 10;
+	return s;
+};
+
+/** Builds labels, grid, marker and room tags. */
+export const buildBoard = (rooms: RoomDef[]): Board => {
+	const root = new Group();
+	const cols = [...COLS].map((c) => sprite(c, 0.3, true));
+	const rows = Array.from({ length: N }, (_, i) => sprite(String(i + 1), 0.3, true));
+	const tags = rooms.map((room) => ({ sprite: sprite(room.name, 0.2), room }));
+	const grid = new Mesh(
+		new PlaneGeometry(N, N),
+		new MeshBasicMaterial({
+			map: gridLines(N),
+			transparent: true,
+			depthWrite: false,
+			opacity: 0.35,
+			polygonOffset: true,
+			polygonOffsetFactor: -2
+		})
+	);
+	grid.rotation.x = -Math.PI / 2;
+	grid.position.y = F + 0.026;
+	grid.renderOrder = 2;
+	const marker = new Mesh(
+		new PlaneGeometry(0.98, 0.98),
+		new MeshBasicMaterial({
+			map: cellMarker(),
+			transparent: true,
+			depthWrite: false,
+			color: '#fff2c8',
+			polygonOffset: true,
+			polygonOffsetFactor: -3
+		})
+	);
+	marker.rotation.x = -Math.PI / 2;
+	marker.position.y = F + 0.03;
+	marker.visible = false;
+	marker.renderOrder = 3;
+	root.add(grid, marker);
+	overlay.add(...cols, ...rows, ...tags.map((t) => t.sprite));
+	return { root, cols, rows, tags, grid, marker };
+};
+
+/** The cell (column 0..4, row 0..4) under a floor point, or null off the board. */
+export const cellAt = (x: number, z: number): [number, number] | null => {
+	const c = Math.floor(x + N / 2);
+	const r = Math.floor(z + N / 2);
+	return c >= 0 && c < N && r >= 0 && r < N ? [c, r] : null;
+};
+
+/** A cell's name, e.g. "C3". */
+export const cellName = ([c, r]: [number, number]): string => `${COLS[c]}${r + 1}`;
+
+/** Moves the labels to the board edges facing the camera and the room tags toward each room's front. */
+export const placeLabels = (b: Board, dx: number, dz: number, tagHeight: number): void => {
+	const sz = dz >= 0 ? 1 : -1;
+	const sx = dx >= 0 ? 1 : -1;
+	const edge = N / 2 + 0.42;
+	b.cols.forEach((s, i) => s.position.set(i - N / 2 + 0.5, 0.12, sz * edge));
+	b.rows.forEach((s, i) => s.position.set(sx * edge, 0.12, i - N / 2 + 0.5));
+	// a label row seen edge-on (side view) would stack up: fade it out
+	for (const s of b.cols) s.material.opacity = smooth(0.12, 0.35, Math.abs(dz));
+	for (const s of b.rows) s.material.opacity = smooth(0.12, 0.35, Math.abs(dx));
+	for (const { sprite: s, room } of b.tags) {
+		const cx = (room.x[0] + room.x[1]) / 2;
+		const cz = (room.z[0] + room.z[1]) / 2;
+		const hx = (room.x[1] - room.x[0]) / 2;
+		const hz = (room.z[1] - room.z[0]) / 2;
+		// the point on the room's outline in the camera's direction: on the lowered front wall
+		const t = Math.min(hx / Math.max(Math.abs(dx), 1e-3), hz / Math.max(Math.abs(dz), 1e-3));
+		s.position.set(cx + dx * t, tagHeight, cz + dz * t);
+	}
+};
+
+const smooth = (a: number, b: number, x: number): number => MathUtils.smoothstep(x, a, b);
+
+/**
+ * Eases every wall toward its cutaway state for a camera looking from horizontal direction
+ * (dx, dz) with tilt `tilt` (0 = top-down, 1 = level). Returns true while anything still moves.
+ */
+export const updateCutaway = (
+	walls: WallRig[],
+	dx: number,
+	dz: number,
+	tilt: number,
+	mode: Cutaway,
+	fold: number
+): boolean => {
+	let moving = false;
+	const lean = smooth(0.12, 0.45, tilt);
+	for (const w of walls) {
+		const d = w.n[0] * dx + w.n[1] * dz;
+		const target =
+			mode === 'off'
+				? 0
+				: (w.outer ? smooth(0.05, 0.45, d) : smooth(0.3, 0.75, Math.abs(d))) * lean;
+		const cur = (w.pivot.userData.f as number | undefined) ?? 0;
+		const f = Math.abs(target - cur) < 0.002 ? target : MathUtils.lerp(cur, target, 0.18);
+		if (f !== target) moving = true;
+		w.pivot.userData.f = f;
+		w.pivot.rotation.order = 'YXZ';
+		const folds = mode === 'fold' && w.outer;
+		w.pivot.rotation.x = folds ? -f * fold : 0;
+		const low = (w.outer ? 0.22 : 0.14) / w.h;
+		w.content.scale.y =
+			mode === 'lower' || (mode === 'fold' && !w.outer) ? MathUtils.lerp(1, low, f) : 1;
+		const opacity = mode === 'fade' ? MathUtils.lerp(1, 0.15, f) : 1;
+		for (const m of w.mats as (Material & { opacity: number })[]) {
+			const fading = opacity < 0.999;
+			if (m.transparent !== fading) {
+				m.transparent = fading;
+				m.needsUpdate = true;
+			}
+			m.opacity = opacity;
+			m.depthWrite = !fading;
+		}
+	}
+	return moving;
+};

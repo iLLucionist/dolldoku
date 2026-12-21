@@ -1,8 +1,9 @@
-<!-- @component SPIKE-002 (throwaway): the post chain (AO → tilt-shift → grade → vignette, grain, tone mapping), rendered in a useTask. -->
+<!-- @component SPIKE-002 (throwaway): the post chain (N8AO or SSAO → bloom → tilt-shift → tone mapping, grade, vignette, grain), rendered in a useTask. -->
 <script lang="ts">
 	import { useTask, useThrelte } from '@threlte/core';
 	import {
 		BlendFunction,
+		BloomEffect,
 		BrightnessContrastEffect,
 		EffectComposer,
 		EffectPass,
@@ -16,9 +17,11 @@
 		ToneMappingMode,
 		VignetteEffect
 	} from 'postprocessing';
+	import { N8AOPostPass } from 'n8ao';
 	import { HalfFloatType } from 'three';
 	import { untrack } from 'svelte';
-	import { vibe } from './vibe.svelte.ts';
+	import { overlay } from './board.ts';
+	import { view, vibe } from './vibe.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
 	const composer = new EffectComposer(renderer, {
@@ -33,6 +36,8 @@
 	const toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
 	let tilt: TiltShiftEffect | undefined;
 	let ssao: SSAOEffect | undefined;
+	let n8ao: N8AOPostPass | undefined;
+	const bloom = new BloomEffect({ mipmapBlur: true, luminanceSmoothing: 0.25, radius: 0.7 });
 
 	/** Copies the knob values into the current effects. */
 	const applyKnobs = (): void => {
@@ -45,7 +50,15 @@
 				focusArea: t.focusArea,
 				feather: t.feather
 			});
-		if (ssao) Object.assign(ssao, { intensity: vibe.ao.intensity, radius: vibe.ao.radius });
+		if (ssao) Object.assign(ssao, { intensity: vibe.ao.intensity, radius: vibe.ao.radius * 0.15 });
+		if (n8ao)
+			Object.assign(n8ao.configuration, {
+				intensity: vibe.ao.intensity,
+				aoRadius: vibe.ao.radius,
+				distanceFalloff: vibe.ao.radius * 1.5
+			});
+		bloom.intensity = vibe.bloom.intensity;
+		bloom.luminanceMaterial.threshold = vibe.bloom.threshold;
 		hueSat.saturation = g.saturation;
 		contrast.contrast = g.contrast;
 		contrast.brightness = g.brightness;
@@ -57,11 +70,18 @@
 	$effect(() => {
 		const cam = camera.current;
 		const kernel = vibe.tilt.kernel;
-		const aoOn = vibe.ao.enabled;
+		const aoMode = vibe.ao.mode;
 		composer.removeAllPasses();
 		composer.addPass(new RenderPass(scene, cam));
 		ssao = undefined;
-		if (aoOn) {
+		n8ao = undefined;
+		if (aoMode === 'n8ao') {
+			n8ao = new N8AOPostPass(scene, cam, size.current.width, size.current.height);
+			n8ao.configuration.gammaCorrection = false; // tone mapping comes later in the chain
+			n8ao.setQualityMode('High');
+			composer.addPass(n8ao);
+		}
+		if (aoMode === 'ssao') {
 			const normals = new NormalPass(scene, cam);
 			composer.addPass(normals);
 			ssao = new SSAOEffect(cam, normals.texture, {
@@ -74,6 +94,7 @@
 			});
 			composer.addPass(new EffectPass(cam, ssao));
 		}
+		composer.addPass(new EffectPass(cam, bloom));
 		tilt = new TiltShiftEffect({ kernelSize: kernel });
 		composer.addPass(new EffectPass(cam, tilt));
 		// Tone map first: grading and grain on HDR values above 1 go negative and turn black.
@@ -86,7 +107,12 @@
 
 	// Push the knob values into the effects.
 	$effect(() => {
-		void (JSON.stringify(vibe.tilt) + JSON.stringify(vibe.ao) + JSON.stringify(vibe.grade)); // track every knob
+		void (
+			JSON.stringify(vibe.tilt) +
+			JSON.stringify(vibe.ao) +
+			JSON.stringify(vibe.grade) +
+			JSON.stringify(vibe.bloom)
+		); // track every knob
 		applyKnobs();
 		invalidate();
 	});
@@ -104,5 +130,17 @@
 
 	$effect(() => () => composer.dispose());
 
-	useTask((delta) => composer.render(delta), { stage: renderStage, autoInvalidate: false });
+	useTask(
+		(delta) => {
+			const t0 = performance.now();
+			composer.render(delta);
+			// Labels and room tags straight onto the screen: unblurred and ungraded.
+			renderer.autoClear = false;
+			renderer.setRenderTarget(null);
+			renderer.render(overlay, camera.current);
+			renderer.autoClear = true;
+			view.ms = view.ms * 0.8 + (performance.now() - t0) * 0.2;
+		},
+		{ stage: renderStage, autoInvalidate: false }
+	);
 </script>
