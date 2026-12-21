@@ -7,6 +7,8 @@
  */
 import {
 	Camera,
+	DirectionalLight,
+	HemisphereLight,
 	Mesh,
 	MeshBasicMaterial,
 	MeshDepthMaterial,
@@ -76,6 +78,18 @@ export const buildBlit = () => {
 		dispose: () => material.dispose()
 	};
 };
+
+/**
+ * The hand and the doll it carries: drawn last, over the overlay and the bookcase, with its own
+ * soft light (the house's environment is set by Cast).
+ */
+export const handScene = new Scene();
+{
+	const key = new DirectionalLight('#ffe2bd', 1.6);
+	key.position.set(4, 8, 6);
+	handScene.add(new HemisphereLight('#fff4e0', '#6a4a33', 1.2), key);
+	handScene.environmentIntensity = 0.8;
+}
 
 /** Objects on this layer cast the hand's shadow (the hand and the doll it carries). */
 export const SHADOW_LAYER = 2;

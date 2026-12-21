@@ -26,7 +26,7 @@
 	import { topLayer } from './cursor.ts';
 	import { dirty, frame, legacy, tick } from './frame.ts';
 	import { record, report } from './timing.ts';
-	import { buildBlit, buildHandShadow, sceneDepth } from './toplayer.ts';
+	import { buildBlit, buildHandShadow, handScene, sceneDepth } from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
@@ -225,7 +225,14 @@
 							.map((p) => renderer.compileAsync(p.scene!, p.camera!))
 					];
 					renderer.setRenderTarget(null);
-					void Promise.all([...house, renderer.compileAsync(overlay, camera.current)]).then(() => {
+					const top = [
+						renderer.compileAsync(overlay, camera.current),
+						renderer.compileAsync(handScene, camera.current),
+						...(topLayer.shelf
+							? [renderer.compileAsync(topLayer.shelf.scene, topLayer.shelf.camera)]
+							: [])
+					];
+					void Promise.all([...house, ...top]).then(() => {
 						record('compile shaders (async)', performance.now() - c0);
 						record('shader programs before the first frame', renderer.info.programs?.length ?? 0);
 						compiled = true;
@@ -285,13 +292,23 @@
 			toLight.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
 			handShadow.draw(
 				renderer,
-				overlay,
+				handScene,
 				topLayer.casters,
 				camera.current,
 				toLight,
 				topLayer.shadow
 			);
 			renderer.render(overlay, camera.current);
+			// the bookcase, through its own perspective camera, then the hand over everything
+			const sh = topLayer.shelf;
+			if (sh) {
+				renderer.clearDepth();
+				renderer.shadowMap.needsUpdate = sh.shadows;
+				sh.shadows = false;
+				renderer.render(sh.scene, sh.camera);
+			}
+			renderer.clearDepth();
+			renderer.render(handScene, camera.current);
 			renderer.autoClear = true;
 			if (!firstDone) {
 				firstDone = true;

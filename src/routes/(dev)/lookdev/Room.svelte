@@ -31,7 +31,7 @@
 	import { record, step } from './timing.ts';
 	import { buildWorldLabels, disposeWorldLabels, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
-	import { solids } from './cursor.ts';
+	import { cursor, solids } from './cursor.ts';
 	import { dirty, dirtySoon, legacy } from './frame.ts';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
@@ -226,6 +226,11 @@
 			((ev.clientX - r.left) / r.width) * 2 - 1,
 			-((ev.clientY - r.top) / r.height) * 2 + 1
 		);
+		// over the bookcase the board ignores the cursor (one redraw to close the x-ray hole)
+		if (cursor.overShelf) {
+			if (xray.uXOn.value) onleave();
+			return;
+		}
 		ray.setFromCamera(ndc, camera.current);
 		const cell = ray.ray.intersectPlane(floor, hit) ? cellAt(hit.x, hit.z) : null;
 		board.marker.visible = !!cell;
@@ -266,6 +271,7 @@
 		xray.uXOn.value = 0;
 		gridUniforms.uOn.value = 0;
 		board.marker.visible = false;
+		view.hover = '';
 		invalidate();
 	};
 	renderer.domElement.addEventListener('pointerleave', onleave);

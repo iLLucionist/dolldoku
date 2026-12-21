@@ -4,7 +4,7 @@
  * nameplates that stand on each room's camera-facing wall. Text is SDF (troika-three-text), so it
  * stays sharp at any zoom and is lit like everything else.
  */
-import fontUrl from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff?url';
+import fontUrl from '@fontsource/cinzel/files/cinzel-latin-700-normal.woff?url';
 import { Group, MeshStandardMaterial, type Vector3 } from 'three';
 import { Text } from 'troika-three-text';
 import type { RoomDef } from './house.ts';
@@ -58,7 +58,7 @@ const side = (labels: string[], angle: number, onSync: () => void): Group => {
 const plate = new MeshStandardMaterial({ color: '#f0cf86', metalness: 0.85, roughness: 0.28 });
 
 /** A brass nameplate on a small dark backing, text engraved in dark brown; its front faces +z. */
-const plaque = (name: string, onSync: () => void): Group => {
+export const nameplate = (name: string, onSync: () => void): Group => {
 	const w = 0.085 * name.length + 0.16;
 	const t = text(name, 0.1, '#2a1a10', onSync);
 	t.position.z = 0.016;
@@ -83,7 +83,7 @@ export const buildWorldLabels = (rooms: RoomDef[], onSync: () => void): WorldLab
 		side([...nums].reverse(), Math.PI / 2, onSync),
 		side(nums, -Math.PI / 2, onSync)
 	);
-	const plaques = rooms.map((room) => ({ group: plaque(room.name, onSync), room }));
+	const plaques = rooms.map((room) => ({ group: nameplate(room.name, onSync), room }));
 	const root = new Group();
 	root.add(rim, ...plaques.map((p) => p.group));
 	return { root, rim, plaques };

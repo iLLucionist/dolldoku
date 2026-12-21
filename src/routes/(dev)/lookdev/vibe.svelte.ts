@@ -81,7 +81,7 @@ export const view = $state({
 
 /**
  * The suspects' state: which cell each one stands on (null = on the shelf), which one the player
- * is carrying, the hovered one (for the tooltip, in CSS pixels) and the shelf thumbnails.
+ * is carrying, the hovered one (for the tooltip, in CSS pixels).
  */
 export const cast = $state({
 	placed: widen<Record<string, [number, number] | null>>({
@@ -90,8 +90,7 @@ export const cast = $state({
 		bramble: [3, 4]
 	}),
 	carrying: null as string | null,
-	hover: null as null | { id: string; x: number; y: number },
-	thumbs: widen<Record<string, string>>({})
+	hover: null as null | { id: string; x: number; y: number }
 });
 
 /** A deterministic 0..1 value per index (no Math.random). */
