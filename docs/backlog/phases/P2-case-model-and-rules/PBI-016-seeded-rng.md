@@ -18,8 +18,9 @@ As a developer, I want one seeded RNG with independent forked streams, so that a
 
 ## Scope
 **In:**
-- `src/lib/case/rng.ts`: `rngFromSeed(seed)` as in plan.md (string hash + mulberry32), returning `next`, `int`, `pick`, `shuffle`, `fork`.
-- An exported `Rng` type.
+- `src/lib/shared/rng.ts`: `rngFromSeed(seed)` as in plan.md (string hash + mulberry32), returning `next`, `int`, `pick`, `shuffle`, `fork`.
+- An exported `Rng` type; both exported from `shared/index.ts`.
+- `shared/index.ts` system docstring and a short `fp.ts` with the helpers the RNG and P2 need (e.g. `pipe`), nothing speculative.
 
 **Out:**
 - Using it in generators (P4, P5).
@@ -41,6 +42,7 @@ As a developer, I want one seeded RNG with independent forked streams, so that a
 - [ ] PBI-016.T4 — Update docs and tracker
 
 ## Technical notes
+- The plan puts the RNG in `case/rng.ts`; [ADR 0005](../../../decisions/0005-self-contained-systems.md) moves it to `shared`, because `gen` and `assets` need it too and it isn't a puzzle concept.
 - Fork labels are part of the seed contract (ADR 0003): list the labels in a comment at the top of `rng.ts` as they get added.
 - With `noUncheckedIndexedAccess`, `arr[i]` is `T | undefined`; `pick` should still return `T`.
 

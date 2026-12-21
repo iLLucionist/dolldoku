@@ -60,3 +60,4 @@ Documentation only: no scaffolding, packages or application code.
 ## Log
 - 2026-12-21 — Created and completed in one session, then reviewed by the owner.
 - 2026-12-21 — Owner review: added functional style, project organization and docstring rules to code-style.md and CLAUDE.md; committed on branch `pbi/001-set-up-docs-backlog-and-conventions`. "Merged" in the Definition of Done is still open until the branch is merged into `main`.
+- 2026-12-21 — Merged into `main`. Owner follow-up: self-contained systems with explicit seams ([architecture.md](../../../architecture.md), [ADR 0005](../../../decisions/0005-self-contained-systems.md)); PBI-002, 003, 006, 008, 014, 015, 016, 035 and 042 updated to match.

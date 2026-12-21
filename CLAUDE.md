@@ -11,7 +11,7 @@ logic puzzle. SvelteKit 3 · Svelte 5 (runes) · Threlte · Three.js · TypeScri
 4. For anything about the puzzle itself, [docs/rules.md](docs/rules.md). It overrides plan.md's rules
    and clue kinds ([ADR 0004](docs/decisions/0004-rules-sheet-supersedes-plan-rules.md)).
 
-The docs map is [docs/README.md](docs/README.md); terms are in [docs/glossary.md](docs/glossary.md).
+Docs map: [docs/README.md](docs/README.md). Terms: [glossary](docs/glossary.md). Systems: [architecture](docs/architecture.md).
 
 ## How to work
 
@@ -30,8 +30,9 @@ Full rules in [code-style.md](docs/conventions/code-style.md). The owner's prefe
 
 - **Functional first:** small, pure functions; compose them; use higher-order functions for variation.
 - **Classes only where idiomatic:** reactive state in `*.svelte.ts`, and Three.js objects.
-- **Clear organization:** components (`scene/`, `hud/`, `routes/`), logic (`case/`, `gen/`, `themes/`,
-  `assets/`), state (`state/`), back-end (the generator worker; `lib/server/` if a server ever comes).
+- **Self-contained systems** in `src/lib/<system>/` (shared, case, themes, gen, worker, assets, state,
+  scene, hud), each with an `index.ts` seam whose docstring describes it. Cross only at seams; routes wire.
+  Dev tools in `src/routes/(dev)/`, Node tools in `tools/` ([architecture](docs/architecture.md)).
 - **Docstrings:** a short, clear one at the top of every file and on every exported function.
 - **One-liner comments** inside a function only where it isn't clear what happens.
 
@@ -39,9 +40,9 @@ Full rules in [code-style.md](docs/conventions/code-style.md). The owner's prefe
 
 - No `Math.random`, `Date.now()` or order-dependent code in generation; use the seeded RNG with
   one `fork('label')` per subsystem ([ADR 0003](docs/decisions/0003-seeded-determinism.md)).
-- `#lib/case` and `#lib/gen` are pure TypeScript: no Three.js, Svelte or DOM imports.
+- `shared`, `case`, `themes`, `gen` are pure: no Three.js, Svelte or DOM imports.
 - No hard-coded sizes, bevels or colors in render code: use `STYLE` and palette roles.
-- Imports use `#lib/...` with the file extension.
+- Across systems import only `#lib/<system>/index.ts` (with extension); inside a system use `./`.
 - Front matter is the source of truth; the tracker changes in the same commit as a status change.
 
 ## Key commands

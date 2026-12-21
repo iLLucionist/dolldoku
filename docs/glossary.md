@@ -24,10 +24,12 @@ Domain terms used in the [rules](rules.md), the [plan](plan.md), the backlog and
 | **Placement** | The player's current assignment of people to cells, possibly partial: `Record<personId, Vec>`. The validator checks a placement against the rules and clues. |
 | **Room** | A connected group of cells with a type (`library`, `kitchen`…) from the theme, a **name** and doors to neighboring rooms. Doors are visual only. |
 | **Room name** | A room's display name (`Room.label`, e.g. "Kitchen", "Great Hall"). Unique within a case, shown on the board inside the room, and how clues and the HUD refer to the room. See [open-questions.md](backlog/open-questions.md), Q-09. |
+| **Seam** | The public boundary of a system: its `index.ts` and the plain data that crosses it. Systems interact only at seams. See [architecture.md](architecture.md#seams). |
 | **Seed** | A string that reproduces a whole case: layout, people, clues, models and colors. Each subsystem forks its own RNG stream from it. See [ADR 0003](decisions/0003-seeded-determinism.md). |
 | **Solution** | The one placement that satisfies every rule and every clue: `solution: Record<personId, Vec>`. |
 | **Solver** | `countSolutions` in `case/solver.ts`: counts solutions of a case under a clue set, stopping at a limit (usually 2). Only "0, 1 or many" matters. |
 | **`STYLE`** | The locked art constants in `assets/style.ts`: tile size, bevel, minimum thickness, wall height, roughness, metalness, chunkiness. Fixed in P1; themes never override it; changes need an ADR. |
+| **System** | A self-contained folder in `src/lib/` with one job (`shared`, `case`, `themes`, `gen`, `worker`, `assets`, `state`, `scene`, `hud`). See [architecture.md](architecture.md#systems). |
 | **Suspect** | One of the N−1 people who aren't the victim. One of them is the murderer. "Someone" in a clue always means a suspect. |
 | **Theme** | A setting (manor, ski lodge…): hue ranges, room types with names, size ranges and furniture recipes, an object bank, decor, lighting, name and job banks. Themes never override `STYLE`. |
 | **Uniqueness** | The property that a case's clues allow exactly one solution: `countSolutions(case, clues) === 1`. Every case must have it. |

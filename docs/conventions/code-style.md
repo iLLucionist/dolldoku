@@ -31,16 +31,17 @@ Determinism still wins over style: a pure function that reads the RNG takes the 
 
 ## Project organization
 
-Three kinds of code, kept apart:
+The code is split into self-contained systems that interact only at their seams. The full map, dependency graph and seams are in [architecture.md](../architecture.md) ([ADR 0005](../decisions/0005-self-contained-systems.md)). In short:
 
-| Kind | Where | What |
-|------|-------|------|
-| **Components** | `src/lib/scene/`, `src/lib/hud/`, `src/routes/` | Svelte components. Thin: render state and forward events; no game logic. |
-| **Code** (logic) | `src/lib/case/`, `src/lib/gen/`, `src/lib/themes/`, `src/lib/assets/` | Plain TypeScript: rules, solver, generators, themes, model builders. Pure where possible; fully unit-tested. |
-| **State** | `src/lib/state/` | Reactive classes (`*.svelte.ts`) that connect components to logic. |
-| **Back-end** | `src/lib/gen/worker.ts`; later `src/lib/server/` | The POC has no server (static SPA, [ADR 0001](../decisions/0001-tech-stack.md)); the "back-end" is the generator running in a Web Worker. If a server is ever added, server-only code goes in `src/lib/server/` and `+server.ts` routes, as SvelteKit intends. |
+| Kind | Systems | What |
+|------|---------|------|
+| **Components** | `scene`, `hud`; pages in `src/routes/` | Svelte components. Thin: render state and forward events; no game logic. Routes wire systems together. |
+| **Code** (logic) | `shared`, `case`, `themes`, `gen`, `assets` | Plain TypeScript: RNG, rules, solver, generator, themes, model builders. Pure where possible (`assets` uses Three.js); fully unit-tested. |
+| **State** | `state` | Reactive classes (`*.svelte.ts`) that connect components to logic. |
+| **Back-end** | `worker`; later `src/lib/server/` | The POC has no server (static SPA, [ADR 0001](../decisions/0001-tech-stack.md)); the back-end is the generator running in a Web Worker. If a server is ever added, server-only code goes in `src/lib/server/` and `+server.ts` routes, as SvelteKit intends. |
+| **Tools** | `src/routes/(dev)/`, `tools/` | Dev-only routes (`/lookdev`, `/lab`) and Node tools (`tools/tracker/`). Nothing imports them. |
 
-One folder, one concern. A file that mixes kinds (a component computing clue logic, a generator touching the DOM) gets split.
+One folder, one job. A file that mixes kinds (a component computing clue logic, a generator touching the DOM) gets split.
 
 ## TypeScript
 
@@ -80,28 +81,36 @@ export function load(raw: unknown): CaseDef {
 
 ## Imports
 
-- Use the `#lib/...` subpath import, **with the file extension** (a SvelteKit 3 requirement): `import { solve } from '#lib/case/solver.ts'`.
-- No deep relative paths like `../../..`. One `./` sibling import is fine.
+- **Across systems:** only through the other system's `index.ts`, with the `#lib` subpath import and the file extension (a SvelteKit 3 requirement): `import { validate, type CaseDef } from '#lib/case/index.ts'`.
+- **Inside a system:** `./` imports between its own files. Never `../` out of the system.
+- Never import another system's internal file (`#lib/case/solver.ts` from outside `case`).
+
+```ts
+// Bad: reaches into another system's internals
+import { countSolutions } from '#lib/case/solver.ts';
+
+// Good: through the seam
+import { countSolutions } from '#lib/case/index.ts';
+```
 
 ## Architecture boundaries
 
-| Module | May import | Must not import |
-|--------|-----------|-----------------|
-| `#lib/case`, `#lib/gen` | each other, `#lib/themes` | Three.js, Svelte, the DOM, `#lib/assets`, `#lib/scene`, `#lib/hud` |
-| `#lib/themes` | `#lib/case` (types) | Three.js, Svelte, the DOM |
-| `#lib/assets` | Three.js, `#lib/case`, `#lib/themes` | Svelte |
-| `#lib/scene`, `#lib/hud`, `#lib/state` | anything above | — |
+Each system may import only the systems listed for it in [architecture.md → Systems](../architecture.md#systems); ESLint enforces it. The essentials:
 
-- `#lib/case` and `#lib/gen` are pure TypeScript: deterministic and fully unit-tested. They run in a Web Worker (P4), so they can't touch the DOM.
-- `#lib/themes` holds plain data. It's pure because the level generator reads it (see [open-questions.md](../backlog/open-questions.md), Q-08).
-- `#lib/scene` and `#lib/hud` are Svelte components, kept thin. Logic lives in the pure modules.
+- `shared`, `case`, `themes` and `gen` are pure: deterministic, fully unit-tested, no Three.js, Svelte or DOM. `gen` runs in a Web Worker.
+- `shared` is domain-free: only code that knows nothing about cases, rooms or clues.
+- `assets` may use Three.js, never Svelte.
+- `scene` and `hud` are Svelte components, kept thin; logic lives in the pure systems.
+- Any system may `import type` from `case`: its types are the shared vocabulary.
+- `index.ts` names every export; no `export *`.
+- Files stay flat inside a system until it passes about 8–10 files.
 
 ## Determinism
 
 See [ADR 0003](../decisions/0003-seeded-determinism.md).
 
-- All randomness goes through the seeded RNG in `#lib/case/rng.ts`, with one `fork('label')` per subsystem (`'layout'`, `'furnish'`, `'clues'`, `'assets'`…).
-- Never `Math.random`, `Date.now()`, `new Date()` or anything order-dependent (object key order you didn't create, `Set` iteration over unsorted input, `Array.prototype.sort` without a comparator) in generation code. ESLint bans `Math.random` outside `rng.ts`.
+- All randomness goes through the seeded RNG in `#lib/shared/rng.ts`, with one `fork('label')` per subsystem (`'layout'`, `'furnish'`, `'clues'`, `'assets'`…).
+- Never `Math.random`, `Date.now()`, `new Date()` or anything order-dependent (object key order you didn't create, `Set` iteration over unsorted input, `Array.prototype.sort` without a comparator) in generation code. ESLint bans `Math.random` outside `shared/rng.ts`.
 
 ```ts
 // Bad
@@ -117,7 +126,7 @@ const room = rng.pick(rooms);
 - No hard-coded sizes, bevels or colors in render code. Use `STYLE` (`#lib/assets/style.ts`) and palette roles (`#lib/assets/palette.ts`).
 - Themes never override `STYLE`. They provide palettes, recipes and decoration only.
 - Changing a `STYLE` value or a palette role range needs an ADR.
-- **Exception:** the golden room in `src/routes/lookdev/` hard-codes values while P1 is exploring the look. Once PBI-014 locks `STYLE`, it reads from `STYLE` too.
+- **Exception:** the golden room in `src/routes/(dev)/lookdev/` hard-codes values while P1 is exploring the look. Once PBI-014 locks `STYLE`, it reads from `STYLE` too.
 
 ```ts
 // Bad
@@ -149,6 +158,7 @@ new RoundedBoxGeometry(w, STYLE.minThickness, d, 2, STYLE.bevel);
 ## Tests
 
 - Next to the code as `*.test.ts` (Vitest).
+- `case`, `gen`, `worker` and `assets` also get an `index.test.ts`: a contract test through the public API only.
 - Generator tests run many seeds (the P4 milestone runs 1,000).
 - Clue text uses snapshot tests.
 - A bug fix comes with a regression test.
@@ -156,6 +166,7 @@ new RoundedBoxGeometry(w, STYLE.minThickness, d, 2, STYLE.bevel);
 ## Docstrings and comments
 
 - **Every file starts with a docstring:** one or two sentences on what the file is for. In Svelte components, use `<!-- @component … -->` (it shows in editor hovers).
+- **A system's `index.ts` docstring describes the whole system:** purpose, public API, depends on, used by, invariants. It replaces a per-system README (see the example in [architecture.md](../architecture.md#example-seam)).
 - **Every exported function has a docstring:** concise but clear. What it does, what it returns, anything surprising (edge cases, throws). Use `@param` only when a name isn't self-explanatory.
 - **One-liner comments inside a function** where it isn't clear what happens: a non-obvious step, a trick, a rule from rules.md. Not on obvious lines.
 - Explain *why*, not *what*. Link the PBI, ADR or rules.md section for non-obvious decisions.

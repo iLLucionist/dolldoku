@@ -24,18 +24,18 @@ As a developer of later phases, I want the chosen style written into code and lo
 - One reference outline (silhouette image) per furniture and object kind built in P1, saved for `/lab`.
 - 3–5 reference screenshots of the golden room.
 - The golden room switched to read from `STYLE` and the palette ranges where they apply.
-- ADR 0005 recording the locked values and the choices behind them.
+- An ADR (the next free number) recording the locked values and the choices behind them.
 
 **Out:**
 - Generators, `paramSpace`, themes (P5).
 
 ## Acceptance criteria
-- [ ] `STYLE` is exported `as const` from `style.ts`, with a comment linking ADR 0005.
+- [ ] `STYLE` is exported `as const` from `style.ts` (and from `assets/index.ts`), with a comment linking the look ADR.
 - [ ] Palette role ranges are exported from `palette.ts` and unit-tested to be valid OKLCH ranges (min ≤ max, within gamut limits).
 - [ ] The golden room renders the same as the chosen variant after switching to `STYLE` (screenshot comparison in the Log).
 - [ ] Reference outlines exist for every furniture and object kind built in P1, in a documented location.
 - [ ] 3–5 reference screenshots are saved and linked from `docs/lookdev/`.
-- [ ] ADR 0005 is `accepted` and listed in the ADR index; it says how to change a value (a new ADR).
+- [ ] The look ADR is `accepted` and listed in the ADR index; it says how to change a value (a new ADR).
 - [ ] The P1 milestone screenshot (store-page quality) is in the phase Demo section.
 
 ## Tasks
@@ -44,7 +44,7 @@ As a developer of later phases, I want the chosen style written into code and lo
 - [ ] PBI-014.T3 — Set lighting and post defaults
 - [ ] PBI-014.T4 — Point the golden room at `STYLE` and the palette ranges
 - [ ] PBI-014.T5 — Save reference outlines and screenshots
-- [ ] PBI-014.T6 — Write ADR 0005 (locked look)
+- [ ] PBI-014.T6 — Write the look ADR (next free number)
 - [ ] PBI-014.T7 — Tests: unit tests for palette ranges; before/after screenshot comparison
 - [ ] PBI-014.T8 — Update docs and tracker (phase Demo and Retro, glossary if roles changed)
 

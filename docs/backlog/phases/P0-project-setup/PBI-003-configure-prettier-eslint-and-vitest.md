@@ -20,9 +20,14 @@ As a developer, I want formatting, linting and tests set up to match our convent
 **In:**
 - Prettier: `printWidth: 100`, `singleQuote: true`, Svelte plugin.
 - ESLint (flat config, TypeScript + Svelte), with:
-  - `Math.random` banned everywhere except `src/lib/case/rng.ts`.
+  - `Math.random` banned everywhere except `src/lib/shared/rng.ts`.
   - `@typescript-eslint/no-explicit-any` as an error.
-  - Module boundaries from [code-style.md](../../../conventions/code-style.md#architecture-boundaries): no `three`, `svelte`, `@threlte/*` or `#lib/assets|scene|hud|state` imports from `src/lib/case`, `src/lib/gen` or `src/lib/themes`; no `svelte` or `@threlte/*` imports from `src/lib/assets`.
+  - System boundaries from [architecture.md](../../../architecture.md#systems) ([ADR 0005](../../../decisions/0005-self-contained-systems.md)):
+    - each system imports only the systems listed for it (type-only imports of `case` allowed everywhere);
+    - across systems, only `#lib/<system>/index.ts`, never an internal file;
+    - no `../` imports that leave a system;
+    - no `three`, `svelte` or `@threlte/*` in `shared`, `case`, `themes`, `gen`; no `svelte` or `@threlte/*` in `assets`;
+    - no `export *` in `index.ts`.
 - Vitest for `src/**/*.test.ts`, with one sample test.
 - npm scripts: `format`, `lint`, `check`, `test`.
 
@@ -33,8 +38,10 @@ As a developer, I want formatting, linting and tests set up to match our convent
 ## Acceptance criteria
 - [ ] `npm run format` formats the repo with the settings above; `npm run lint` checks formatting too.
 - [ ] Given a file in `src/lib/gen/` that calls `Math.random()`, when I run `npm run lint`, then it fails with a message pointing to the seeded RNG.
-- [ ] Given `src/lib/case/rng.ts` uses `Math.random`, `npm run lint` does not complain about it.
+- [ ] Given `src/lib/shared/rng.ts` uses `Math.random`, `npm run lint` does not complain about it.
 - [ ] Given a file in `src/lib/case/` that imports `three`, `npm run lint` fails.
+- [ ] Given a file in `src/lib/gen/` that imports `#lib/case/solver.ts` (an internal file), `npm run lint` fails; importing `#lib/case/index.ts` passes.
+- [ ] Given a file in `src/lib/case/` that imports from `#lib/gen/index.ts` (a dependency pointing the wrong way), `npm run lint` fails.
 - [ ] `npm run check` (svelte-check, strict TS) passes on the scaffold.
 - [ ] `npm test` runs Vitest once (no watch) and passes with the sample test.
 - [ ] `CLAUDE.md` "Key commands" lists format, lint, check and test.
@@ -42,15 +49,16 @@ As a developer, I want formatting, linting and tests set up to match our convent
 ## Tasks
 - [ ] PBI-003.T1 — Prettier config (`printWidth`, `singleQuote`, Svelte plugin) and `.prettierignore` (keep `docs/` formatted too, or exclude it: decide and note)
 - [ ] PBI-003.T2 — ESLint flat config: TS + Svelte presets, `no-explicit-any`
-- [ ] PBI-003.T3 — `no-restricted-properties` for `Math.random` with an override for `rng.ts`
-- [ ] PBI-003.T4 — `no-restricted-imports` per folder for the module boundaries
+- [ ] PBI-003.T3 — `no-restricted-properties` for `Math.random` with an override for `shared/rng.ts`
+- [ ] PBI-003.T4 — System boundary rules (dependency direction, `index.ts`-only, no `export *`), mirroring architecture.md
 - [ ] PBI-003.T5 — Vitest config and a sample test; npm scripts
 - [ ] PBI-003.T6 — Tests: temporary fixture files proving each lint rule fires (then delete them, or keep as ESLint rule tests)
 - [ ] PBI-003.T7 — Update docs and tracker (`CLAUDE.md` key commands)
 
 ## Technical notes
 - Start from what `sv create` generated in PBI-002; change as little as possible.
-- `no-restricted-properties`: `{ object: 'Math', property: 'random', message: 'Use the seeded RNG (#lib/case/rng.ts, ADR 0003).' }`.
+- `no-restricted-properties`: `{ object: 'Math', property: 'random', message: 'Use the seeded RNG (#lib/shared/rng.ts, ADR 0003).' }`.
+- Boundaries: `eslint-plugin-boundaries` expresses the allowed-dependency table directly (check it supports flat config and the `#lib` subpath import); plain `no-restricted-imports` patterns per folder are the fallback. Keep the config's table in the same order as architecture.md, so the two are easy to compare.
 - `Date.now()` is banned by convention in generation code; add it to the same rule for `src/lib/case` and `src/lib/gen` if it doesn't get in the way.
 - `tsconfig`: `strict: true` comes from `$app/tsconfig`; consider `noUncheckedIndexedAccess` (grids are indexed a lot). Note the choice in the Log.
 

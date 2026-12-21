@@ -18,7 +18,7 @@ As the developer, I want the golden room's empty shell on its own route with the
 
 ## Scope
 **In:**
-- Route `src/routes/lookdev/+page.svelte`.
+- Route `src/routes/(dev)/lookdev/+page.svelte` (dev-only; URL `/lookdev`). Golden-room components live next to it in that folder: it's a tool, not a system.
 - `src/lib/scene/CameraRig.svelte`: orthographic camera at the classic isometric angle (azimuth 45°, elevation ≈ 35.26°), rotating in 90° steps with Q/E (tweened with `svelte/motion`), zoom with wheel and pinch, clamped. No free orbit.
 - The shell: a dark wooden tabletop; one 5×5 dollhouse floor (wooden), split into a library and a small bedroom joined by a door; low cutaway walls (≈0.5 units) with wallpaper on room borders; a window with light falling through.
 - Walls nearest the camera fade (dollhouse cutaway) for each of the four rotations.
@@ -47,8 +47,8 @@ As the developer, I want the golden room's empty shell on its own route with the
 - [ ] PBI-008.T8 — Update docs and tracker (screenshots in Log)
 
 ## Technical notes
-- Hard-coded sizes and colors are allowed in `src/routes/lookdev/` until PBI-014 ([code-style.md](../../../conventions/code-style.md#art-rules-in-code)).
-- `CameraRig.svelte` lives in `#lib/scene` because P3 reuses it; keep its math (angle per step, zoom clamp) in a pure `.ts` helper so it can be tested.
+- Hard-coded sizes and colors are allowed in `src/routes/(dev)/lookdev/` until PBI-014 ([code-style.md](../../../conventions/code-style.md#art-rules-in-code)).
+- `CameraRig.svelte` lives in the `scene` system because P3 reuses it; export it from `scene/index.ts` and keep its math (angle per step, zoom clamp) in a pure `.ts` file next to it so it can be tested.
 - Whether `/lookdev` ships in production builds: [Q-07](../../open-questions.md#q-07).
 - Rotation interacts with clues that say "above" or "left of": [Q-16](../../open-questions.md#q-16). Nothing to build here yet, but notice how a rotated board reads.
 

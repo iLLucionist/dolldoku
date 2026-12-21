@@ -10,3 +10,4 @@ Write an ADR when a decision is hard to reverse, affects several modules, or cha
 | [0002](0002-build-order.md) | Build order: golden room, playable boxes, then generators | accepted | 2026-12-21 |
 | [0003](0003-seeded-determinism.md) | Seeded determinism with forked RNG streams | accepted | 2026-12-21 |
 | [0004](0004-rules-sheet-supersedes-plan-rules.md) | Rules sheet supersedes the plan's rules | accepted | 2026-12-21 |
+| [0005](0005-self-contained-systems.md) | Self-contained systems with explicit seams | accepted | 2026-12-21 |

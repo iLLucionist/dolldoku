@@ -23,7 +23,9 @@ As a developer, I want a SvelteKit 3 app with every dependency from the plan ins
 - Dev deps: `@types/three @types/culori @sveltejs/adapter-static tweakpane`.
 - `adapter-static` with `fallback: 'index.html'`; `export const ssr = false` in `src/routes/+layout.ts`.
 - `#lib` subpath import working, with extensions; `tsconfig.json` extending `$app/tsconfig`.
-- The empty folder structure from the plan (`src/lib/case`, `gen`, `assets/categories`, `themes`, `scene`, `hud`, `state`; routes `case/[seed]`, `lookdev`, `lab`), with placeholder files only where a folder would otherwise be empty.
+- The system folders from [architecture.md](../../../architecture.md#systems): `src/lib/shared`, `case`, `themes`, `gen`, `worker`, `assets`, `state`, `scene`, `hud`, each with an `index.ts` that has only the system docstring (purpose, depends on, invariants) and no exports yet.
+- Routes `case/[seed]`, `(dev)/lookdev` and `(dev)/lab`, with a `(dev)/+layout.ts` that returns 404 outside dev mode.
+- An empty `tools/` folder for Node tools (PBI-006 adds `tools/tracker/`).
 
 **Out:**
 - Tool configuration beyond the `sv create` defaults (PBI-003).
@@ -33,8 +35,9 @@ As a developer, I want a SvelteKit 3 app with every dependency from the plan ins
 - [ ] Given a fresh clone, when I run `npm ci` and `npm run dev`, then the app starts without errors or peer-dependency warnings that SPIKE-001 didn't already accept.
 - [ ] `npm run build` produces a static build with an `index.html` fallback.
 - [ ] `src/routes/+layout.ts` exports `ssr = false`.
-- [ ] A file importing `'#lib/case/types.ts'` (or another `#lib` path with extension) type-checks with `npm run check`.
-- [ ] The folders from plan.md "Folder structure" exist under `src/`.
+- [ ] A file importing `'#lib/case/index.ts'` (a `#lib` path with extension) type-checks with `npm run check`.
+- [ ] Every system in [architecture.md](../../../architecture.md#systems) has a folder with an `index.ts` carrying its system docstring.
+- [ ] Given `npm run dev`, `/lookdev` and `/lab` respond; given the production build (`npm run preview`), both return 404.
 - [ ] Installed versions match SPIKE-001's findings, and `package-lock.json` is committed.
 - [ ] `.gitignore` covers `node_modules`, `.svelte-kit` and `build`.
 
@@ -43,7 +46,7 @@ As a developer, I want a SvelteKit 3 app with every dependency from the plan ins
 - [ ] PBI-002.T2 — Install runtime and dev dependencies at the spike's versions
 - [ ] PBI-002.T3 — Configure `adapter-static` (fallback) and `ssr = false` in `vite.config.ts` / `+layout.ts`
 - [ ] PBI-002.T4 — Verify `#lib` imports with extensions and the `$app/tsconfig` extend
-- [ ] PBI-002.T5 — Create the folder structure from the plan with minimal placeholders
+- [ ] PBI-002.T5 — Create the system folders with docstring-only `index.ts` files, the `(dev)` route group with its 404 guard, and `tools/`
 - [ ] PBI-002.T6 — Tests: `npm run build` and `npm run check` pass; one trivial Vitest test runs
 - [ ] PBI-002.T7 — Update docs and tracker (`CLAUDE.md` dev/build commands)
 
@@ -51,7 +54,10 @@ As a developer, I want a SvelteKit 3 app with every dependency from the plan ins
 - SvelteKit 3: config lives in the `sveltekit()` plugin call in `vite.config.ts`, **not** `svelte.config.js`. Check svelte.dev for current details.
 - The plan's commands scaffold into a `dollhouse-detective/` subfolder. This repo already has `docs/` and `CLAUDE.md` at the root, so the default assumption is to scaffold into the repo root; confirm in [Q-03](../../open-questions.md#q-03).
 - Node.js isn't installed on the dev machine yet ([Q-02](../../open-questions.md#q-02)).
-- Placeholders: prefer a short `README.md` or `.gitkeep` over stub code.
+- The folder layout follows [ADR 0005](../../../decisions/0005-self-contained-systems.md), which departs from plan.md's folder list (RNG in `shared`, a `worker` system, `(dev)` routes, `tools/`).
+- A route group alone doesn't keep `(dev)` routes out of the build; the guard is `(dev)/+layout.ts` using `dev` from `$app/environment` and `error(404)`.
+- Empty folders: the docstring-only `index.ts` is the placeholder; use `.gitkeep` only for `tools/`.
+- Consider a `.gitattributes` (`* text=auto eol=lf`) so line endings stay consistent on Windows.
 
 ## Test plan
 - `npm ci && npm run build && npm run check` on a clean checkout.

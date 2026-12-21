@@ -18,7 +18,7 @@ As a developer, I want `npm run tracker` to rebuild `TRACKER.md` from the phase 
 
 ## Scope
 **In:**
-- `scripts/tracker.ts`: reads `docs/backlog/phases/*/phase.md` and every `PBI-*.md`, `BUG-*.md`, `SPIKE-*.md`, and writes `docs/backlog/TRACKER.md` in the [tracker template](../../templates/tracker.md)'s layout.
+- `tools/tracker/` (a self-contained tool, [ADR 0005](../../../decisions/0005-self-contained-systems.md)): `index.ts` reads `docs/backlog/phases/*/phase.md` and every `PBI-*.md`, `BUG-*.md`, `SPIKE-*.md`, and writes `docs/backlog/TRACKER.md` in the [tracker template](../../templates/tracker.md)'s layout.
 - Validation: front matter parses; `id` matches the file name; status, priority, size and severity are allowed values; every `depends_on` ID exists; PBI IDs are unique.
 - A `--check` mode that exits non-zero if `TRACKER.md` is out of date, added to CI.
 - `npm run tracker` script.
