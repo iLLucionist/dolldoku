@@ -5,6 +5,7 @@ phase: P6
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-044]
 plan_ref: "Phase 6 → Post; Risks → Mobile performance"
 created: 2026-12-21

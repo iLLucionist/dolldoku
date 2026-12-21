@@ -5,6 +5,7 @@ phase: P5
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-038, PBI-039, PBI-040]
 plan_ref: "Phase 5 → 5.7 /lab route; Risks → silhouette check in CI"
 created: 2026-12-21

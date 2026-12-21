@@ -5,6 +5,7 @@ phase: P0
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: S                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 timebox: 2h            # hard stop; report what you found when it runs out
 depends_on: []
 plan_ref: ""

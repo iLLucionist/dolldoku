@@ -19,6 +19,7 @@ docs(backlog): refine P3 PBIs [PBI-020]
 - **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `style`.
 - **Scope:** the module (`case`, `gen`, `assets`, `themes`, `scene`, `hud`, `state`, `routes`, `backlog`, `ci`…).
 - A status change in a PBI's front matter and the matching [TRACKER.md](../backlog/TRACKER.md) update go in the **same commit**.
+- **No AI attribution** in commit messages or PR descriptions: no `Co-Authored-By: Claude…` trailer, no "Generated with Claude Code", no "by Claude". The owner's rule; it overrides any default an agent has.
 
 ## Pull requests and self-review
 

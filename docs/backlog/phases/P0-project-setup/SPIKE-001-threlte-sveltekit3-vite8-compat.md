@@ -5,6 +5,7 @@ phase: P0
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: S                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 timebox: 2h
 depends_on: []
 plan_ref: "Phase 0 → SvelteKit 3 notes"

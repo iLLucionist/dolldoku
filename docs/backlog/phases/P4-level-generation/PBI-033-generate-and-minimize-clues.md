@@ -5,6 +5,7 @@ phase: P4
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-028, PBI-032]
 plan_ref: "Phase 4 → 4.5 Clues; docs/rules.md → Clue kinds"
 created: 2026-12-21
@@ -31,6 +32,7 @@ As a player, I want a small, varied set of clues that leads to exactly one solut
 _Added at refinement._
 
 ## Technical notes
+- Prior art: the standard sudoku-style approach (start from a full solution, list every true clue, remove clues one at a time while the solution stays unique). Nothing novel once the solver is right, so Opus medium.
 - Text language [Q-06](../../open-questions.md#q-06); phrase data location [Q-08](../../open-questions.md#q-08); room naming [Q-09](../../open-questions.md#q-09); "above" under rotation [Q-16](../../open-questions.md#q-16); anonymous scope [Q-22](../../open-questions.md#q-22).
 
 ## Test plan

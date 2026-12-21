@@ -25,6 +25,9 @@ Docs map: [docs/README.md](docs/README.md). Terms: [glossary](docs/glossary.md).
   set the PBI to `review`; update the tracker (`yarn tracker` once it exists; by hand until then).
 - **Then refine** the next PBIs with what you learned ([how](docs/backlog/README.md#refinement)).
 - **Never change `STYLE` values or palette role ranges without an ADR** in `docs/decisions/`.
+- **Model:** each PBI's `model` field says what to run it on (Opus medium by default, Opus high for hard
+  parts, Fable only if really needed). If you think a PBI needs more, tell the owner why
+  ([Model](docs/backlog/README.md#model)).
 
 ## Code style in brief
 
@@ -46,6 +49,7 @@ Full rules in [code-style.md](docs/conventions/code-style.md). The owner's prefe
 - No hard-coded sizes, bevels or colors in render code: use `STYLE` and palette roles.
 - Across systems import only `#lib/<system>/index.ts` (with extension); inside a system use `./`.
 - Front matter is the source of truth; the tracker changes in the same commit as a status change.
+- **No AI attribution** in commits or PRs: no `Co-Authored-By: Claude`, no "Generated with Claude Code".
 
 ## Key commands
 

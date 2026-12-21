@@ -5,6 +5,7 @@ phase: P1
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-005, PBI-007]
 plan_ref: "Phase 1 → What to build (board, house, camera); Phase 3 → Scene (camera)"
 created: 2026-12-21

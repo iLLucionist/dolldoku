@@ -5,6 +5,7 @@ phase: P4
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-020]
 plan_ref: "Phase 4 → 4.4 Solver"
 created: 2026-12-21
@@ -32,6 +33,7 @@ _Added at refinement._
 
 ## Technical notes
 - Whether the victim-room rule may prune, or only clues count: [Q-18](../../open-questions.md#q-18).
+- Prior art: this is a well-known problem. Sudoku and logic-grid generators count solutions the same way (backtracking with constraint propagation, most-constrained variable first, stop at 2); exact-cover formulations (Knuth's Algorithm X / dancing links) are an option if plain backtracking is too slow. What's new here is only our clue semantics, which PBI-017 to PBI-019 already pin down with tests. Opus high because a solver bug can look right; drop to medium at refinement if it goes smoothly.
 
 ## Test plan
 _Added at refinement._
