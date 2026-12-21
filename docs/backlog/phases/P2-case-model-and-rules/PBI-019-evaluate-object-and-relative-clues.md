@@ -5,6 +5,7 @@ phase: P2
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-017]
 plan_ref: "docs/rules.md → Clue kinds: Near an object, Relative to someone else; Rules 3, 4"
 created: 2026-12-21

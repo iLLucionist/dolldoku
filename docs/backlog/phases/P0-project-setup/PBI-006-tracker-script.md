@@ -5,6 +5,7 @@ phase: P0
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-003]
 plan_ref: "Backlog conventions (docs/backlog/README.md → Source of truth)"
 created: 2026-12-21
@@ -19,7 +20,7 @@ As a developer, I want `yarn tracker` to rebuild `TRACKER.md` from the phase and
 ## Scope
 **In:**
 - `tools/tracker/` (a self-contained tool, [ADR 0005](../../../decisions/0005-self-contained-systems.md)): `index.ts` reads `docs/backlog/phases/*/phase.md` and every `PBI-*.md`, `BUG-*.md`, `SPIKE-*.md`, and writes `docs/backlog/TRACKER.md` in the [tracker template](../../templates/tracker.md)'s layout.
-- Validation: front matter parses; `id` matches the file name; status, priority, size and severity are allowed values; every `depends_on` ID exists; PBI IDs are unique.
+- Validation: front matter parses; `id` matches the file name; status, priority, size, model and severity are allowed values; every `depends_on` ID exists; PBI IDs are unique.
 - A `--check` mode that exits non-zero if `TRACKER.md` is out of date, added to CI.
 - `yarn tracker` script.
 
@@ -30,7 +31,7 @@ As a developer, I want `yarn tracker` to rebuild `TRACKER.md` from the phase and
 ## Acceptance criteria
 - [ ] Given the current backlog, when I run `yarn tracker`, then `TRACKER.md` contains the same phases, PBIs, bugs and spikes as the files, with the template's sections and columns.
 - [ ] "Now" shows the active phase, PBIs `in-progress`, the `ready` PBIs as "Next up" (ordered by phase, then priority, then ID, skipping those whose dependencies aren't done or listed earlier), and `blocked` items.
-- [ ] The Phases table shows done/total PBI counts and each phase's `milestone` field.
+- [ ] The Phases table shows done/total PBI counts and each phase's `milestone` field; the Backlog and spike tables show each item's `model`.
 - [ ] "Last updated" is the newest `updated` date in the backlog, so the output is deterministic.
 - [ ] Given a PBI whose `id` doesn't match its file name, or with an unknown status, or a `depends_on` pointing nowhere, the script exits non-zero and names the file.
 - [ ] Given a hand edit to `TRACKER.md`, `yarn tracker --check` fails; CI runs this check.

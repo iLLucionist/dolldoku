@@ -5,6 +5,7 @@ phase: P4
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-016, PBI-029]
 plan_ref: "Phase 4 → 4.1 Layout"
 created: 2026-12-21

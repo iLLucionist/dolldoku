@@ -5,6 +5,7 @@ phase: P6
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: should       # must | should | could
 size: S                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-044]
 plan_ref: "Phase 6 → Background"
 created: 2026-12-21

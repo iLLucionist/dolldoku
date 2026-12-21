@@ -13,12 +13,12 @@ _Last updated: YYYY-MM-DD_
 | P0 | Project setup | active | 0 / 5 | App runs, empty 3D canvas |
 
 ## Backlog
-| ID | Title | Phase | Status | Priority | Size | Depends on | Updated |
-|----|-------|-------|--------|----------|------|------------|---------|
+| ID | Title | Phase | Status | Priority | Size | Model | Depends on | Updated |
+|----|-------|-------|--------|----------|------|-------|------------|---------|
 
 ## Bugs and spikes
-| ID | Title | Phase | Status | Severity / timebox |
-|----|-------|-------|--------|--------------------|
+| ID | Title | Phase | Status | Severity / timebox | Model |
+|----|-------|-------|--------|--------------------|-------|
 
 ## Open questions
 <!-- This link resolves once the template is copied to docs/backlog/TRACKER.md. -->

@@ -5,6 +5,7 @@ phase: P7
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: could        # must | should | could
 size: L                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-025, PBI-049]
 plan_ref: "Phase 7 → Clue skins"
 created: 2026-12-21

@@ -5,6 +5,7 @@ phase: P1
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-008]
 plan_ref: "docs/rules.md → Board; ADR 0004"
 created: 2026-12-21

@@ -5,6 +5,7 @@ phase: P5
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: L                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-014, PBI-029]
 plan_ref: "Phase 5 → 5.2 Palette; 5.6 Themes"
 created: 2026-12-21

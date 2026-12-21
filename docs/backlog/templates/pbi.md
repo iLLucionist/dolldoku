@@ -5,6 +5,7 @@ phase: P0
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: []         # e.g. [PBI-003]
 plan_ref: ""           # section of docs/plan.md, e.g. "Phase 4 → 4.5 Clues"
 created: YYYY-MM-DD

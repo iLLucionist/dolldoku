@@ -5,6 +5,7 @@ phase: P2
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-high       # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-003]
 plan_ref: "Phase 2 → Core types; docs/rules.md; ADR 0004"
 created: 2026-12-21

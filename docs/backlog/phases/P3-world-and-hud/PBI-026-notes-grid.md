@@ -5,6 +5,7 @@ phase: P3
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-023]
 plan_ref: "docs/rules.md → Playing aids (notes grid); ADR 0004"
 created: 2026-12-21

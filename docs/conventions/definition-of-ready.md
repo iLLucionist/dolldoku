@@ -7,6 +7,7 @@ A PBI (or bug, or spike) may move from `draft` to `ready` when all of these hold
 - [ ] **Tasks are listed.** 30 minutes to 2 hours each; the last two are tests, then docs and tracker.
 - [ ] **Dependencies are done or scheduled.** Everything in `depends_on` is `done`, or comes earlier in the tracker's "Next up".
 - [ ] **Size is L or smaller.** Anything bigger is split first.
+- [ ] **A model is suggested** (`model`: `opus-medium` by default, `opus-high` for the hard parts; see [backlog README → Model](../backlog/README.md#model)).
 
 Also check that any [open question](../backlog/open-questions.md) affecting the PBI is answered, or that the PBI states the assumption it works under.
 

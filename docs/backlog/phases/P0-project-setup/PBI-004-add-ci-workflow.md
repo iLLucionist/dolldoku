@@ -5,6 +5,7 @@ phase: P0
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: S                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-003]
 plan_ref: "Phase 0; Risks → silhouette check in CI"
 created: 2026-12-21

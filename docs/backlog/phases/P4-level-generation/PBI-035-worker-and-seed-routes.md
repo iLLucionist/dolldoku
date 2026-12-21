@@ -5,6 +5,7 @@ phase: P4
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-034, PBI-027]
 plan_ref: "Phase 4 → 4.6 Routing; Pipeline (Web Worker)"
 created: 2026-12-21

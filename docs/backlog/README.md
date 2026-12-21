@@ -44,6 +44,23 @@ backlog/
 
 `must` / `should` / `could`, within a phase. A phase's milestone needs all its `must` items.
 
+## Model
+
+The `model` field suggests which Claude model and effort level to run a PBI with. The owner's policy: **as much as possible on Opus at medium effort, Opus at high for the hard parts, Fable only when really needed.**
+
+| Value | Use for |
+|-------|---------|
+| `opus-medium` | The default. Work the PBI spells out: scaffolding, tooling, components, wiring, data, most generators. |
+| `opus-high` | Subtle logic where a wrong answer can look right, or tricky integrations: clue semantics, the solver, post-processing, the silhouette check. |
+| `fable` | Only after `opus-high` has failed on the same problem twice. Never a starting value. |
+
+How to use it:
+
+- Start the session with the PBI's `model`. A coding agent can't switch its own model, so it tells the owner when it thinks a PBI needs a stronger one, and why.
+- **Escalate** one step (medium → high → fable) when a PBI keeps failing in ways that look like reasoning mistakes, not missing information. Note it in the Log.
+- **De-escalate** during refinement if a PBI turns out simpler than expected.
+- Refinement (see below) also reviews the `model` field of the PBIs it touches.
+
 ## Source of truth
 
 Each PBI's **YAML front matter** is the source of truth. [TRACKER.md](TRACKER.md) mirrors it and **must be updated in the same commit** as any status change. Until the tracker script exists (PBI-006), update it by hand; after that, run `yarn tracker`.
@@ -58,7 +75,7 @@ How much detail a phase has depends on how soon it starts:
 **Refine after every PBI.** A `ready` PBI is a plan made before the code existed. Finishing a PBI teaches things (real file names, APIs that turned out different, what was harder or easier, new risks), so before starting the next one:
 
 1. Re-read the PBIs that depend on the one just finished, and the next one or two in the tracker's "Next up".
-2. Update them with what you now know: acceptance criteria, tasks, technical notes, test plan, size, `depends_on`. Split anything that grew past L.
+2. Update them with what you now know: acceptance criteria, tasks, technical notes, test plan, size, `model`, `depends_on`. Split anything that grew past L.
 3. Add a Log line to each one you changed: `YYYY-MM-DD — Refined after PBI-xxx: <what changed>`, and bump its `updated` date (and the tracker).
 4. If what you learned changes a later phase, note it in that phase's PBIs or in [open-questions.md](open-questions.md), not just in your head.
 

@@ -5,6 +5,7 @@ phase: P1
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-009]
 plan_ref: "Phase 1 → What to build (figures); Phase 5 → 5.5 Figures"
 created: 2026-12-21

@@ -5,6 +5,7 @@ phase: P3
 status: draft          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: [PBI-024, PBI-025]
 plan_ref: "Phase 3 → HUD (StatusBar); Done when"
 created: 2026-12-21

@@ -5,6 +5,7 @@ phase: P1
 status: ready          # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: S                # S | M | L
+model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
 depends_on: []
 plan_ref: "Phase 1 → Mood board first"
 created: 2026-12-21
