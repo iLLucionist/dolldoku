@@ -1,0 +1,14 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Docs and local editor state: left unformatted for now; PBI-003.T1 decides whether docs/ is formatted.
+/docs/
+/CLAUDE.md
+/.obsidian/

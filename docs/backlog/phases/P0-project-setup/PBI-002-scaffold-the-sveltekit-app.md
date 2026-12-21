@@ -2,7 +2,7 @@
 id: PBI-002
 title: Scaffold the SvelteKit 3 app
 phase: P0
-status: ready          # draft | ready | in-progress | review | done | blocked | dropped
+status: in-progress    # draft | ready | in-progress | review | done | blocked | dropped
 priority: must         # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
