@@ -257,14 +257,15 @@ export const buildHouse = (): {
 	const { map: tableMap } = planks(41, 22, 22, 6);
 	root.add(
 		mesh(
-			rbox(60, 0.2, 60, 0.01),
-			wood('#ffffff', tiled(tableMap, 14, 10), 0.4),
+			rbox(400, 0.2, 400, 0.01),
+			// matte: a glossy table mirrors the bright studio light at low angles and turns grey
+			painted('#ffffff', tiled(tableMap, 93, 67), 0.85),
 			[0, -0.4, 0],
 			0,
 			false
 		),
-		mesh(rbox(5.5, 0.24, 5.5, 0.06), wood('#a8774c'), [0, -0.12, 0]),
-		mesh(rbox(5.62, 0.06, 5.62, 0.03), wood('#8a5a36'), [0, -0.27, 0])
+		mesh(rbox(6.2, 0.24, 6.2, 0.06), wood('#8a5a36'), [0, -0.12, 0]),
+		mesh(rbox(6.32, 0.06, 6.32, 0.03), wood('#5a3620'), [0, -0.27, 0])
 	);
 	for (const r of rs) {
 		const w = r.x[1] - r.x[0];

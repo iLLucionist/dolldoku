@@ -43,11 +43,13 @@
 	},
 	"packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
 	"dependencies": {
+		"@fontsource/fredoka": "^5.3.1",
 		"@threlte/core": "^8.7.0",
 		"@threlte/extras": "^9.25.1",
 		"culori": "^4.0.2",
 		"n8ao": "^2.1.2",
 		"postprocessing": "^6.39.6",
-		"three": "^0.187.0"
+		"three": "^0.187.0",
+		"troika-three-text": "^0.54.0"
 	}
 }

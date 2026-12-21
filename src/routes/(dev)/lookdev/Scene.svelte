@@ -7,7 +7,7 @@
 	import type { OrbitControls as Controls } from 'three/examples/jsm/controls/OrbitControls.js';
 	import PostFX from './PostFX.svelte';
 	import Room from './Room.svelte';
-	import { cameraActions, vibe } from './vibe.svelte.ts';
+	import { cameraActions, view, vibe } from './vibe.svelte.ts';
 
 	const { size, invalidate, scene, renderer } = useThrelte();
 
@@ -93,7 +93,70 @@
 		flyTo({ theta: () => Math.PI / 4, phi: ISO_PHI, zoom: () => baseZoom });
 	};
 
+	/**
+	 * Benchmark: a fixed 12 s flight (full orbit with Top, Iso and Side tilts, zooming in and out),
+	 * rendering every frame; reports average fps and the worst 1% of frames.
+	 */
+	cameraActions.bench = () => {
+		if (!cam || !controls || view.bench?.running) return;
+		const c = cam;
+		const ctl = controls;
+		flight++; // cancel any preset flight
+		goal = null;
+		ctl.target.set(...target);
+		const gl = renderer.getContext();
+		const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+		const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+		const size = `${renderer.domElement.width}×${renderer.domElement.height}`;
+		const a = vibe.ao;
+		const settings = `AO ${a.mode}${a.mode === 'n8ao' ? ` ${a.quality}${a.halfRes ? ' half-res' : ''}` : ''}, MSAA ${vibe.msaa}×, SMAA ${vibe.smaa ? 'on' : 'off'}, blur kernel ${vibe.tilt.kernel}, bloom ${vibe.bloom.intensity}, shadows ${vibe.key.softness}, cutaway ${vibe.board.cutaway}, labels ${vibe.board.labelStyle}`;
+		view.bench = { running: true, avg: 0, low1: 0, frames: 0, gpu, size, settings };
+		const radius = c.position.distanceTo(ctl.target);
+		const DURATION = 12000;
+		const dts: number[] = [];
+		let t0 = 0;
+		let prev = 0;
+		const step = (now: number): void => {
+			if (!t0) t0 = prev = now;
+			else dts.push(now - prev);
+			prev = now;
+			const k = Math.min(1, (now - t0) / DURATION);
+			// tilt: iso → top → iso → side → iso over the orbit; zoom breathes in and out twice
+			const tilt = [ISO_PHI, 0.05, ISO_PHI, 1.42, ISO_PHI];
+			const seg = k * 4;
+			const i = Math.min(3, Math.floor(seg));
+			const e = 0.5 - Math.cos((seg - i) * Math.PI) / 2;
+			const phi = MathUtils.lerp(tilt[i], tilt[i + 1], e);
+			const theta = Math.PI / 4 + k * Math.PI * 2;
+			c.position.setFromSpherical(new Spherical(radius, phi, theta)).add(ctl.target);
+			c.zoom = baseZoom * (1 + 0.8 * Math.sin(k * Math.PI * 4) ** 2);
+			c.updateProjectionMatrix();
+			ctl.update();
+			invalidate();
+			if (k < 1) {
+				requestAnimationFrame(step);
+				return;
+			}
+			const sorted = [...dts].sort((x, y) => y - x);
+			const worst = sorted.slice(0, Math.max(1, Math.round(sorted.length / 100)));
+			const mean = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
+			view.bench = {
+				running: false,
+				avg: Math.round(1000 / mean(dts)),
+				low1: Math.round(1000 / mean(worst)),
+				frames: dts.length,
+				gpu,
+				size,
+				settings
+			};
+			console.info('[bench]', JSON.stringify(view.bench));
+			cameraActions.reset?.();
+		};
+		requestAnimationFrame(step);
+	};
+
 	const keys: Record<string, keyof typeof cameraActions> = {
+		b: 'bench',
 		'1': 'top',
 		'2': 'iso',
 		'3': 'side',
@@ -121,7 +184,7 @@
 	position={[10, 10.3, 10]}
 	zoom={baseZoom}
 	near={0.1}
-	far={80}
+	far={600}
 	bind:ref={cam}
 >
 	<OrbitControls
