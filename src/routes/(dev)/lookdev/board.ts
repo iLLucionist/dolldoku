@@ -18,6 +18,7 @@ import {
 import { F, type RoomDef, type WallRig } from './house.ts';
 import { cellMarker, gridLines, label } from './textures.ts';
 import { occludeByHouse } from './toplayer.ts';
+import { UI } from './ui-themes.ts';
 
 /** Labels and room tags render in this scene after the blur and grade, so they stay crisp. */
 export const overlay = new Scene();
@@ -153,7 +154,7 @@ export const buildBoard = (rooms: RoomDef[]): Board => {
 			map: cellMarker(),
 			transparent: true,
 			depthWrite: false,
-			color: '#fff2c8',
+			color: UI.marker,
 			polygonOffset: true,
 			polygonOffsetFactor: -3
 		})
