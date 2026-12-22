@@ -90,8 +90,9 @@ void main() {
 	float r = 0.012 + age * uGrow;
 	vUv = position.xy * 2.0;
 	vec3 p = vec3(iRing.x + position.x * 2.0 * r, 0.002, iRing.y - position.y * 2.0 * r);
-	gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-	gl_Position.z -= 0.0004 * gl_Position.w;
+	vec4 mv = modelViewMatrix * vec4(p, 1.0);
+	// lies on a surface: 4 mm toward the camera wins the depth test against it
+	gl_Position = projectionMatrix * vec4(mv.xyz + (projectionMatrix[2][3] == -1.0 ? normalize(-mv.xyz) : vec3(0.0, 0.0, 1.0)) * 0.004, 1.0);
 }`;
 
 const ringFragment = /* glsl */ `

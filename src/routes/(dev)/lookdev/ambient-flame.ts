@@ -147,8 +147,9 @@ const glowVertex = /* glsl */ `
 varying vec2 vUv;
 void main() {
 	vUv = uv * 2.0 - 1.0;
-	gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-	gl_Position.z -= 0.0004 * gl_Position.w; // lies on a surface: win the depth test against it
+	vec4 mv = modelViewMatrix * vec4(position, 1.0);
+	// lies on a surface: 4 mm toward the camera wins the depth test against it
+	gl_Position = projectionMatrix * vec4(mv.xyz + (projectionMatrix[2][3] == -1.0 ? normalize(-mv.xyz) : vec3(0.0, 0.0, 1.0)) * 0.004, 1.0);
 }`;
 
 const glowFragment = /* glsl */ `
