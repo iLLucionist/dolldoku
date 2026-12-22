@@ -2,11 +2,11 @@
 id: SPIKE-002
 title: Does the tilt-shift dollhouse look work, and roughly with which settings?
 phase: P1
-status: review         # draft | ready | in-progress | review | done | blocked | dropped
+status: in-progress    # draft | ready | in-progress | review | done | blocked | dropped
 priority: should       # must | should | could
 size: S                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 1h + 2h + 3h  # round 1: 1h; round 2 (owner, 2026-12-21): about 2h; round 3: performance, hand, shelf, rooms
+timebox: 1h + 2h + 3h + 4h  # round 1: 1h; round 2 (owner, 2026-12-21): about 2h; round 3: performance, hand, shelf, rooms; round 4: art direction, dolls, main view, hero props
 depends_on: [PBI-002]
 plan_ref: "Phase 1 → Look development"
 created: 2026-12-21
@@ -186,3 +186,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - 2026-12-22 — Round 3: profiled first (mouse moves redrew the whole house; shadows every frame; merging a no-op; every shader compiled twice), then fixed: a cached house picture with a cheap top layer, a decal hand shadow, shadows and AO only when needed, merge by look, BVH hover. Mouse-move frames 14.7 → 0.5 ms, orbit 49 → 74 fps avg, first frame 1.27 → 0.72 s. One hand over house and shelf; a perspective mahogany bookcase with brass plates; serif theme type; drag-and-drop; drop target; Top-view cameos; rim highlight; library and parlour set apart. PBI-036 notes the theme covers the map and HUD dressing. Back to `review`, waiting for the owner's verdict.
 - 2026-12-22 — Honest review of the look (about 5–6/10: dolls weakest, realistic bookcase versus toy house, too many overlays, no hero props). Owner asked for round 4 to fix it: [handover](../../../handover/2026-12-22-lookdev-round-4.md). Added PBI-059 (spec-driven asset builder with theme kits) and Q-32.
 - 2026-12-22 — Owner refined the asset builder: prototypes per kind, theme modifier chains (shape, material, colour, dressing), seeded low-discrepancy variety, the amandelbrot CLI (PBI-060), Q-33.
+- 2026-12-22 — Round 4 started (timebox 4h): reference board in [docs/lookdev/mood-board.md](../../../lookdev/mood-board.md). Owner confirmed direction A (photographed miniature), procedural dolls only for now, and a high iso (about 55°) as the main view with Top as the map.
