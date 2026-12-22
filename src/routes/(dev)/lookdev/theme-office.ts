@@ -266,10 +266,14 @@ const house = (): HouseDressing => {
 		},
 		exterior: {
 			brick: painted('#ffffff', slats('#3b3f42', '#22252a', 8, 9), 0.8),
-			plinth: painted('#9a968e', undefined, 0.9)
+			plinth: painted('#9a968e', undefined, 0.9),
+			shell: painted('#eeebe4', undefined, 0.8),
+			inner: painted('#f4f1ea', undefined, 0.8),
+			cap: painted('#2a2c30', undefined, 0.6)
 		},
 		table: painted('#ffffff', tiled(cuttingMat(), 100, 100), 0.85),
 		base: wood('#d9b98c', undefined, 0.3),
+		baseTrim: wood('#c4a072', undefined, 0.3),
 		furniture: furniture(),
 		lamps: LAMPS
 	};
@@ -316,5 +320,13 @@ export const office: LookTheme = {
 	name: 'Modern office',
 	house,
 	cast: officeCast,
+	people: {
+		ashby: { name: 'Sam Ashby', role: 'head of IT' },
+		wren: { name: 'Ms Wren', role: 'the CEO' },
+		pell: { name: 'Mr Pell', role: 'the CFO' },
+		hartley: { name: 'Jo Hartley', role: 'the intern' },
+		finch: { name: 'Mr Finch', role: 'facilities manager' },
+		bramble: { name: 'Mrs Bramble', role: 'office manager' }
+	},
 	mood
 };

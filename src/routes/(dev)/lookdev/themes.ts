@@ -23,6 +23,8 @@ export type LookTheme = {
 	house?: () => HouseDressing;
 	/** Per suspect id: a figure on the same prototype, dressed for the theme (falls back to the Victorian figure). */
 	cast?: Partial<Record<string, () => Group>>;
+	/** Per suspect id: the name and role shown on the shelf plate and tooltip in this theme. */
+	people?: Partial<Record<string, { name: string; role: string }>>;
 	/** Called after a mood's knobs are set: adjust lights, grade and background for the theme. */
 	mood?: (m: Mood, v: Vibe) => void;
 };
@@ -39,5 +41,5 @@ export const THEME: LookTheme = ALL.find((t) => t.id === asked) ?? VICTORIAN;
 /** The cast in use (round 3's bisque dolls with `?bisque`), and the scale it stands at. */
 export const ROSTER: Suspect[] = bisque
 	? SUSPECTS
-	: FIGURES.map((s) => ({ ...s, build: THEME.cast?.[s.id] ?? s.build }));
+	: FIGURES.map((s) => ({ ...s, ...THEME.people?.[s.id], build: THEME.cast?.[s.id] ?? s.build }));
 export { ROSTER_SCALE };

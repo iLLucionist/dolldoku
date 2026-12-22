@@ -313,7 +313,16 @@ const SPLITS = { x: [-0.5, 0.5], z: [0.5] };
  * crown), door architraves and lintels, and hung pieces; then merges it per material and gives it
  * its own material copies so fading one wall doesn't fade the others.
  */
-const wall = (s: WallSpec, rs: RoomDef[], ext?: { brick: Material; plinth: Material }): WallRig => {
+/** The outside of the house: outer wall cladding and plinth, plus optional wall shell (edges and backs), interior shell and the cap on top of every wall. */
+export type Exterior = {
+	brick: Material;
+	plinth: Material;
+	shell?: Material;
+	inner?: Material;
+	cap?: Material;
+};
+
+const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 	const t = s.outer ? 0.1 : 0.08;
 	const h = s.outer ? OUTER_H : INNER_H;
 	const L = s.to - s.from;
@@ -353,8 +362,8 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: { brick: Material; plinth: Mater
 	const cuts = SPLITS[s.along].map(u).sort((p, q) => p - q);
 
 	const content = new Group();
-	const shell = painted(s.outer ? '#d9c6a2' : '#e9dcc2');
-	const cap = wood('#2e1a10');
+	const shell = (s.outer ? ext?.shell : ext?.inner) ?? painted(s.outer ? '#d9c6a2' : '#e9dcc2');
+	const cap = ext?.cap ?? wood('#2e1a10');
 	const sides: (1 | -1)[] = s.outer ? [1] : [1, -1];
 	const faceZ = (side: number): number => (side > 0 ? t + 0.001 : -0.001);
 	/** The room on one face of the wall at local u. */
@@ -561,10 +570,12 @@ export type HouseDressing = {
 	hang?: Partial<Record<number, Hang[]>>;
 	holes?: Partial<Record<number, [number, number, number, number][]>>;
 	/** The outside of the outer walls and their plinth. */
-	exterior?: { brick: Material; plinth: Material };
+	exterior?: Exterior;
 	/** The tabletop the house stands on, and the house's base slab. */
 	table?: Material;
 	base?: Material;
+	/** The thin trim under the base slab. */
+	baseTrim?: Material;
 	/** Furniture, props and story props, already placed (use `at` and `rugAt`). */
 	furniture: Object3D[];
 	/** Point lights for lamps, fires and screens. */
@@ -596,7 +607,7 @@ export const buildHouse = (
 			false
 		),
 		mesh(rbox(6.2, 0.24, 6.2, 0.06), dress?.base ?? wood('#4a2a18'), [0, -0.12, 0]),
-		mesh(rbox(6.32, 0.06, 6.32, 0.03), wood('#2e1a10'), [0, -0.27, 0])
+		mesh(rbox(6.32, 0.06, 6.32, 0.03), dress?.baseTrim ?? wood('#2e1a10'), [0, -0.27, 0])
 	);
 	for (const r of rs) {
 		const w = r.x[1] - r.x[0];
