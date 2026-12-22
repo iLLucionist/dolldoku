@@ -35,6 +35,12 @@ _Added at refinement._
 - The plan's 40–60% "occupiable" target applies again, as free cells ([ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md)).
 - Each object sits on a blocking piece that suits it (the cake on a table, the book on a shelf), per the theme's object bank.
 
+### Room shapes (owner, 2026-12-22)
+Recipes must furnish any footprint the layout makes (PBI-030), from a 1×2 alcove to a 3×4 hall and, if
+[Q-35](../../open-questions.md#q-35) allows them, L-shapes: counts scale with the cell count, wall pieces
+go along whatever walls the room has, and a recipe may say which footprints it suits (a gallery wants a
+long thin room). Test on a fixed set of awkward footprints, not only squares.
+
 ### Room variety (from SPIKE-002 round 5)
 Later PBIs hook into furnishing ([aesthetic layers](../../../lookdev/aesthetic-layers.md)); keep room for them:
 - a room's **style** is picked before furnishing and may swap a kind for another of the same class or
@@ -51,3 +57,4 @@ _Added at refinement._
 - 2026-12-21 — Created as draft.
 - 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.
 - 2026-12-22 — SPIKE-002 round 5: added the "Room variety" note (room styles picked before furnishing, signature props placed first; PBI-061, PBI-064). Scope and status unchanged.
+- 2026-12-22 — Owner (after SPIKE-002 round 5): added "Room shapes": recipes furnish any footprint. Status unchanged.
