@@ -35,6 +35,7 @@ Procedural furniture, objects and figures replace the placeholder boxes in-game,
 | [PBI-041](PBI-041-generate-figures.md) | Generate figures | draft | must | L |
 | [PBI-042](PBI-042-lab-route-and-silhouette-check.md) | Build the lab route and silhouette check | draft | must | L |
 | [PBI-043](PBI-043-replace-placeholders-in-game.md) | Replace the placeholders in-game | draft | must | M |
+| [PBI-059](PBI-059-spec-driven-asset-builder-with-theme-kits.md) | Build assets from specs, with theme kits over one game aesthetic | draft | must | L |
 
 ## Out of scope
 - Per-theme lighting and post tuning (P6).
