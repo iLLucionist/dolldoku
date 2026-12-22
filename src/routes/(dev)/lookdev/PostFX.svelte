@@ -203,6 +203,27 @@
 
 	$effect(() => () => composer.dispose());
 
+	const post = new Vector2();
+	/**
+	 * The house picture's size in pixels: the canvas's drawing buffer, scaled down to fit the pixel
+	 * budget (`vibe.res.budget` megapixels), and by `vibe.res.moving` while the camera moves.
+	 */
+	const houseSize = (moving: boolean): Vector2 => {
+		renderer.getDrawingBufferSize(buf);
+		const fit = legacy ? 1 : Math.min(1, Math.sqrt((vibe.res.budget * 1e6) / (buf.x * buf.y)));
+		const s = fit * (moving ? vibe.res.moving : 1);
+		return post.set(Math.max(1, Math.round(buf.x * s)), Math.max(1, Math.round(buf.y * s)));
+	};
+	/** Resizes the post buffers and passes without touching the canvas (EffectComposer.setSize would). */
+	const resizePost = (w: number, h: number): void => {
+		composer.inputBuffer.setSize(w, h);
+		composer.outputBuffer.setSize(w, h);
+		const d = (composer as unknown as { depthRenderTarget: WebGLRenderTarget | null })
+			.depthRenderTarget;
+		d?.setSize(w, h);
+		for (const p of composer.passes) p.setSize(w, h);
+	};
+
 	/** One frame: the house through the post chain when it changed, then the top layer. */
 	const draw = (delta: number): void => {
 		{
@@ -246,12 +267,6 @@
 				return;
 			}
 			const t0 = performance.now();
-			// Keep the post buffers at the canvas's real pixel size (window resizes, monitor changes).
-			renderer.getDrawingBufferSize(buf);
-			if (buf.x !== composer.inputBuffer.width || buf.y !== composer.inputBuffer.height) {
-				composer.setSize(size.current.width, size.current.height);
-				dirty();
-			}
 			if (cameraMoved() || legacy) {
 				dirty(legacy);
 				lastMove = t0;
@@ -259,7 +274,14 @@
 			// AO only when the camera is still: skipped while it moves, one more frame once it stops
 			const moving = t0 - lastMove < 120;
 			if (n8ao) n8ao.enabled = !(vibe.ao.still && moving && !legacy);
-			if (moving && vibe.ao.still) {
+			// Round 4: the house picture renders at a pixel budget, and lower still while the camera
+			// moves; the frame is limited by shaded pixels, not geometry. Labels, hand and shelf stay sharp.
+			const want = houseSize(moving && !legacy);
+			if (want.x !== composer.inputBuffer.width || want.y !== composer.inputBuffer.height) {
+				resizePost(want.x, want.y);
+				dirty();
+			}
+			if (moving) {
 				clearTimeout(settle);
 				settle = window.setTimeout(() => {
 					dirty();
@@ -285,7 +307,8 @@
 			const depthTarget = (composer as unknown as { depthRenderTarget: WebGLRenderTarget | null })
 				.depthRenderTarget;
 			sceneDepth.uSceneDepth.value = depthTarget?.depthTexture ?? null;
-			if (depthTarget) sceneDepth.uDepthRes.value.set(depthTarget.width, depthTarget.height);
+			// the depth is looked up by screen position, so divide by the canvas's size, not the depth's
+			if (depthTarget) sceneDepth.uDepthRes.value.set(buf.x, buf.y);
 			renderer.autoClear = false;
 			renderer.setRenderTarget(null);
 			renderer.clear();
@@ -327,6 +350,83 @@
 		}
 	};
 	useTask(draw, { stage: renderStage, autoInvalidate: false });
+	/**
+	 * Standard benchmark (round 4): renders `frames` full frames synchronously at exactly w × h
+	 * drawing-buffer pixels (default 1920 × 1080, pixel ratio 1) whatever the window's size, along
+	 * a fixed orbit (full turn, tilt from near-top to low), each timed to GPU completion with a
+	 * one-pixel read-back. Independent of requestAnimationFrame, so a throttled or hidden page still
+	 * measures right. `still: true` renders every frame at still quality (full budget, AO on): the
+	 * cost of the picture you look at; otherwise frames are "moving" (reduced resolution, no AO).
+	 */
+	const benchSync = (
+		o: { w?: number; h?: number; frames?: number; still?: boolean } = {}
+	): Record<string, unknown> => {
+		const w = o.w ?? 1920;
+		const h = o.h ?? 1080;
+		const n = o.frames ?? 48;
+		const pr = renderer.getPixelRatio();
+		const was = renderer.getSize(new Vector2());
+		const cam = camera.current;
+		const saved = { pos: cam.position.clone(), q: cam.quaternion.clone() };
+		const knobs = { moving: vibe.res.moving, still: vibe.ao.still };
+		if (o.still) {
+			vibe.res.moving = 1;
+			vibe.ao.still = false;
+		}
+		renderer.setPixelRatio(1);
+		renderer.setSize(w, h, false);
+		const gl = renderer.getContext();
+		const px = new Uint8Array(4);
+		const target = new Vector3(0, 0.3, 0);
+		const radius = cam.position.distanceTo(target);
+		const times: number[] = [];
+		for (let i = 0; i <= n; i++) {
+			const t = i / n;
+			const theta = Math.PI / 4 + t * Math.PI * 2;
+			const phi = 0.15 + 1.1 * Math.abs(Math.sin(t * Math.PI * 2));
+			cam.position
+				.set(Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta))
+				.multiplyScalar(radius)
+				.add(target);
+			cam.lookAt(target);
+			dirty(true);
+			const s = performance.now();
+			draw(1 / 60);
+			renderer.setRenderTarget(null);
+			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+			if (i > 0) times.push(performance.now() - s); // frame 0 warms up (resizes, compiles)
+		}
+		renderer.setPixelRatio(pr);
+		renderer.setSize(was.x, was.y, false);
+		vibe.res.moving = knobs.moving;
+		vibe.ao.still = knobs.still;
+		cam.position.copy(saved.pos);
+		cam.quaternion.copy(saved.q);
+		dirty(true);
+		invalidate();
+		const sorted = [...times].sort((a, b) => a - b);
+		const avg = times.reduce((a, b) => a + b, 0) / times.length;
+		const result = {
+			size: `${w}×${h}`,
+			mode: o.still ? 'still quality' : 'moving',
+			house: `${post.x}×${post.y}`,
+			frames: times.length,
+			avgMs: +avg.toFixed(2),
+			p50Ms: +sorted[Math.floor(sorted.length / 2)].toFixed(2),
+			p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
+			fps: +(1000 / avg).toFixed(1),
+			budget: vibe.res.budget
+		};
+		console.info('[benchSync]', JSON.stringify(result));
+		return result;
+	};
+
 	// dev: lets a timing harness draw one frame on demand (the browser pane may throttle rAF)
-	Object.assign(window, { __draw: draw, __frame: frame, __top: topLayer, __hs: handShadow });
+	Object.assign(window, {
+		__draw: draw,
+		__frame: frame,
+		__top: topLayer,
+		__hs: handShadow,
+		__benchSync: benchSync
+	});
 </script>
