@@ -20,14 +20,30 @@
 		VignetteEffect
 	} from 'postprocessing';
 	import { N8AOPostPass } from 'n8ao';
-	import { HalfFloatType, Vector2, Vector3, type WebGLRenderTarget } from 'three';
+	import {
+		HalfFloatType,
+		type Material,
+		type Mesh,
+		type MeshPhysicalMaterial,
+		MeshStandardMaterial,
+		type Object3D,
+		Vector2,
+		Vector3,
+		type WebGLRenderTarget
+	} from 'three';
 	import { untrack } from 'svelte';
 	import { overlay } from './board.ts';
 	import { topLayer } from './cursor.ts';
-	import { dirty, frame, legacy, tick } from './frame.ts';
+	import { dirty, frame, legacy, perf, tick } from './frame.ts';
 	import { FilmGrade } from './grade.ts';
 	import { record, report } from './timing.ts';
-	import { buildBlit, buildHandShadow, handScene, sceneDepth } from './toplayer.ts';
+	import {
+		buildBlit,
+		buildHandShadow,
+		buildLayerCache,
+		handScene,
+		sceneDepth
+	} from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
@@ -52,6 +68,30 @@
 	let compiling = false;
 	const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
 	const bloom = new BloomEffect({ mipmapBlur: true, luminanceSmoothing: 0.25, radius: 0.7 });
+	/** The `perf.mergePost` the current passes were built with. */
+	let builtMerge = perf.mergePost;
+	let tableStandard = false;
+
+	/**
+	 * dev (A/B): draws the table (the mesh named "table") in a MeshStandardMaterial copy of its own
+	 * material (no clearcoat or sheen), or back in its own.
+	 */
+	const swapTable = (root: Object3D, standard: boolean): void => {
+		const t = root.getObjectByName('table') as Mesh | undefined;
+		if (!t) return;
+		const own = (t.userData.ownMaterial ??= t.material) as MeshPhysicalMaterial;
+		if (t.material !== own) (t.material as Material).dispose();
+		t.material = standard
+			? new MeshStandardMaterial({
+					color: own.color,
+					map: own.map,
+					roughness: own.roughness,
+					roughnessMap: own.roughnessMap,
+					metalness: own.metalness,
+					envMapIntensity: own.envMapIntensity
+				})
+			: own;
+	};
 
 	/** Copies the knob values into the current effects. */
 	const applyKnobs = (): void => {
@@ -87,12 +127,13 @@
 		film.set(vibe.film);
 	};
 
-	// Rebuild the passes when the camera, the blur kernel or the AO toggle changes.
-	$effect(() => {
+	/** Builds the post passes for the current camera, blur kernel, AO mode, SMAA and `perf.mergePost`. */
+	const buildPasses = (): void => {
 		const cam = camera.current;
 		const kernel = vibe.tilt.kernel;
 		const aoMode = vibe.ao.mode;
 		const smaaOn = vibe.smaa;
+		builtMerge = perf.mergePost;
 		composer.removeAllPasses();
 		composer.addPass(new RenderPass(scene, cam));
 		ssao = undefined;
@@ -116,13 +157,22 @@
 			});
 			composer.addPass(new EffectPass(cam, ssao));
 		}
-		// cheap screen-space antialiasing, far cheaper than MSAA on integrated GPUs
-		if (smaaOn) composer.addPass(new EffectPass(cam, smaa));
-		composer.addPass(new EffectPass(cam, bloom));
 		tilt = new TiltShiftEffect({ kernelSize: kernel });
-		composer.addPass(new EffectPass(cam, tilt));
 		// Tone map first: grading and grain on HDR values above 1 go negative and turn black.
-		const last = new EffectPass(cam, toneMapping, film, hueSat, contrast, vignette, grain);
+		const grading = [toneMapping, film, hueSat, contrast, vignette, grain];
+		let last: EffectPass;
+		if (perf.mergePost) {
+			// Round 5: one full-screen pass instead of four (each one reads and writes a 1080p
+			// half-float buffer). SMAA (the only convolution) first; the tilt blur before the bloom,
+			// so out-of-focus glow stays (the glow is blurred already).
+			last = new EffectPass(cam, ...(smaaOn ? [smaa] : []), tilt, bloom, ...grading);
+		} else {
+			// cheap screen-space antialiasing, far cheaper than MSAA on integrated GPUs
+			if (smaaOn) composer.addPass(new EffectPass(cam, smaa));
+			composer.addPass(new EffectPass(cam, bloom));
+			composer.addPass(new EffectPass(cam, tilt));
+			last = new EffectPass(cam, ...grading);
+		}
 		composer.addPass(last);
 		// The chain ends in an off-screen buffer (the cached house picture), not on the screen.
 		last.renderToScreen = false;
@@ -135,9 +185,15 @@
 		const c = composer as unknown as { depthRenderTarget: unknown; createDepthTexture(): void };
 		if (!c.depthRenderTarget) c.createDepthTexture();
 		(window as unknown as { __fx: unknown }).__fx = { composer, tilt };
-		untrack(applyKnobs);
+		applyKnobs();
 		dirty(true);
 		invalidate();
+	};
+
+	// Rebuild the passes when the camera, the blur kernel, the AO mode or SMAA changes.
+	$effect(() => {
+		void [camera.current, vibe.tilt.kernel, vibe.ao.mode, vibe.smaa];
+		untrack(buildPasses);
 		return () => composer.removeAllPasses();
 	});
 
@@ -171,6 +227,8 @@
 	let lastMove = -1e9;
 	let settle = 0;
 	let vibeSig = '';
+	/** The benchmark is drawing still-quality frames (the camera counts as still). */
+	let benchStill = false;
 	/**
 	 * True when the camera moved or zoomed visibly since the house was last drawn. The orbit
 	 * controls' damping keeps nudging the camera by microscopic amounts long after it stops, so
@@ -206,14 +264,19 @@
 	const post = new Vector2();
 	/**
 	 * The house picture's size in pixels: the canvas's drawing buffer, scaled down to fit the pixel
-	 * budget (`vibe.res.budget` megapixels), and by `vibe.res.moving` while the camera moves.
+	 * budget (`vibe.res.budget` megapixels, for hi-DPI screens). Round 5: the same size while the
+	 * camera moves (no more blurry orbiting).
 	 */
-	const houseSize = (moving: boolean): Vector2 => {
+	const houseSize = (): Vector2 => {
 		renderer.getDrawingBufferSize(buf);
-		const fit = legacy ? 1 : Math.min(1, Math.sqrt((vibe.res.budget * 1e6) / (buf.x * buf.y)));
-		const s = fit * (moving ? vibe.res.moving : 1);
+		const s = legacy ? 1 : Math.min(1, Math.sqrt((vibe.res.budget * 1e6) / (buf.x * buf.y)));
 		return post.set(Math.max(1, Math.round(buf.x * s)), Math.max(1, Math.round(buf.y * s)));
 	};
+	/** Round 5: the bookcase's cached picture; redrawn only when the shelf says its picture changed. */
+	const shelfCache = buildLayerCache();
+	let shelfSig = '';
+
+	$effect(() => () => shelfCache.dispose());
 	/** Resizes the post buffers and passes without touching the canvas (EffectComposer.setSize would). */
 	const resizePost = (w: number, h: number): void => {
 		composer.inputBuffer.setSize(w, h);
@@ -249,13 +312,16 @@
 							.filter((p) => p.fullscreenMaterial && p.scene && p.camera)
 							.map((p) => renderer.compileAsync(p.scene!, p.camera!))
 					];
+					// the bookcase draws into its cache (linear colour, like the post buffers)
+					renderer.setRenderTarget(shelfCache.target);
+					const shelf = topLayer.shelf
+						? [renderer.compileAsync(topLayer.shelf.scene, topLayer.shelf.camera)]
+						: [];
 					renderer.setRenderTarget(null);
 					const top = [
+						...shelf,
 						renderer.compileAsync(overlay, camera.current),
-						renderer.compileAsync(handScene, camera.current),
-						...(topLayer.shelf
-							? [renderer.compileAsync(topLayer.shelf.scene, topLayer.shelf.camera)]
-							: [])
+						renderer.compileAsync(handScene, camera.current)
 					];
 					void Promise.all([...house, ...top]).then(() => {
 						record('compile shaders (async)', performance.now() - c0);
@@ -267,16 +333,23 @@
 				return;
 			}
 			const t0 = performance.now();
+			// dev: A/B switches flipped from the console
+			if (perf.mergePost !== builtMerge) buildPasses();
+			if (perf.tableStandard !== tableStandard) {
+				tableStandard = perf.tableStandard;
+				swapTable(scene, tableStandard);
+				dirty();
+			}
 			if (cameraMoved() || legacy) {
 				dirty(legacy);
 				lastMove = t0;
 			}
 			// AO only when the camera is still: skipped while it moves, one more frame once it stops
-			const moving = t0 - lastMove < 120;
+			const moving = !benchStill && t0 - lastMove < 120;
 			if (n8ao) n8ao.enabled = !(vibe.ao.still && moving && !legacy);
 			// Round 4: the house picture renders at a pixel budget, and lower still while the camera
 			// moves; the frame is limited by shaded pixels, not geometry. Labels, hand and shelf stay sharp.
-			const want = houseSize(moving && !legacy);
+			const want = houseSize();
 			if (want.x !== composer.inputBuffer.width || want.y !== composer.inputBuffer.height) {
 				resizePost(want.x, want.y);
 				dirty();
@@ -328,11 +401,26 @@
 			renderer.render(overlay, camera.current);
 			// the bookcase, through its own perspective camera, then the hand over everything
 			const sh = topLayer.shelf;
-			if (sh) {
+			if (sh && (legacy || !perf.cacheShelf)) {
+				// round 4: drawn every frame
 				renderer.clearDepth();
 				renderer.shadowMap.needsUpdate = sh.shadows;
 				sh.shadows = false;
+				sh.redraw = false;
+				shelfSig = '';
 				renderer.render(sh.scene, sh.camera);
+			} else if (sh) {
+				// Round 5: its picture is cached (it has its own camera, so orbiting never changes it)
+				// and drawn again only when the shelf flags a change, the canvas resizes or a knob moves.
+				const s = `${buf.x}x${buf.y}|${vibeSig}`;
+				if (sh.redraw || sh.shadows || s !== shelfSig) {
+					renderer.shadowMap.needsUpdate = sh.shadows;
+					sh.shadows = false;
+					sh.redraw = false;
+					shelfSig = s;
+					shelfCache.render(renderer, sh.scene, sh.camera, buf.x, buf.y);
+				}
+				shelfCache.draw(renderer);
 			}
 			renderer.clearDepth();
 			renderer.render(handScene, camera.current);
@@ -355,11 +443,12 @@
 	 * drawing-buffer pixels (default 1920 × 1080, pixel ratio 1) whatever the window's size, along
 	 * a fixed orbit (full turn, tilt from near-top to low), each timed to GPU completion with a
 	 * one-pixel read-back. Independent of requestAnimationFrame, so a throttled or hidden page still
-	 * measures right. `still: true` renders every frame at still quality (full budget, AO on): the
-	 * cost of the picture you look at; otherwise frames are "moving" (reduced resolution, no AO).
+	 * measures right. `still: true` renders every frame at still quality (AO on): the cost of the
+	 * picture you look at; otherwise frames are "moving" (what orbiting draws). `shadows` (default
+	 * true, the worst case) redraws the key light's shadow map every frame, as when walls fold.
 	 */
 	const benchSync = (
-		o: { w?: number; h?: number; frames?: number; still?: boolean } = {}
+		o: { w?: number; h?: number; frames?: number; still?: boolean; shadows?: boolean } = {}
 	): Record<string, unknown> => {
 		const w = o.w ?? 1920;
 		const h = o.h ?? 1080;
@@ -368,13 +457,11 @@
 		const was = renderer.getSize(new Vector2());
 		const cam = camera.current;
 		const saved = { pos: cam.position.clone(), q: cam.quaternion.clone() };
-		const knobs = { moving: vibe.res.moving, still: vibe.ao.still };
-		if (o.still) {
-			vibe.res.moving = 1;
-			vibe.ao.still = false;
-		}
+		benchStill = !!o.still;
 		renderer.setPixelRatio(1);
 		renderer.setSize(w, h, false);
+		// the bookcase fits a w × h screen (it is placed by Cast's frame task, which this loop skips)
+		topLayer.shelf?.place(w, h);
 		const gl = renderer.getContext();
 		const px = new Uint8Array(4);
 		const target = new Vector3(0, 0.3, 0);
@@ -389,7 +476,7 @@
 				.multiplyScalar(radius)
 				.add(target);
 			cam.lookAt(target);
-			dirty(true);
+			dirty(o.shadows ?? true);
 			const s = performance.now();
 			draw(1 / 60);
 			renderer.setRenderTarget(null);
@@ -398,8 +485,9 @@
 		}
 		renderer.setPixelRatio(pr);
 		renderer.setSize(was.x, was.y, false);
-		vibe.res.moving = knobs.moving;
-		vibe.ao.still = knobs.still;
+		const el = renderer.domElement;
+		topLayer.shelf?.place(el.clientWidth, el.clientHeight);
+		benchStill = false;
 		cam.position.copy(saved.pos);
 		cam.quaternion.copy(saved.q);
 		dirty(true);

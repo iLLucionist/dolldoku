@@ -14,6 +14,10 @@ import {
 	MeshDepthMaterial,
 	RGBADepthPacking,
 	Color,
+	CustomBlending,
+	OneFactor,
+	SRGBColorSpace,
+	OneMinusSrcAlphaFactor,
 	type Material,
 	type Object3D,
 	OrthographicCamera,
@@ -76,6 +80,71 @@ export const buildBlit = () => {
 			r.render(scene, screenCam);
 		},
 		dispose: () => material.dispose()
+	};
+};
+
+/**
+ * Round 5: a cached picture of a top-layer scene (the bookcase shelf), so orbiting frames blit it
+ * instead of shading it again. `render` draws the scene into a 4× multisampled 8-bit target cleared
+ * to transparent, encoded and blended exactly as on the screen (sRGB values; with normal blending
+ * the colour ends up premultiplied); `draw` composites it over the screen, so the result matches
+ * drawing the scene directly, antialiased edges and see-through glass included.
+ */
+export const buildLayerCache = () => {
+	const target = new WebGLRenderTarget(1, 1, { samples: 4 });
+	// three writes sRGB values only to the screen and to XR targets: this one stands in for the
+	// screen; plain 8-bit storage, so nothing decodes or re-encodes the values on the way
+	target.texture.colorSpace = SRGBColorSpace;
+	target.texture.internalFormat = 'RGBA8';
+	(target as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+	const material = new ShaderMaterial({
+		depthTest: false,
+		depthWrite: false,
+		transparent: true,
+		blending: CustomBlending,
+		blendSrc: OneFactor,
+		blendDst: OneMinusSrcAlphaFactor,
+		blendSrcAlpha: OneFactor,
+		blendDstAlpha: OneMinusSrcAlphaFactor,
+		uniforms: { uTex: { value: target.texture } },
+		vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+		// premultiplied sRGB in, as is out (no colour conversion: the bytes are screen values already)
+		fragmentShader: `
+			uniform sampler2D uTex;
+			varying vec2 vUv;
+			void main() {
+				vec4 c = texture2D(uTex, vUv);
+				if (c.a <= 0.0) discard;
+				gl_FragColor = c;
+			}`
+	});
+	const scene = new Scene();
+	const mesh = new Mesh(quad, material);
+	mesh.frustumCulled = false;
+	scene.add(mesh);
+	const clearColor = new Color();
+	return {
+		/** The cache's colour target (for compiling the scene's shaders against it). */
+		target,
+		/** Draws `layer` through `cam` into the cache, at `w` × `h` pixels. */
+		render: (r: WebGLRenderer, layer: Scene, cam: Camera, w: number, h: number): void => {
+			if (target.width !== w || target.height !== h) target.setSize(w, h);
+			const before = r.getRenderTarget();
+			r.getClearColor(clearColor);
+			const alpha = r.getClearAlpha();
+			r.setRenderTarget(target);
+			r.setClearColor(0x000000, 0);
+			r.clear();
+			r.render(layer, cam);
+			r.setClearColor(clearColor, alpha);
+			r.setRenderTarget(before);
+		},
+		/** Composites the cached picture over the current target. */
+		draw: (r: WebGLRenderer): void => r.render(scene, screenCam),
+		dispose: () => {
+			target.dispose();
+			material.dispose();
+		}
 	};
 };
 

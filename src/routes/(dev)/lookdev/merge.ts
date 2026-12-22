@@ -40,10 +40,15 @@ type Standard = Material & {
 /**
  * A material's look without its base colour: materials that differ only in colour can share one
  * merged mesh, with the colour moved into the vertices. Materials with custom shaders or their own
- * vertex colours keep their identity.
+ * vertex colours keep their identity, and so do ambient-animation anchors (`userData.ambient`).
  */
 const lookOf = (m: Standard): string => {
-	if (!m.isMeshStandardMaterial || m.vertexColors || Object.hasOwn(m, 'onBeforeCompile'))
+	if (
+		!m.isMeshStandardMaterial ||
+		m.vertexColors ||
+		Object.hasOwn(m, 'onBeforeCompile') ||
+		m.userData.ambient !== undefined
+	)
 		return m.uuid;
 	const parts = [m.type];
 	for (const [k, v] of Object.entries(m)) {
@@ -57,6 +62,19 @@ const lookOf = (m: Standard): string => {
 			parts.push(`${k}:${JSON.stringify(v)}`);
 	}
 	return parts.join('|');
+};
+
+/**
+ * Copies a material's ambient-animation anchor onto the (merged) mesh that draws it: the
+ * material's `name` becomes the mesh's and `userData.ambient` ('blink', 'stars', ...) is copied.
+ * Ambient animations find their meshes by `mesh.userData.ambient`, in every theme.
+ */
+export const tagAmbient = (mesh: Mesh, material: Material): Mesh => {
+	const a: unknown = material.userData.ambient;
+	if (a === undefined) return mesh;
+	mesh.name = material.name;
+	mesh.userData.ambient = a;
+	return mesh;
 };
 
 /** Adds the material's base colour as a vertex colour (linear, like three's colours). */
@@ -91,7 +109,10 @@ export const mergeStatic = (root: Object3D, skip: Object3D[], byLook = true): nu
 	visit(root);
 	let saved = 0;
 	for (const { material, cast, meshes } of buckets.values()) {
-		if (meshes.length < 2) continue;
+		if (meshes.length < 2) {
+			tagAmbient(meshes[0], material);
+			continue;
+		}
 		const byColor = byLook && lookOf(material) !== material.uuid;
 		const merged = mergeGeometries(
 			meshes.map((m) => {
@@ -111,7 +132,12 @@ export const mergeStatic = (root: Object3D, skip: Object3D[], byLook = true): nu
 		const mesh = new Mesh(merged, shared);
 		mesh.castShadow = cast;
 		mesh.receiveShadow = meshes[0].receiveShadow;
-		for (const m of meshes) m.removeFromParent();
+		tagAmbient(mesh, material);
+		for (const m of meshes) {
+			// keep what hangs under a merged mesh (ambient anchors, lights, unmerged meshes) in place
+			for (const c of [...m.children]) root.attach(c);
+			m.removeFromParent();
+		}
 		root.add(mesh);
 		saved += meshes.length - 1;
 	}
