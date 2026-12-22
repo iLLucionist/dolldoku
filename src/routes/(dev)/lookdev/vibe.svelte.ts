@@ -124,8 +124,8 @@ const MOODS: Record<Mood, () => void> = {
 	cozy: () => {
 		Object.assign(vibe.key, {
 			intensity: 2.8,
-			azimuth: -40,
-			elevation: 38,
+			azimuth: 110,
+			elevation: 40,
 			color: '#ffd9ae',
 			softness: 4
 		});
@@ -136,7 +136,7 @@ const MOODS: Record<Mood, () => void> = {
 		vibe.focus.intensity = 0;
 		Object.assign(vibe.bloom, { intensity: 0.45, threshold: 0.9 });
 		Object.assign(vibe.grade, {
-			saturation: 0.1,
+			saturation: 0.16,
 			contrast: 0.1,
 			brightness: 0,
 			vignette: 0.4,
@@ -147,7 +147,7 @@ const MOODS: Record<Mood, () => void> = {
 			floor: '#2a1e18',
 			shadows: '#5a7aa8',
 			highlights: '#ffc890',
-			split: 0.12
+			split: 0.07
 		});
 		vibe.background = '#160f0a';
 	},
