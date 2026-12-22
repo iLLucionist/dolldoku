@@ -2,7 +2,7 @@
  * SPIKE-002 round 4 (throwaway): the theme test. Does one global look (turned lacquered figures,
  * photographed-miniature light, tilt-shift) hold across very different themes? `?theme=` picks one:
  * victorian (default), snow (a Christmas lodge), garden (a Christmas garden), space (a steampunk
- * space station), office (a modern office).
+ * space station), office (a modern office), retro (a 1980s mainframe office).
  * A theme dresses the same house (`HouseDressing`: rooms, walls, furniture, lamps), dresses the same
  * six suspects on the same figure prototype (`figures.ts` kit), and nudges the two moods.
  */
@@ -11,6 +11,7 @@ import { SUSPECTS, type Suspect } from './dolls.ts';
 import { bisque, FIGURES, ROSTER_SCALE } from './figures.ts';
 import type { HouseDressing } from './house.ts';
 import { office } from './theme-office.ts';
+import { retro } from './theme-retro.ts';
 import type { AmbientSpec } from './ambient-core.ts';
 import { garden } from './theme-garden.ts';
 import { snow } from './theme-snow.ts';
@@ -40,7 +41,7 @@ export type LookTheme = {
 /** The Victorian manor: its props place their own anchors (fire, candles, kettle, canary). */
 const VICTORIAN: LookTheme = { id: 'victorian', name: 'Victorian manor', effects: { ambient: {} } };
 /** The themes in the switcher's order. */
-export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office];
+export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office, retro];
 
 const asked =
 	typeof location !== 'undefined' ? new URLSearchParams(location.search).get('theme') : null;
