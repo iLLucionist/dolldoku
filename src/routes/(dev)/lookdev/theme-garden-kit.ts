@@ -51,7 +51,7 @@ const TAU = Math.PI * 2;
 
 /** The garden's paint box: evergreens, bark, terracotta, white glazing bars, the bench's iron green. */
 export const GARDEN = {
-	fir: '#1d4630',
+	fir: '#2a6a40',
 	firDark: '#163824',
 	holly: '#1f4a2e',
 	bark: '#4a3020',
@@ -182,7 +182,7 @@ export const christmasTree = (h: number, seed: number): Group => {
 		return [Math.cos(a) * rr, y, Math.sin(a) * rr];
 	};
 	const baubles = [ceramic('#b8141c'), ceramic(GARDEN.gold), ceramic('#d9dde2')];
-	const n = 64;
+	const n = 110;
 	const lights = beads();
 	return group([
 		mesh(rod(0.05, 0.16, 8), wood(GARDEN.bark)),
@@ -191,11 +191,11 @@ export const christmasTree = (h: number, seed: number): Group => {
 		...Array.from({ length: n }, (_, i) => {
 			const f = i / n;
 			const y = 0.16 + f * (top - 0.26);
-			return knop(0.013, lights[i % lights.length], onTree(y, f * TAU * 7, 0.97), 6);
+			return knop(0.022, lights[i % lights.length], onTree(y, f * TAU * 7, 0.97), 6);
 		}),
-		...Array.from({ length: 22 }, () => {
+		...Array.from({ length: 34 }, () => {
 			const y = 0.18 + r() * (top - 0.36);
-			return knop(0.026, baubles[Math.floor(r() * 3)], onTree(y, r() * TAU, 0.92), 10);
+			return knop(0.036, baubles[Math.floor(r() * 3)], onTree(y, r() * TAU, 0.92), 10);
 		}),
 		mesh(plate(`gdstar${h}`, starOutline(0.09, 0.04), 0.02), glow('#ffe7a0', '#ffb020', 2.6), [
 			0,
