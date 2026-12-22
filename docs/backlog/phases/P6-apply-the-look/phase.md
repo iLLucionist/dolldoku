@@ -29,6 +29,7 @@ The look decided in P1 holds across every seed and theme, with quality settings 
 | [PBI-047](PBI-047-background-table-and-room.md) | Add the table and room background | draft | should | S |
 | [PBI-048](PBI-048-screenshot-regression-tests.md) | Add screenshot regression tests | draft | must | M |
 | [PBI-057](PBI-057-room-focus-lighting.md) | Light the room in focus | draft | should | M |
+| [PBI-063](PBI-063-ambient-animations-per-theme.md) | Animate each theme with cheap ambient effects | draft | should | L |
 
 ## Out of scope
 - New art: P6 applies the P1 look, it doesn't redesign it. A changed `STYLE` needs an ADR.

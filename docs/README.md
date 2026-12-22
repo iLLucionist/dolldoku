@@ -21,6 +21,7 @@ Map of the `docs/` folder. Coding agents start at [CLAUDE.md](../CLAUDE.md) in t
 | [backlog/phases/](backlog/phases/) | One folder per phase (P0–P7): `phase.md` plus its PBIs, bugs and spikes. |
 | [backlog/archive/](backlog/archive/) | Retired docs, such as the prompt that set up this backlog. |
 | [lookdev/mood-board.md](lookdev/mood-board.md) | The art direction's references (links only) and the top 3 that define the look. |
+| [lookdev/aesthetic-layers.md](lookdev/aesthetic-layers.md) | The five aesthetic layers (game, theme, room type, room style, variation): what each owns, where it lives in the backlog, what's missing. |
 | [handover/](handover/) | Handover notes between sessions, e.g. the [look development round 4 brief](handover/2026-12-22-lookdev-round-4.md). |
 
 ## Where do I…

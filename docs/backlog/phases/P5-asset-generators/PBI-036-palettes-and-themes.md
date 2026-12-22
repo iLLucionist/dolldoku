@@ -35,6 +35,17 @@ _Added at refinement._
 ## Technical notes
 - Uses `fork('assets')`, never the puzzle streams ([ADR 0003](../../../decisions/0003-seeded-determinism.md)).
 
+### Room variety (from SPIKE-002 round 5)
+Finishing a theme now covers more than hues and decor ([aesthetic layers](../../../lookdev/aesthetic-layers.md)):
+- **Room styles** per room type, so the ski lodge's rooms aren't the same in every case
+  ([PBI-061](PBI-061-room-styles-within-a-room-type.md)); the palette picks hues per style, inside the role
+  ranges.
+- **Ambient effects** in the theme kit ([PBI-063](../P6-apply-the-look/PBI-063-ambient-animations-per-theme.md))
+  and a **signature prop** per room type ([PBI-064](PBI-064-signature-props-per-room-type.md)).
+- **Ornament readability:** round 5 found the lodge's rim letters unreadable against the snow. The HUD
+  dressing here may colour the rim, plates and shelf, but letters and numbers must pass a contrast check in
+  every theme, by day and by night (with PBI-013's readability checks).
+
 ## Test plan
 _Added at refinement._
 
@@ -42,3 +53,4 @@ _Added at refinement._
 - 2026-12-21 — Created as draft.
 - 2026-12-22 — Owner: the theme also covers the map and HUD dressing (tooltip, plates, shelf, labels, fonts); noted in Scope for refinement.
 - 2026-12-22 — PBI-059 proposes three layers (game aesthetic, theme kit, kind spec); the theme kit here is its middle layer. Q-32 asks which themes prove it.
+- 2026-12-22 — SPIKE-002 round 5: added the "Room variety" note (room styles, ambient effects, signature props, ornament readability; PBI-061, PBI-063, PBI-064). Scope and status unchanged.

@@ -35,6 +35,7 @@ Clue text needs object and furniture phrases; the plan puts `phrase` and `occupi
 ### Q-09 — Room names: unique per case, and how do clues refer to rooms?
 Partly answered: the owner asked for every room to have a name (2026-12-21), and the rules sheet's sample shows one unique name per room, displayed in the room. Still open: can two rooms of the same *type* appear in one case (e.g. two bedrooms with different names)? **Affects:** PBI-015, PBI-020, PBI-021, PBI-030, PBI-033.
 **Proposed:** clues reference a room by id and show its unique name (`Room.label`); a case uses each room type at most once, so names never need disambiguating.
+**Note (2026-12-22, SPIKE-002 round 5):** room styles ([PBI-061](phases/P5-asset-generators/PBI-061-room-styles-within-a-room-type.md)) give two rooms of one type their own look and name ("Blue Bedroom", "Nursery"), which would make repeating a type possible. **Affects also:** PBI-061.
 
 <a id="q-12"></a>
 ### Q-12 — In P3, which route serves the hand-written case, and what does "New case" do?
@@ -91,6 +92,7 @@ The rules sheet shows one example ("Someone in the kitchen stood exactly one row
 ### Q-25 — P5 now has 13 PBIs: keep it, or split the phase?
 Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, and PBI-059 and PBI-060 two more, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
 **Proposed:** keep them in P5, before the generators (they need PBI-037's registry, and every generator depends on them). Alternative: a separate "asset QA" phase between P4 and P5, which would renumber nothing but break the "phases match the plan" convention. **Owner to decide.**
+**Note (2026-12-22, SPIKE-002 round 5):** room styles, outdoor areas and signature props (PBI-061, PBI-062, PBI-064) bring P5 to 16 drafts. A split into an asset pipeline phase and a theme content phase (themes, styles, signature props) now looks more natural than an asset QA phase.
 
 <a id="q-26"></a>
 ### Q-26 — Fix the render setup and first references in P1, or wait until P5?
@@ -126,6 +128,11 @@ In SPIKE-002 the owner asked for free orbit (all the way round, limited tilt), z
 ### Q-33 — Generate assets live in the game, or bake them into files?
 [PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) and the `amandelbrot` CLI ([PBI-060](phases/P5-asset-generators/PBI-060-amandelbrot-asset-cli.md)) can either share one builder that the game runs at load time, or the CLI can bake glTF files the game loads. **Affects:** PBI-037, PBI-043, PBI-059, PBI-060, load time.
 **Proposed:** live: assets are small, every seed should look different, and one shared builder means the tool and the game never drift apart; cache geometry per kind and parameters (PBI-037). Bake only if load time on a phone proves too slow. **Owner to decide.**
+
+<a id="q-34"></a>
+### Q-34 — Does an outdoor area count as a room for the rules and clues?
+SPIKE-002's Christmas garden splits the board into outdoor areas (a fir grove, a glasshouse, a frozen pond, a lawn) behind low hedges and railings. [PBI-062](phases/P5-asset-generators/PBI-062-outdoor-areas-as-room-types.md) makes outdoor areas room types. Open: do they count as rooms for rule 5 (the murderer is the only suspect in the victim's room), "beside" (rule 3) and the room clues; do hedges and railings count as walls; may a board mix indoor rooms and outdoor areas, and if so, where may the outdoor areas go? **Affects:** PBI-062, PBI-030, PBI-033 (clue text), [rules.md](../rules.md).
+**Proposed:** an outdoor area is a room for every rule and clue; hedges, railings and low walls are walls; gates are doors (visual only). Nothing in the logic changes, only the look and the clue preposition ("by the pond", "on the lawn"). A board is either all indoors, all outdoors, or keeps its outdoor areas on the board's edge. **Owner to decide.**
 
 ## Answered
 

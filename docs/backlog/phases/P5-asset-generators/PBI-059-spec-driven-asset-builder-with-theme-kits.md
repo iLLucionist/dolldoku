@@ -115,6 +115,19 @@ _Added at refinement._
 - SPIKE-002 round 4's dolls and hero props are the first targets a spec must reproduce.
 - P5 grows to 13 PBIs with PBI-060: see [Q-25](../../open-questions.md#q-25).
 
+### Room variety (from SPIKE-002 round 5)
+The three layers here grow to five in [aesthetic layers](../../../lookdev/aesthetic-layers.md): game,
+theme, room type, room style, variation. For this PBI that means:
+- A theme kit's room types carry **styles** (floor, walls, lighting, decor, the signature prop's variant),
+  picked per room from the seed ([PBI-061](PBI-061-room-styles-within-a-room-type.md)). Two themes may
+  share room types and differ only in styles and modifier chain (a theme family: the two offices).
+- Kind specs may name **ambient anchors** next to material slots and dressing anchors
+  ([PBI-063](../P6-apply-the-look/PBI-063-ambient-animations-per-theme.md)), and some kinds are a room
+  type's **signature prop** ([PBI-064](PBI-064-signature-props-per-room-type.md)).
+- Room types may be **outdoor** ([PBI-062](PBI-062-outdoor-areas-as-room-types.md)): ground, low boundaries,
+  gates.
+- Variety is measured per kind here; variety between rooms of one type is measured in PBI-061.
+
 ## Test plan
 _Added at refinement._
 
@@ -125,3 +138,6 @@ _Added at refinement._
   colour, texture and shape (office plain, space metal, snow lights and branches). Rewritten around
   prototypes plus a modifier chain; seeded low-discrepancy sampling instead of Mandelbrot for
   parameters (Mandelbrot as a motif source); live generation; the CLI split off as PBI-060.
+- 2026-12-22 — SPIKE-002 round 5: added the "Room variety" note (room styles, ambient anchors, signature
+  props, outdoor room types; PBI-061 to PBI-064, [aesthetic layers](../../../lookdev/aesthetic-layers.md)).
+  Scope and status unchanged.
