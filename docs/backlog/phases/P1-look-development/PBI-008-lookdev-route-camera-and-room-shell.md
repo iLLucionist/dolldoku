@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-005, PBI-007]
 plan_ref: "Phase 1 → What to build (board, house, camera); Phase 3 → Scene (camera)"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-008 — Build the lookdev route, camera rig and room shell
@@ -59,3 +59,4 @@ As the developer, I want the golden room's empty shell on its own route with the
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-22 — Refined from SPIKE-002 round 4: the owner chose a high iso as the main view (57° above the table, 33° from straight down; the spike's Iso button and Reset), with Top as the map view. At that angle the `lower` cutaway is enough: no x-ray hole. Framing min(w, h) / 7.8. See Q-31 for orbit.

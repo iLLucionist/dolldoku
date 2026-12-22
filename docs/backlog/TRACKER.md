@@ -5,7 +5,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: SPIKE-002 round 4, art direction ([handover](../handover/2026-12-22-lookdev-round-4.md), [mood board](../lookdev/mood-board.md))
+- In progress: none (SPIKE-002 in review after round 4: waiting for the owner's verdict and the five-second test; [findings](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md), [mood board](../lookdev/mood-board.md))
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014 `ready`, PBI-058 `draft`) and P2 (PBI-015 to PBI-020, `ready`)
 - Blocked: none
@@ -32,11 +32,11 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-004](phases/P0-project-setup/PBI-004-add-ci-workflow.md) | Add a CI workflow for lint, type-check and tests | P0 | ready | must | S | opus-medium | PBI-003 | 2026-12-21 |
 | [PBI-005](phases/P0-project-setup/PBI-005-show-an-empty-3d-canvas.md) | Show an empty 3D canvas with an orthographic camera | P0 | ready | must | S | opus-medium | PBI-002 | 2026-12-21 |
 | [PBI-006](phases/P0-project-setup/PBI-006-tracker-script.md) | Rebuild the tracker from front matter | P0 | ready | must | M | opus-medium | PBI-003 | 2026-12-21 |
-| [PBI-007](phases/P1-look-development/PBI-007-collect-a-mood-board.md) | Collect a mood board | P1 | ready | must | S | opus-medium | — | 2026-12-21 |
-| [PBI-008](phases/P1-look-development/PBI-008-lookdev-route-camera-and-room-shell.md) | Build the lookdev route, camera rig and room shell | P1 | ready | must | L | opus-medium | PBI-005, PBI-007 | 2026-12-21 |
+| [PBI-007](phases/P1-look-development/PBI-007-collect-a-mood-board.md) | Collect a mood board | P1 | ready | must | S | opus-medium | — | 2026-12-22 |
+| [PBI-008](phases/P1-look-development/PBI-008-lookdev-route-camera-and-room-shell.md) | Build the lookdev route, camera rig and room shell | P1 | ready | must | L | opus-medium | PBI-005, PBI-007 | 2026-12-22 |
 | [PBI-009](phases/P1-look-development/PBI-009-hand-build-furniture.md) | Hand-build the furniture | P1 | ready | must | L | opus-medium | PBI-008 | 2026-12-21 |
 | [PBI-010](phases/P1-look-development/PBI-010-hand-build-objects-and-board-labels.md) | Hand-build objects, room names and board labels | P1 | ready | must | M | opus-medium | PBI-008 | 2026-12-21 |
-| [PBI-011](phases/P1-look-development/PBI-011-hand-build-peg-figures.md) | Hand-build the peg figures | P1 | ready | must | M | opus-medium | PBI-009 | 2026-12-21 |
+| [PBI-011](phases/P1-look-development/PBI-011-hand-build-peg-figures.md) | Hand-build the peg figures | P1 | ready | must | M | opus-medium | PBI-009 | 2026-12-22 |
 | [PBI-012](phases/P1-look-development/PBI-012-lighting-and-post-processing.md) | Light the scene and add post-processing | P1 | ready | must | L | opus-high | PBI-008 | 2026-12-21 |
 | [PBI-013](phases/P1-look-development/PBI-013-style-switchboard-and-readability-checks.md) | Add the style switchboard and readability checks | P1 | ready | must | L | opus-medium | PBI-009, PBI-010, PBI-011, PBI-012 | 2026-12-21 |
 | [PBI-014](phases/P1-look-development/PBI-014-lock-the-look.md) | Lock the look in code | P1 | ready | must | L | opus-medium | PBI-013 | 2026-12-21 |
@@ -91,7 +91,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | ID | Title | Phase | Status | Severity / timebox | Model |
 |----|-------|-------|--------|--------------------|-------|
 | [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | done | timebox 2h | opus-medium |
-| [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | in-progress | timebox 1h + 2h + 3h + 4h | opus-medium |
+| [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h + 4h | opus-medium |
 
 ## Open questions
 See [open-questions.md](open-questions.md): 24 open, 9 answered.
