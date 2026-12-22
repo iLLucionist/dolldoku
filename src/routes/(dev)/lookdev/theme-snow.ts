@@ -30,7 +30,8 @@
  * of step and its star twinkles, the lit firs outside breathe too; the hearth burns with live tongues,
  * sparks up the flue and firelight flickering on the hearthstone and rug (the baked flames step aside);
  * glühwein steams on the cookstove, the kettle puffs now and then, the firebox flickers; every candle
- * and lantern flame wavers.
+ * and lantern flame wavers. Round 2 (`theme-snow-ambient.ts`): the nursery rocking horse rocks now and
+ * then and the stockings over the fire sway, as top-layer copies while the baked ones step aside.
  */
 import { type Material, MeshStandardMaterial } from 'three';
 import {
@@ -49,6 +50,7 @@ import { fabric, painted, wood } from './kit.ts';
 import { jitter, lay } from './story.ts';
 import { braided, damask, gingham, persian, ragRunner, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
+import { swingers } from './theme-snow-ambient.ts';
 import { snowCast } from './theme-snow-cast.ts';
 import {
 	bearRug,
@@ -481,5 +483,9 @@ export const snow: LookTheme = {
 	},
 	mood,
 	// ambient: the anchors in the pieces do it all (tree lights, hearth, stove, candles, lanterns)
-	effects: { snowfall: true, dropPuff: true, ambient: { defaults: { glow: { day: 0.3 } } } }
+	effects: {
+		snowfall: true,
+		dropPuff: true,
+		ambient: { defaults: { glow: { day: 0.3 } }, hooks: [swingers] }
+	}
 };

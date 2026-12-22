@@ -29,6 +29,7 @@ import { fabric, painted } from './kit.ts';
 import { jitter, lay } from './story.ts';
 import { checker, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
+import { retroAmbient } from './theme-retro-ambient.ts';
 import { retroCast } from './theme-retro-cast.ts';
 import {
 	at3,
@@ -38,6 +39,8 @@ import {
 	credenza,
 	deskPhone,
 	desk,
+	deskFan,
+	sized,
 	diskUnit,
 	executiveChair,
 	filingCabinet,
@@ -213,7 +216,8 @@ const computerRoom = (): Object3D[] => [
 	...[-1.7, -1.35, -1.0].map((z, i) => at3(diskUnit(i), [2.34, F, z], -PI / 2)),
 	at3(operatorConsole(3), [1.3, F, -1.5]),
 	at3(swivelChair(RETRO.slate), [1.3, F, -1.06], PI + jitter(1.3, -1.06, 0.3)),
-	at3(linePrinter(), [0.95, F, -0.18]),
+	// against the partition wall, between cells, so a doll on (1, 0) doesn't stand in it
+	at3(linePrinter(), [0.66, F, -0.72], PI / 2),
 	// story: a reel dropped, its tape unspooled across the floor; a floor tile lifted over the void
 	at3(unspooledTape(17), [1.55, F, -0.85], 0.4),
 	at3(liftedTile(), [2.125, F + 0.001, 0.125])
@@ -242,6 +246,7 @@ const managerOffice = (): Object3D[] => [
 	at3(visitorChair('#7a5a3a'), [1.22, F, 1.62], PI + jitter(1.22, 1.62, 0.2)),
 	at3(visitorChair('#7a5a3a'), [1.8, F, 1.64], PI + 0.25),
 	at3(credenza(0.9), [-0.38, F, 1.9], PI / 2),
+	at3(sized(deskFan(), 1.5), [-0.38, F + 0.29, 2.15], PI / 2 + 0.3),
 	at3(filingCabinet('#8a8478'), [2.33, F, 1.85], -PI / 2),
 	at3(rubberPlant(13), [2.28, F, 2.3]),
 	at3(rubberPlant(15, 0.7), [-0.3, F, 2.32]),
@@ -363,6 +368,6 @@ export const retro: LookTheme = {
 		bramble: { name: 'Mrs Bramble', role: 'the supervisor' }
 	},
 	mood,
-	// ambient: CRT pages, stepping tape reels, lamp fields, a flickering strip light, percolator steam (anchored in the props)
-	effects: { ambient: {} }
+	// ambient: terminals, tape drives, lamp panels, strip light, percolator (props); printer, fan, clocks (hook)
+	effects: { ambient: { hooks: [retroAmbient] } }
 };

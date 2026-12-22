@@ -34,7 +34,14 @@
  *   (`deck-viewport`, with shooting stars) and each porthole (`deck-porthole`, `quarters-porthole`,
  *   `galley-porthole`); `screen` (mode scope) on the console scopes (`deck-console-N-scope`); `spin`
  *   on each mainframe's reels (`…-reels`, stepping); `hide` on the static lamp lenses
- *   (`lamp-glass`), which the running lamps replace.
+ *   (`lamp-glass`) and the static gauge needles (`needle`), which the running effects replace.
+ * - round 2: `needle` anchors on every live gauge (consoles, mainframes, the reactor, the boiler and
+ *   the range), turned by one hook; a `capsule` anchor on the pneumatic post along the left wall; a
+ *   `mover` (the brass automaton, `space-automaton`) circling the reactor core; and a hook for the
+ *   airships and comets passing the great viewport (theme-space-fx.ts).
+ * Every effect has a `label` for the per-theme switches: Console lamps, Beacons, Viewport stars,
+ * Scopes, Tape reels, Aether core, Galley stove, Steam valve, Tesla coil, Gauge needles, Pneumatic
+ * post, Automaton, Passing ships.
  */
 import {
 	type Material,
@@ -54,6 +61,7 @@ import {
 	type RoomDef,
 	rugAt
 } from './house.ts';
+import { anchor as point } from './ambient.ts';
 import { brass, ceramic, copper, iron, leather, painted } from './kit.ts';
 import { droppedPapers, fallenPan, jitter, spill } from './story.ts';
 import { checker, marble, metro, persian, tiled } from './textures.ts';
@@ -75,6 +83,7 @@ import {
 	hatch,
 	lockers,
 	platform,
+	pneumaticLine,
 	reactor,
 	rib
 } from './theme-space-hull.ts';
@@ -100,6 +109,7 @@ import {
 	tornChart,
 	tubeRack
 } from './theme-space-kit.ts';
+import { patrol } from './theme-space-fx.ts';
 import { deckPlates, deepSpace, hullPanels, vista } from './theme-space-panels.ts';
 import { buttoned, type Floor, louvred, plating, treadPlate } from './theme-space-tex.ts';
 import { washstand } from './victorian.ts';
@@ -217,7 +227,8 @@ const hangs = (): Partial<Record<number, Hang[]>> => {
 			},
 			{ o: rib(1.42), along: -1.0, y: 0 },
 			{ o: rib(1.42), along: 1.55, y: 0 },
-			{ o: pipeRun(4.6, 82), along: 0, y: 1.3 }
+			{ o: pipeRun(4.6, 82), along: 0, y: 1.3 },
+			{ o: pneumaticLine(4.1), along: 0.1, y: 1.1 }
 		],
 		// front and right walls (lowered in the main view): ribs and a cable tray for the other views
 		2: [
@@ -307,6 +318,21 @@ export const spaceHouse = (): HouseDressing => {
 		at(fallenPan(57), -1.55, 1.15),
 		// reactor room: the core, two mainframes and a console, the boiler, the Tesla coil
 		at(reactor(81), 1.0, 1.55),
+		// ambient: a small brass automaton circling the core on its rounds
+		at(
+			point('mover', {
+				label: 'Automaton',
+				model: 'space-automaton',
+				mode: 'loop',
+				points: patrol(0.74),
+				scale: 2.6,
+				speed: 0.09,
+				dip: [7, 15],
+				night: 0.6
+			}),
+			1.0,
+			1.55
+		),
 		...[1.72, 2.1].map((x, i) => at(mainframe(87 + i, `reactor-mainframe-${i + 1}`), x, 0.65)),
 		at(consoleDesk(0.4, 91, 'reactor-console', 2), 2.3, 1.55, -pi / 2),
 		at(boiler(63, true), 2.2, 2.22, -pi / 2),

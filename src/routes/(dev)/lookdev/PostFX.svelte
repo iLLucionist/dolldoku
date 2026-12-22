@@ -42,6 +42,7 @@
 		buildHandShadow,
 		buildLayerCache,
 		handScene,
+		sceneColor,
 		sceneDepth
 	} from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
@@ -386,7 +387,10 @@
 			renderer.autoClear = false;
 			renderer.setRenderTarget(null);
 			renderer.clear();
+			sceneColor.uSceneColor.value = output?.texture ?? null;
 			if (output) blit.draw(renderer, output.texture);
+			// round 5: an idling doll, lifted out of the cached house, drawn over it with the house's lights
+			topLayer.idle?.(renderer, camera.current);
 			const az = (vibe.key.azimuth * Math.PI) / 180;
 			// a steep light, so the shadow lands near the hand and shows its height (Black & White)
 			const el = (Math.max(vibe.key.elevation, 62) * Math.PI) / 180;

@@ -65,6 +65,7 @@ export const stripLight = (len: number, name: string, allNight = false, flicker 
 					anchor(
 						'glow',
 						{
+							label: 'Strip light',
 							radius: [len * 0.6, 0.25],
 							color: '#e8f8e8',
 							strength: 0.3,
@@ -93,6 +94,7 @@ export const wallClock = (): Group => {
 		face,
 		hand(0.05, 0.008, -2.2, 0.034),
 		hand(0.07, 0.005, 0.6, 0.036),
+		anchor('clockhand', { label: 'Wall clocks' }, [0, 0, 0.037]),
 		...Array.from({ length: 12 }, (_, i) => {
 			const a = (i / 12) * TAU;
 			const t = small(rbox(0.004, 0.012, 0.002, 0.001), ink, [
@@ -132,6 +134,7 @@ export const statusBoard = (w: number, h: number): Group =>
 		anchor(
 			'lamps',
 			{
+				label: 'Lamp panels',
 				points: [-0.31, -0.155, 0, 0.155, 0.31].flatMap((x) =>
 					[0.78, 0.22].map((v): V3 => [x * w, v * h, 0.014])
 				),

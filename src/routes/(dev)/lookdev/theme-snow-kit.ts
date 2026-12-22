@@ -160,8 +160,16 @@ export const lantern = (): Group => {
 		),
 		ring(0.04, 0.003, iron(), [0, 0.19, 0], 12).rotateX(Math.PI / 2),
 		// a wick flame inside the globe and its light wavering around the foot (ambient layer)
-		anchor('flame', { width: 0.016, height: 0.04, speed: 0.7, nudge: 0.045 }, [0, 0.07, 0]),
-		anchor('glow', { radius: 0.12, color: '#ffb050', strength: 0.2, lift: 0.002 }, [0, 0, 0])
+		anchor(
+			'flame',
+			{ label: 'Lanterns', width: 0.016, height: 0.04, speed: 0.7, nudge: 0.045 },
+			[0, 0.07, 0]
+		),
+		anchor(
+			'glow',
+			{ label: 'Lanterns', radius: 0.12, color: '#ffb050', strength: 0.2, lift: 0.002 },
+			[0, 0, 0]
+		)
 	]);
 };
 
@@ -671,6 +679,7 @@ export const cookstove = (): Group => {
 		anchor(
 			'steam',
 			{
+				label: 'Glühwein',
 				count: 12,
 				life: 2.6,
 				rise: 0.3,
@@ -685,6 +694,7 @@ export const cookstove = (): Group => {
 		anchor(
 			'steam',
 			{
+				label: 'Cookstove',
 				count: 6,
 				life: 1.6,
 				rise: 0.18,
@@ -698,16 +708,16 @@ export const cookstove = (): Group => {
 			[-0.13, 0.55, 0.02]
 		),
 		// the firebox glowing through its grille, its light flickering on the flagstones in front
-		anchor('glow', { radius: [0.12, 0.1], color: '#ff6a1a', strength: 0.45, wall: true }, [
-			0.13,
-			0.22,
-			d / 2 + 0.008
-		]),
-		anchor('glow', { radius: [0.24, 0.18], color: '#ff8030', strength: 0.2, lift: 0.014 }, [
-			0.13,
-			0,
-			d / 2 + 0.2
-		]),
+		anchor(
+			'glow',
+			{ label: 'Cookstove', radius: [0.12, 0.1], color: '#ff6a1a', strength: 0.45, wall: true },
+			[0.13, 0.22, d / 2 + 0.008]
+		),
+		anchor(
+			'glow',
+			{ label: 'Cookstove', radius: [0.24, 0.18], color: '#ff8030', strength: 0.2, lift: 0.014 },
+			[0.13, 0, d / 2 + 0.2]
+		),
 		// warming shelf and pans
 		block([w, 0.02, 0.1], im, [0, 0.68, -d / 2 + 0.05], 0.004),
 		...[-1, 1].map((s) =>
@@ -1150,7 +1160,7 @@ export const lodgeWindow = (w: number, h: number, o: LodgeDressing): Group => {
 		block([w + 0.14, 0.03, 0.15], o.trim, [0, -0.03, 0.06], 0.008),
 		mesh(rod(0.012, 0.07, 8), painted('#f6f0e2', undefined, 0.6), [w / 2 - 0.08, 0, 0.08]),
 		knop(0.009, glow('#ffe0a0', '#ffb050', 3), [w / 2 - 0.08, 0.08, 0.08], 6),
-		anchor('flame', { width: 0.014, height: 0.03, speed: 0.8, nudge: 0.012 }, [
+		anchor('flame', { label: 'Candles', width: 0.014, height: 0.03, speed: 0.8, nudge: 0.012 }, [
 			w / 2 - 0.08,
 			0.078,
 			0.08

@@ -55,7 +55,9 @@ import {
 
 export type Slot = 'face' | 'gloss' | 'matte' | 'wood' | 'metal';
 export type Fab = { slot: Slot; color: string };
-export type Part = { geo: BufferGeometry; slot: Slot };
+/** An arm's joints in figure space: the shoulder it swings from and the wrist (for idle gestures). */
+export type Rig = { shoulder: V3; wrist: V3 };
+export type Part = { geo: BufferGeometry; slot: Slot; rig?: Rig };
 
 const SLOTS: Slot[] = ['face', 'gloss', 'matte', 'wood', 'metal'];
 const TAU = Math.PI * 2;
@@ -147,13 +149,16 @@ export const arm = (
 	sleeve: Fab,
 	hand: Fab,
 	forearm: Fab = sleeve
-): Part[] => [
-	piece(sphere(r * 1.05, 12, 8), sleeve, { at: sh }),
-	piece(limb(sh, el, r, r * 0.92, 12), sleeve),
-	piece(sphere(r * 0.92, 12, 8), forearm, { at: el }),
-	piece(limb(el, wr, r * 0.92, r * 0.8, 12), forearm),
-	piece(sphere(r * 0.95, 12, 8), hand, { at: wr, scale: [0.9, 1.1, 1] })
-];
+): Part[] => {
+	const rig: Rig = { shoulder: sh, wrist: wr };
+	return [
+		piece(sphere(r * 1.05, 12, 8), sleeve, { at: sh }),
+		piece(limb(sh, el, r, r * 0.92, 12), sleeve),
+		piece(sphere(r * 0.92, 12, 8), forearm, { at: el }),
+		piece(limb(el, wr, r * 0.92, r * 0.8, 12), forearm),
+		piece(sphere(r * 0.95, 12, 8), hand, { at: wr, scale: [0.9, 1.1, 1] })
+	].map((p) => ({ ...p, rig }));
+};
 
 /** A trousered leg with a shoe. */
 export const leg = (x: number, top: number, r: number, f: Fab): Part[] => [
@@ -427,28 +432,87 @@ const disposeMaterial = (m: Material): void => {
 	m.dispose();
 };
 
-/** Builds a figure: base plus body parts, merged into one mesh per used material. */
-export const figure = (color: string, body: Part[], face: Face, baseR = 0.095): Group => {
-	const parts = [...base(color, baseR), ...body];
-	const mats = materials(face, parseInt(color.slice(1), 16));
-	const g = new Group();
+/** Merges parts into one mesh per used material under `parent`; returns the slots it used. */
+const mergeInto = (
+	parts: Part[],
+	mats: Record<Slot, Material>,
+	parent: Group,
+	shift?: V3
+): Set<Slot> => {
+	const used = new Set<Slot>();
 	for (const slot of SLOTS) {
 		const ps = parts.filter((p) => p.slot === slot);
-		if (!ps.length) {
-			disposeMaterial(mats[slot]);
-			continue;
-		}
+		if (!ps.length) continue;
+		used.add(slot);
 		const merged = mergeGeometries(
 			ps.map((p) => p.geo),
 			false
 		);
 		for (const p of ps) p.geo.dispose();
 		if (!merged) throw new Error(`figures: could not merge ${slot}`);
+		if (shift) merged.translate(-shift[0], -shift[1], -shift[2]);
 		const mesh = new Mesh(merged, mats[slot]);
 		mesh.castShadow = true;
 		mesh.receiveShadow = true;
-		g.add(mesh);
+		parent.add(mesh);
 	}
+	return used;
+};
+
+/**
+ * True when the arm holds something: its hand is raised or held out in front (a tray, a duster, a
+ * rolling pin), or a small part (a bag's handle) touches the hand. Only a hand hanging free at the
+ * side may gesture; a prop would float off if its arm moved.
+ */
+const holds = (rig: Rig, parts: Part[]): boolean => {
+	const [, sy, sz] = rig.shoulder;
+	const [wx, wy, wz] = rig.wrist;
+	if (wz - sz > 0.05 || wy > sy - 0.06) return true;
+	return parts.some((p) => {
+		if (p.rig) return false;
+		p.geo.computeBoundingBox();
+		const b = p.geo.boundingBox!;
+		if (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) > 0.12) return false;
+		const pos = p.geo.attributes.position;
+		for (let i = 0; i < pos.count; i++)
+			if (Math.hypot(pos.getX(i) - wx, pos.getY(i) - wy, pos.getZ(i) - wz) < 0.012) return true;
+		return false;
+	});
+};
+
+/**
+ * Builds a figure: base plus body parts, merged into one mesh per used material. An arm whose hand
+ * is free becomes its own pivot (`armL` / `armR`, at the shoulder, `userData.wrist` relative
+ * to it) so a doll can raise it or scratch its nose; an arm holding a prop stays in the body.
+ */
+export const figure = (color: string, body: Part[], face: Face, baseR = 0.095): Group => {
+	const parts = [...base(color, baseR), ...body];
+	const mats = materials(face, parseInt(color.slice(1), 16));
+	const g = new Group();
+	const free = [...new Set(parts.flatMap((p) => (p.rig ? [p.rig] : [])))].filter(
+		(r) => !holds(r, parts)
+	);
+	const used = mergeInto(
+		parts.filter((p) => !p.rig || !free.includes(p.rig)),
+		mats,
+		g
+	);
+	for (const rig of free) {
+		const [sx, sy, sz] = rig.shoulder;
+		const pivot = new Group();
+		pivot.name = sx > 0 ? 'armL' : 'armR'; // the figure faces +z: its left is +x
+		pivot.position.set(sx, sy, sz);
+		pivot.userData.wrist = [rig.wrist[0] - sx, rig.wrist[1] - sy, rig.wrist[2] - sz];
+		for (const s of mergeInto(
+			parts.filter((p) => p.rig === rig),
+			mats,
+			pivot,
+			rig.shoulder
+		))
+			used.add(s);
+		g.add(pivot);
+	}
+	for (const slot of SLOTS) if (!used.has(slot)) disposeMaterial(mats[slot]);
 	return g;
 };
 

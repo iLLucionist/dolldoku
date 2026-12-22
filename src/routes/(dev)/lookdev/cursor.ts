@@ -2,7 +2,14 @@
  * SPIKE-002 (throwaway): what the hand cursor should show, shared between the board (Room), the
  * suspects and the hand (Cast) and the top layer (PostFX). Plain mutable objects, read every frame.
  */
-import { Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
+import {
+	type Camera,
+	Matrix4,
+	type Object3D,
+	Quaternion,
+	Vector3,
+	type WebGLRenderer
+} from 'three';
 import type { Shelf } from './shelf.ts';
 
 /** What the top layer draws a shadow for (the hand and a carried doll), and how dark (0 = none). */
@@ -10,7 +17,9 @@ export const topLayer = {
 	casters: [] as Object3D[],
 	shadow: 0,
 	/** The bookcase: its own scene and perspective camera, drawn between the overlay and the hand. */
-	shelf: null as Shelf | null
+	shelf: null as Shelf | null,
+	/** Round 5: draws an idling doll over the cached house, before the overlay (Cast sets it, PostFX calls it). */
+	idle: null as ((r: WebGLRenderer, cam: Camera) => void) | null
 };
 
 /** The house's solid meshes the hand hovers over (set by Room, with a BVH for fast raycasts). */

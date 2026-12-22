@@ -223,6 +223,7 @@ export const buildBurstPool = (N = 240) => {
 	const effect: AmbientEffect = {
 		object: points,
 		kind: 'custom',
+		label: '',
 		update: (t) => {
 			if (live <= 0) return;
 			live = 0;

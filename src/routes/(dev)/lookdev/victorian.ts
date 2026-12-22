@@ -7,7 +7,9 @@
  * the floor point under the piece's center, front facing +z (wall pieces: back on z = 0).
  * Everything is static; the house merges it into a few meshes per material. Round 5: pieces with
  * motion place ambient anchors (`ambient.ts`): candle flames, the parlour fire with embers and a
- * flickering hearth glow, steam from the kitchen kettle, the canary hopping in its cage.
+ * flickering hearth glow, steam from the kitchen kettle, the canary hopping in its cage. Round 2 of
+ * the animations (`victorian-ambient.ts`): the cat on the parlour hearth rug, the moth at the library's
+ * standard lamp, and a window's curtains stirring in a draught (`Dressing.draught`).
  */
 import type { Group, Material, Mesh, Object3D, Texture } from 'three';
 import { books, knob, legs } from './furniture.ts';
@@ -196,12 +198,16 @@ export type Dressing = {
 	trim: Material;
 	cafe?: Material;
 	sill: number;
+	/** The curtains stir in a draught now and then (ambient 'Curtains'): the drapes, or the café curtain. */
+	draught?: boolean;
 };
 
 /**
  * A Victorian two-over-two sash window for a `w` × `h` hole: glass plane at z = 0 (mid-wall), room
  * on +z (face at z = 0.05). Deep sill, architrave, and either full-length drapes with tie-backs and a
- * pelmet, or a café curtain (kitchen). `sill` is the opening's height above the floor.
+ * pelmet, or a café curtain (kitchen). `sill` is the opening's height above the floor. With
+ * `draught`, each drape (or the café curtain) gets a `draught` anchor at its foot (`victorian-ambient.ts`
+ * stirs it).
  */
 export const sashWindow = (w: number, h: number, o: Dressing): Group => {
 	const frameM = painted('#f2ebdc');
@@ -227,7 +233,16 @@ export const sashWindow = (w: number, h: number, o: Dressing): Group => {
 	if (o.cafe) {
 		parts.push(
 			bar(0.006, w + 0.06, brass(), [0, h * 0.5, face + 0.05], 'x'),
-			mesh(curtain(w + 0.04, h * 0.5 - 0.02, 5), o.cafe, [0, 0.0, face + 0.05], 0, false)
+			mesh(curtain(w + 0.04, h * 0.5 - 0.02, 5), o.cafe, [0, 0.0, face + 0.05], 0, false),
+			...(o.draught
+				? [
+						anchor(
+							'draught',
+							{ label: 'Curtains', w: w + 0.04, len: h * 0.5 - 0.02, folds: 5, swing: 0.35 },
+							[0, 0, face + 0.05]
+						)
+					]
+				: [])
 		);
 	} else {
 		const dw = 0.26;
@@ -244,6 +259,15 @@ export const sashWindow = (w: number, h: number, o: Dressing): Group => {
 					0,
 					false
 				),
+				...(o.draught
+					? [
+							anchor(
+								'draught',
+								{ label: 'Curtains', w: dw, len, pinch: 0.42, toward: (s * dw) / 2, side: s },
+								[s * (w / 2 + dw / 2 - 0.02), -o.sill + 0.01, face + 0.06]
+							)
+						]
+					: []),
 				// tie-back: a gilt rosette with a tassel
 				knop(0.016, gilt(), [s * (w / 2 + dw - 0.03), -o.sill + len * 0.4, face + 0.08], 6),
 				bar(
@@ -308,7 +332,9 @@ export const standardLamp = (shade: string, fringeC: string): Group =>
 			wood('#3a1c12')
 		),
 		mesh(turnedLeg(0.76, 0.02), brass(), [0, 0.06, 0]),
-		fringedShade(0.15, 0.08, 0.17, shade, fringeC, [0, 0.78, 0])
+		fringedShade(0.15, 0.08, 0.17, shade, fringeC, [0, 0.78, 0]),
+		// ambient: a moth circling the shade at night (victorian-ambient.ts)
+		anchor('moth', { label: 'Moth' }, [0, 0.86, 0])
 	]);
 
 /** A bedside lamp: a bulbous ceramic base and a small fringed shade. Light at y ≈ 0.25. */
@@ -371,7 +397,7 @@ export const oilLamp = (font: string): Group =>
 
 /** A candle's flame for the ambient layer, standing on the wick at `at`. */
 const candleFlame = (at: V3): Object3D =>
-	anchor('flame', { width: 0.014, height: 0.038, nudge: 0.012, speed: 0.8 }, at);
+	anchor('flame', { label: 'Candles', width: 0.014, height: 0.038, nudge: 0.012, speed: 0.8 }, at);
 
 /** A pair of brass candlesticks with candles at ±x (mantels, pianos). */
 const candlesticks = (x: number, y: number, z: number): Object3D[] =>
@@ -981,12 +1007,12 @@ export const range = (): Group => {
 		),
 		...candlesticks(0.4, 0.765, -d / 2 + 0.06).slice(4),
 		// ambient: steam curling from the kettle's spout, the firebox's glow flickering on the floor
-		anchor('steam', { wind: [0.05, 0, 0] }, [-0.075, 0.56, 0]),
-		anchor('glow', { radius: [0.22, 0.16], strength: 0.22, color: '#ff7a2a' }, [
-			0,
-			0,
-			d / 2 + 0.16
-		]),
+		anchor('steam', { label: 'Kettle', wind: [0.05, 0, 0] }, [-0.075, 0.56, 0]),
+		anchor(
+			'glow',
+			{ label: 'Range glow', radius: [0.22, 0.16], strength: 0.22, color: '#ff7a2a' },
+			[0, 0, d / 2 + 0.16]
+		),
 		bar(0.006, w + 0.1, brass(), [0, 0.715, -d / 2 + 0.05], 'x', 6),
 		...panAt(-0.24, 0.07, 0),
 		...panAt(-0.06, 0.055, 1),
@@ -1195,7 +1221,8 @@ export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Obje
 	const g = gilt();
 	// the baked flames hide while the animated fire runs
 	const bakedFire = tagged(glow('#ffb35c', '#ff8a2a', 3.2), 'victorian:fire', 'hide', {
-		for: 'flame'
+		for: 'flame',
+		label: 'Fireplace'
 	});
 	const archTop = (wd: number, hh: number, n = 10): P => [
 		[-wd / 2, 0],
@@ -1252,6 +1279,7 @@ export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Obje
 		anchor(
 			'flame',
 			{
+				label: 'Fireplace',
 				tongues: 8,
 				width: 0.075,
 				height: 0.2,
@@ -1263,9 +1291,19 @@ export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Obje
 			},
 			[0, 0.085, -0.005]
 		),
-		anchor('embers', { spread: 0.07, rise: 0.3, nudge: 0.01 }, [0, 0.12, -0.02]),
-		anchor('glow', { radius: [0.55, 0.38], strength: 0.22 }, [0, 0, 0.3]),
-		anchor('glow', { radius: [0.2, 0.18], strength: 0.25, wall: true }, [0, 0.16, -0.058]),
+		anchor(
+			'embers',
+			{ label: 'Fireplace', spread: 0.07, rise: 0.3, nudge: 0.01 },
+			[0, 0.12, -0.02]
+		),
+		anchor('glow', { label: 'Fireplace', radius: [0.55, 0.38], strength: 0.22 }, [0, 0, 0.3]),
+		anchor(
+			'glow',
+			{ label: 'Fireplace', radius: [0.2, 0.18], strength: 0.25, wall: true },
+			[0, 0.16, -0.058]
+		),
+		// ambient: the cat loafing on the hearth rug (victorian-ambient.ts; it is the only copy)
+		anchor('cat', { label: 'Cat', gaze: -0.6 }, [-0.55, 0, 0.37], (Math.PI * 3) / 4),
 		mesh(slab(w + 0.16, 0.26, 0.02, 0.01), hearth, [0, 0, 0.12]),
 		bar(0.008, w - 0.04, brass(), [0, 0.05, 0.22], 'x', 6),
 		...[-1, 1].map((s) => bar(0.008, 0.14, brass(), [s * (w / 2 - 0.02), 0.05, 0.15], 'z', 6)),
@@ -1540,6 +1578,7 @@ export const birdcage = (): Group => {
 		ring(0.015, 0.003, b, [0, y0 + ch + 0.13, 0], 8).rotateX(Math.PI / 2),
 		bar(0.003, rr * 1.6, wood('#8a5a32'), [0, y0 + 0.09, 0], 'x', 4),
 		anchor('mover', {
+			label: 'Canary',
 			model: 'canary',
 			mode: 'perch',
 			points: [

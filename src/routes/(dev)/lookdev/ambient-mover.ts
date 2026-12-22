@@ -26,6 +26,7 @@ import {
 	Vector3
 } from 'three';
 import { rng } from './dolls.ts';
+import { occludeByHouse } from './toplayer.ts';
 import {
 	AMBIENT,
 	type AmbientEffect,
@@ -182,6 +183,8 @@ export const mover = (a: AnchorInfo): AmbientEffect | null => {
 	const root = new Group();
 	root.add(model);
 	const mats = materialsOf(model);
+	// hidden behind walls and furniture like every effect (unless the model's author already did it)
+	for (const { m } of mats) if (!m.customProgramCacheKey().includes('occlude')) occludeByHouse(m);
 	const nightK = param(p, 'night', 0.55);
 	let wasNight: boolean | null = null;
 	const r = rng(a.seed);

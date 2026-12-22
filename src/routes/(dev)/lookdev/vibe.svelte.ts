@@ -11,6 +11,9 @@ export type LabelStyle = 'world' | 'screen' | 'badges';
 const reducedMotion =
 	typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** No animation switched off yet (typed, so labels can be added as keys). */
+const noSwitches: Record<string, boolean> = {};
+
 /** Widens a literal to its union type, so the panel can switch it. */
 const widen = <T>(v: T): T => v;
 
@@ -42,25 +45,14 @@ export const vibe = $state({
 	msaa: 0,
 	/**
 	 * Theme effects. Round 4 (Christmas): falling snow on or off. Round 5: the ambient animations
-	 * (`ambient.ts`) on or off, and a switch per kind. Both start off under prefers-reduced-motion.
+	 * (`ambient.ts`) on or off; round 2: `kinds` holds a switch per animation label ('Fireplace':
+	 * false; a missing label is on), loaded and saved per theme by the page. Snow and the ambient
+	 * layer start off under prefers-reduced-motion.
 	 */
 	fx: {
 		snow: !reducedMotion,
 		ambient: !reducedMotion,
-		kinds: {
-			flame: true,
-			glow: true,
-			embers: true,
-			steam: true,
-			smoke: true,
-			lamps: true,
-			arc: true,
-			stars: true,
-			screen: true,
-			spin: true,
-			mover: true,
-			custom: true
-		}
+		kinds: noSwitches
 	},
 	/**
 	 * Round 4: the house picture's resolution. `budget`: at most this many megapixels (the canvas is

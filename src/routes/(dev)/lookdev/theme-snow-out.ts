@@ -213,8 +213,16 @@ export const lampPost = (h = 1.0): Group => {
 		knop(0.016, im, [0, ly + 0.225, 0], 6),
 		group([bigWreath(0.06, 31, false)], [0, 0.4, 0.018]),
 		// the lantern's flame and its light wavering on the snow (ambient layer)
-		anchor('flame', { width: 0.022, height: 0.055, speed: 0.7, nudge: 0.06 }, [0, ly + 0.03, 0]),
-		anchor('glow', { radius: 0.38, color: '#ffb050', strength: 0.18, lift: 0.006 }, [0, 0, 0])
+		anchor('flame', { label: 'Lanterns', width: 0.022, height: 0.055, speed: 0.7, nudge: 0.06 }, [
+			0,
+			ly + 0.03,
+			0
+		]),
+		anchor(
+			'glow',
+			{ label: 'Lanterns', radius: 0.38, color: '#ffb050', strength: 0.18, lift: 0.006 },
+			[0, 0, 0]
+		)
 	]);
 };
 

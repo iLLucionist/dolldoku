@@ -243,16 +243,37 @@ const wheel = (R: number, n: number, rimM: Material, hubM: Material, handles = f
 /** A brass valve wheel facing +z. */
 export const valveWheel = (r: number): Object3D => wheel(r, 4, brass(), oldBrass());
 
-/** A pressure gauge facing +z: a brass case and an enamel face; `cracked` puts the needle in the red. */
-export const gauge = (r: number, seed: number, cracked = false): Object3D => {
+/**
+ * A pressure gauge facing +z: a brass case and an enamel face; `cracked` puts the needle in the red.
+ * `live` gauges carry their needle as geometry instead of paint (a `hide` stand-in) and a `needle`
+ * anchor, so the ambient layer can make it tremble.
+ */
+export const gauge = (r: number, seed: number, cracked = false, live = false): Object3D => {
 	const face = mesh(
 		disc(20),
-		ceramic('#ffffff', gaugeFace(seed, cracked)),
+		ceramic('#ffffff', gaugeFace(seed, cracked, !live)),
 		[0, 0, 0.021],
 		0,
 		false
 	);
 	face.scale.set(r, r, 1);
+	// the needle's angle as gaugeFace paints it (canvas y runs down, so the angle flips)
+	const v = cracked ? 0.97 : 0.3 + rng(seed)() * 0.35;
+	const rest = -(pi * 0.75 + v * pi * 1.5);
+	const [len, tail] = [(r * 46) / 64, (r * 8) / 64];
+	const needle = mesh(
+		new PlaneGeometry(len + tail, r * 0.05),
+		memo('needle', () =>
+			tagged(painted('#141010', undefined, 0.4), 'space:needle', 'hide', {
+				for: 'custom',
+				label: 'Gauge needles'
+			})
+		),
+		[(Math.cos(rest) * (len - tail)) / 2, (Math.sin(rest) * (len - tail)) / 2, 0.0235],
+		0,
+		false
+	);
+	needle.rotation.z = rest;
 	return group([
 		mesh(
 			lathe(`aegauge${r}`, [
@@ -265,7 +286,17 @@ export const gauge = (r: number, seed: number, cracked = false): Object3D => {
 			]),
 			brass()
 		).rotateX(pi / 2),
-		face
+		face,
+		...(live
+			? [
+					needle,
+					point(
+						'needle',
+						{ label: 'Gauge needles', rest, len, tail, width: r * 0.07 },
+						[0, 0, 0.022]
+					)
+				]
+			: [])
 	]);
 };
 
@@ -309,6 +340,7 @@ export const porthole = (
 		`space:${name}`,
 		'stars',
 		{
+			label: 'Viewport stars',
 			bg: '#08102a',
 			density: 0.6,
 			opacity: 0.7,
@@ -900,17 +932,25 @@ export const boilerStove = (seed: number): Object3D => {
 		// ambient: flames behind the grate, firelight flickering on the deck, the kettle steaming
 		point(
 			'flame',
-			{ tongues: 3, width: 0.025, height: 0.06, spread: 0.14, nudge: 0.02 },
+			{ label: 'Galley stove', tongues: 3, width: 0.025, height: 0.06, spread: 0.14, nudge: 0.02 },
 			[-0.17, 0.13, 0.17]
 		),
 		point(
 			'glow',
-			{ mode: 'flicker', color: '#ff7a2a', radius: 0.32, strength: 0.3 },
+			{ label: 'Galley stove', mode: 'flicker', color: '#ff7a2a', radius: 0.32, strength: 0.3 },
 			[-0.17, 0.005, 0.34]
 		),
 		point(
 			'steam',
-			{ count: 8, life: 2, rise: 0.16, spread: 0.012, size: [0.02, 0.07], opacity: 0.35 },
+			{
+				label: 'Galley stove',
+				count: 8,
+				life: 2,
+				rise: 0.16,
+				spread: 0.012,
+				size: [0.02, 0.07],
+				opacity: 0.35
+			},
 			[0.0, 0.57, 0.08]
 		),
 		...[0, 1, 2, 3, 4].map((i) =>
@@ -922,7 +962,7 @@ export const boilerStove = (seed: number): Object3D => {
 		bar(0.01, w, brass(), [0, 0.34, 0.2], 'x', 8),
 		boil,
 		...[-0.18, 0.08].map((x) => ring(0.113, 0.01, brass(), [x, 0.56, -0.04], 20).rotateZ(pi / 2)),
-		...[-0.12, 0.12].map((x, i) => group([gauge(0.04, seed + i)], [x, 0.6, 0.08])),
+		...[-0.12, 0.12].map((x, i) => group([gauge(0.04, seed + i, false, true)], [x, 0.6, 0.08])),
 		mesh(rod(0.035, 0.75, 12), iron(), [-0.25, 0.42, -0.12]),
 		ring(0.04, 0.008, brass(), [-0.25, 0.8, -0.12], 14),
 		mesh(
@@ -1138,6 +1178,7 @@ export const teslaCoil = (seed: number): Object3D => {
 		point(
 			'arc',
 			{
+				label: 'Tesla coil',
 				to: [ballAt[0] + 0.03, ballAt[1] - top[1] + 0.02, ballAt[2]],
 				color: '#d8c0ff',
 				gap: [2.5, 7],
@@ -1180,7 +1221,7 @@ export const boiler = (seed: number, cracked: boolean): Object3D =>
 		block([0.14, 0.1, 0.03], embers(), [0, 0.08, 0.18], 0.006),
 		...[0, 1, 2].map((i) => bar(0.005, 0.14, iron(), [0, 0.1 + i * 0.03, 0.2], 'x', 6)),
 		block([0.025, 0.2, 0.02], glow('#bfeee0', '#4ab8a0', 0.8), [-0.1, 0.32, 0.19], 0.006),
-		group([gauge(0.065, seed, cracked)], [0.05, 0.46, 0.2]),
+		group([gauge(0.065, seed, cracked, true)], [0.05, 0.46, 0.2]),
 		bar(0.024, 0.3, copper(), [0, 0.86, -0.08], 'y', 10),
 		strut([0, 1.0, -0.08], [0, 1.0, -0.25], 0.024, copper(), 10),
 		group([valveWheel(0.06)], [0.2, 0.5, 0], pi / 2),
@@ -1188,6 +1229,7 @@ export const boiler = (seed: number, cracked: boolean): Object3D =>
 		point(
 			'steam',
 			{
+				label: 'Steam valve',
 				burst: [5, 12],
 				count: 14,
 				life: 1.4,

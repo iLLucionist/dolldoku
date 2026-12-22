@@ -18,8 +18,12 @@ import { rng } from './dolls.ts';
 import { occludeByHouse, sceneDepth } from './toplayer.ts';
 
 export type V3 = [number, number, number];
-/** An effect's parameters (each primitive documents its own; unknown keys are ignored). */
-export type AmbientParams = Record<string, unknown>;
+/**
+ * An effect's parameters (each primitive documents its own; unknown keys are ignored). Every anchor
+ * and tag takes `label`: the player-facing switch name ('Fireplace', 'Candles'); effects that share
+ * a label switch together in the theme bar's ✦ Ambient menu (default: the kind, capitalised).
+ */
+export type AmbientParams = Record<string, unknown> & { label?: string };
 
 /** What every effect gets each frame. */
 export type AmbientTick = {
@@ -37,6 +41,11 @@ export type AmbientEffect = {
 	object: Object3D;
 	/** The per-effect switch it obeys (a primitive kind, or a hook's own name). */
 	kind: string;
+	/**
+	 * The player-facing switch ('Fireplace', 'Mouse'): effects sharing a label switch together in the
+	 * theme bar's menu. Anchored effects get their anchor's `params.label`; default: the kind, capitalised.
+	 */
+	label?: string;
 	/** The anchor whose live world matrix the object copies every frame (walls fold, so read it live). */
 	follow?: Object3D;
 	/** Shown (still, unanimated) even with the ambient layer off: e.g. a canary lifted out of the house. */
@@ -66,6 +75,8 @@ export type AmbientCtx = {
 	burst: (at: Vector3, o?: BurstOptions) => void;
 	/** A seed for the hook (stable per theme and hook index). */
 	seed: number;
+	/** The scene the house hangs in (lamps, walls, furniture to probe). */
+	scene: Object3D;
 };
 
 /** A one-off puff's look. Sizes in world units, colour hex, life in seconds. */
@@ -91,6 +102,8 @@ export type AmbientHook = (ctx: AmbientCtx) => AmbientEffect | AmbientEffect[];
 export type AmbientSpec = {
 	defaults?: Partial<Record<string, AmbientParams>>;
 	hooks?: AmbientHook[];
+	/** The effects every theme gets from the house (ambient-house.ts); each defaults to on. */
+	core?: { mouse?: boolean; dust?: boolean };
 };
 
 /** Shared uniforms: every effect material points at these, so animating costs one write a frame. */

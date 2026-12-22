@@ -128,7 +128,11 @@ const printer = (a: AnchorInfo): AmbientEffect[] => {
 			mat.dispose();
 		}
 	};
-	return [...(green ? [green] : []), ...(red ? [red] : []), effect];
+	// one switch for the lot: the page and both status lamps
+	return [...(green ? [green] : []), ...(red ? [red] : []), effect].map((e) => ({
+		...e,
+		label: 'Printer'
+	}));
 };
 
 /** The office's hook: every printer prints now and then, and sometimes jams. */
