@@ -132,7 +132,7 @@ export const lodgeRim = (): Group => {
 	const temp = [ring(IN, OUT, 0.012, 0.003), ring(2.7, 2.716, 0.016), ring(2.995, 3.011, 0.016)];
 	// a satin lacquer: a mirror coat turned the band pink under the bright winter sky (Top, by day)
 	const lacquer = uiPhys('rim-lacquer', {
-		color: '#5c0f0c',
+		color: '#440b09',
 		roughness: 0.65,
 		clearcoat: 0.2,
 		clearcoatRoughness: 0.5
@@ -159,7 +159,7 @@ export const lodgeRim = (): Group => {
 export const gardenRim = (): Group => {
 	const r = rng(2412);
 	// dark, damp slate, so the frosted letters read against it under the bright snow (a pale kerb lost them by day)
-	const stones: Material[] = ['#4e5054', '#56585c', '#484a4e'].map((c) =>
+	const stones: Material[] = ['#2e3034', '#34363a', '#2a2c30'].map((c) =>
 		painted(c, undefined, 0.92)
 	);
 	const blocks = onSides(() => {
