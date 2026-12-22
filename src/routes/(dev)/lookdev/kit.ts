@@ -28,6 +28,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { tagAmbient } from './merge.ts';
 
 type V3 = [number, number, number];
 
@@ -416,6 +417,15 @@ export const merge = (root: Object3D): Group => {
 	const buckets = new Map<string, { m: Material; cast: boolean; parts: BufferGeometry[] }>();
 	const out = new Group();
 	root.traverse((o) => {
+		// an ambient-animation anchor (ambient.ts): keep it as an empty at the same place
+		if (o.userData.ambient !== undefined && !(o instanceof Mesh)) {
+			const a = new Object3D();
+			a.applyMatrix4(new Matrix4().multiplyMatrices(inv, o.matrixWorld));
+			a.name = o.name;
+			a.userData = { ...o.userData };
+			out.add(a);
+			return;
+		}
 		if (!(o instanceof Mesh) || !o.visible) return;
 		const rel = new Matrix4().multiplyMatrices(inv, o.matrixWorld);
 		if (Array.isArray(o.material)) {
@@ -437,6 +447,7 @@ export const merge = (root: Object3D): Group => {
 		const merged = new Mesh(g, m);
 		merged.castShadow = cast;
 		merged.receiveShadow = true;
+		tagAmbient(merged, m);
 		out.add(merged);
 	}
 	return out;

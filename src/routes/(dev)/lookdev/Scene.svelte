@@ -5,6 +5,7 @@
 	import { MathUtils, PMREMGenerator, Spherical, Vector3, type OrthographicCamera } from 'three';
 	import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 	import { step } from './timing.ts';
+	import { cullLights } from './lightcull.ts';
 	import type { OrbitControls as Controls } from 'three/examples/jsm/controls/OrbitControls.js';
 	import PostFX from './PostFX.svelte';
 	import Cast from './Cast.svelte';
@@ -12,6 +13,8 @@
 	import { cameraActions, view, vibe } from './vibe.svelte.ts';
 
 	const { size, invalidate, scene, renderer } = useThrelte();
+	// round 5: lamps cost nothing where their range ends (an exact skip; before any shader compiles)
+	cullLights();
 
 	// Image-based light: a soft studio room baked into a PMREM, for bounce light and reflections.
 	const pmrem = new PMREMGenerator(renderer);

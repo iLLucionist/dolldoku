@@ -23,6 +23,20 @@ export const frame = {
  */
 export const legacy = typeof location !== 'undefined' && location.search.includes('legacy');
 
+/**
+ * dev, round 5: the frame-time savings as switches, for A/B timing from the console (`__perf`).
+ * Kept on `window`, so they survive hot reloads. cacheShelf: the bookcase's picture is cached;
+ * mergePost: one post pass instead of four; tableStandard: the table in a cheaper material.
+ */
+export const perf: { cacheShelf: boolean; mergePost: boolean; tableStandard: boolean } =
+	typeof window === 'undefined'
+		? { cacheShelf: true, mergePost: true, tableStandard: false }
+		: ((window as unknown as { __perf?: typeof perf }).__perf ??= {
+				cacheShelf: true,
+				mergePost: true,
+				tableStandard: false
+			});
+
 /** Marks the house (and optionally its shadows) for a redraw on the next frame. */
 export const dirty = (shadows = false): void => {
 	frame.scene = true;

@@ -11,6 +11,7 @@ import {
 	Group,
 	type Material,
 	Mesh,
+	MeshStandardMaterial,
 	type Object3D,
 	PlaneGeometry,
 	type Texture,
@@ -621,15 +622,20 @@ export const buildHouse = (
 	const [library, bedroom, kitchen] = rs;
 	const root = new Group();
 	const { map: tableMap } = planks(41, 22, 22, 16);
+	const table = mesh(
+		rbox(400, 0.2, 400, 0.01),
+		// matte: a glossy table mirrors the bright studio light at low angles and turns grey. Round 5:
+		// a plain standard material (no clearcoat), since the table fills most of the screen
+		dress?.table ??
+			new MeshStandardMaterial({ color: '#ffffff', map: tiled(tableMap, 36, 18), roughness: 0.85 }),
+		[0, -0.4, 0],
+		0,
+		false
+	);
+	// (named: the table fills most of the screen, so it is the most expensive surface to shade)
+	table.name = 'table';
 	root.add(
-		mesh(
-			rbox(400, 0.2, 400, 0.01),
-			// matte: a glossy table mirrors the bright studio light at low angles and turns grey
-			dress?.table ?? painted('#ffffff', tiled(tableMap, 36, 18), 0.85),
-			[0, -0.4, 0],
-			0,
-			false
-		),
+		table,
 		mesh(rbox(6.2, 0.24, 6.2, 0.06), dress?.base ?? wood('#4a2a18'), [0, -0.12, 0]),
 		mesh(rbox(6.32, 0.06, 6.32, 0.03), dress?.baseTrim ?? wood('#2e1a10'), [0, -0.27, 0])
 	);
