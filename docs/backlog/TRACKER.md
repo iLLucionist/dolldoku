@@ -91,7 +91,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | ID | Title | Phase | Status | Severity / timebox | Model |
 |----|-------|-------|--------|--------------------|-------|
 | [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | done | timebox 2h | opus-medium |
-| [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h + 4h | opus-medium |
+| [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h + 4h + 3h | opus-medium |
 
 ## Open questions
 See [open-questions.md](open-questions.md): 24 open, 9 answered.
