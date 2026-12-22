@@ -289,6 +289,7 @@ export const printerStation = (): Group => {
 				mesh(
 					rbox(0.1, 0.002, 0.036, 0.001),
 					tag(lit('printerpanel', printerPanel, 1.0), 'screen', 'printer-panel', {
+						label: 'Screens',
 						mode: 'flicker',
 						rate: 0.2
 					}),
@@ -307,11 +308,11 @@ export const printerStation = (): Group => {
 			false
 		),
 		// the page's way out, and the status lamp (both driven by theme-office-ambient.ts's hook)
-		anchor('printer', { sheet: [0.16, 0.22], out: 0.04, lamp: [0.21, 0.056, 0.058] }, [
-			-0.03,
-			slotY + 0.004,
-			D / 2 - 0.05
-		]),
+		anchor(
+			'printer',
+			{ label: 'Printer', sheet: [0.16, 0.22], out: 0.04, lamp: [0.21, 0.056, 0.058] },
+			[-0.03, slotY + 0.004, D / 2 - 0.05]
+		),
 		// a ream of paper beside it on the floor
 		block([0.16, 0.06, 0.22], paperM(), [0.34, 0, 0.04], 0.004),
 		block([0.162, 0.03, 0.222], painted('#2a5a8a', undefined, 0.6), [0.34, 0.015, 0.04], 0.004)
@@ -441,7 +442,13 @@ export const pneumaticTubes = (len: number): Group => {
 		),
 		mesh(rod(0.02, 0.12, 12), glow('#e8f4f0', '#a8d8cc', 0.4), [0, 0.5, z + 0.03], 0, false),
 		block([0.14, 0.02, 0.1], walnut(), [0, 0.42, z + 0.03], 0.004),
-		mesh(rod(0.016, 0.08, 10), b, [0.06, 0.456, z + 0.03]).rotateZ(PI / 2),
+		mesh(rod(0.016, 0.08, 10), tag(brass(), 'hide', 'post-canister', { label: 'Pneumatic post' }), [
+			0.06,
+			0.456,
+			z + 0.03
+		]).rotateZ(PI / 2),
+		// where a capsule leaves the tray for the bell (and comes back down)
+		anchor('post', { label: 'Pneumatic post' }, [0, 0.48, z + 0.03]),
 		block([0.06, 0.06, 0.01], walnut(), [0.08, 0.66, 0.005], 0.004),
 		sized(
 			mesh(disc(16), painted('#ffffff', gaugeDial(5), 0.4), [0.08, 0.69, 0.011], 0, false),
@@ -564,10 +571,61 @@ export const framedBlueprint = (w: number, h: number, seed: number): Group =>
 		)
 	]);
 
-/** The office corgi asleep, curled in a round wicker basket with a claret cushion. */
+/** Where the corgi's neck is (its head turns about this point), in the basket's frame. */
+export const CORGI_NECK: V3 = [0.06, 0.085, 0.04];
+
+/**
+ * The corgi's parts in the basket's frame, in four materials: the body (back, chest, paws, the
+ * brass collar tag) and the head (skull, muzzle, nose, ears). The house's static dog and the
+ * ambient layer's breathing copy (theme-office-life.ts) are built from the same parts.
+ */
+export const corgiParts = (
+	fur: Material,
+	white: Material,
+	nose: Material,
+	tagM: Material
+): { body: Object3D[]; chest: Object3D[]; head: Object3D[] } => ({
+	body: [
+		scaled(mesh(new SphereGeometry(0.09, 14, 10), fur, [-0.01, 0.08, 0]), 1.25, 0.6, 0.95),
+		...[0, 1].map((i) => mesh(ball(0.017, 8), white, [0.06 + i * 0.03, 0.035, 0.1 - i * 0.02])),
+		mesh(ball(0.008, 6), tagM, [0.07, 0.05, 0.1], 0, false)
+	],
+	chest: [scaled(mesh(new SphereGeometry(0.05, 10, 8), white, [0.04, 0.07, 0.05]), 1.2, 0.6, 0.8)],
+	head: [
+		mesh(ball(0.045, 12), fur, [0.09, 0.08, 0.06]),
+		scaled(mesh(ball(0.024, 8), white, [0.125, 0.07, 0.08]), 1, 0.8, 1),
+		mesh(ball(0.008, 6), nose, [0.145, 0.075, 0.09], 0, false),
+		...[-1, 1].map((s) =>
+			mesh(
+				lathe(
+					'ofear',
+					[
+						[0, 0],
+						[0.02, 0],
+						[0, 0.045]
+					],
+					6
+				),
+				fur,
+				[0.08 + s * 0.02, 0.11, 0.04 - s * 0.018]
+			).rotateZ(-s * 0.4)
+		)
+	]
+});
+
+/**
+ * The office corgi asleep, curled in a round wicker basket with a claret cushion. The dog is a
+ * 'hide' stand-in (label 'Corgi'): while that animation runs, a breathing copy in the top layer
+ * takes its place at the `corgi` anchor.
+ */
 export const dogInBed = (): Group => {
-	const fur = painted('#c8742f', undefined, 0.6);
-	const white = painted('#f4ede0', undefined, 0.6);
+	const hide = (m: Material, name: string): Material => tag(m, 'hide', name, { label: 'Corgi' });
+	const parts = corgiParts(
+		hide(painted('#c8742f', undefined, 0.6), 'corgi-fur'),
+		hide(painted('#f4ede0', undefined, 0.6), 'corgi-white'),
+		hide(tech(), 'corgi-nose'),
+		hide(brass(), 'corgi-tag')
+	);
 	return group([
 		scaled(
 			mesh(
@@ -592,31 +650,62 @@ export const dogInBed = (): Group => {
 			),
 			fabric(OFFICE.claret)
 		),
-		scaled(mesh(new SphereGeometry(0.09, 14, 10), fur, [-0.01, 0.08, 0]), 1.25, 0.6, 0.95),
-		scaled(mesh(new SphereGeometry(0.05, 10, 8), white, [0.04, 0.07, 0.05]), 1.2, 0.6, 0.8),
-		mesh(ball(0.045, 12), fur, [0.09, 0.08, 0.06]),
-		scaled(mesh(ball(0.024, 8), white, [0.125, 0.07, 0.08]), 1, 0.8, 1),
-		mesh(ball(0.008, 6), tech(), [0.145, 0.075, 0.09], 0, false),
-		...[-1, 1].map((s) =>
-			mesh(
-				lathe(
-					'ofear',
-					[
-						[0, 0],
-						[0.02, 0],
-						[0, 0.045]
-					],
-					6
-				),
-				fur,
-				[0.08 + s * 0.02, 0.11, 0.04 - s * 0.018]
-			).rotateZ(-s * 0.4)
-		),
-		...[0, 1].map((i) => mesh(ball(0.017, 8), white, [0.06 + i * 0.03, 0.035, 0.1 - i * 0.02])),
-		// a brass collar tag
-		mesh(ball(0.008, 6), brass(), [0.07, 0.05, 0.1], 0, false)
+		...parts.body,
+		...parts.chest,
+		...parts.head,
+		anchor('corgi', { label: 'Corgi' })
 	]);
 };
+
+/**
+ * A brass ceiling fan on an iron bracket off a wall or column (wall piece; back on z = 0): an arm at
+ * 1.36 with a diagonal brace, a downrod, a brass motor housing, four walnut blades on brass irons
+ * and a bare Edison bulb underneath. The blades are a 'hide' stand-in (label 'Ceiling fan'): a
+ * turning copy at the `fan` anchor replaces them while that animation runs.
+ */
+export const ceilingFan = (reach = 0.56): Group => {
+	const hub: V3 = [0, 1.235, reach];
+	const blades = tag(walnut(), 'hide', 'fan-blades', { label: 'Ceiling fan' });
+	const irons = tag(brass(), 'hide', 'fan-irons', { label: 'Ceiling fan' });
+	return group([
+		strut([0, 1.36, 0.06], [0, 1.36, reach], 0.012, ironM()),
+		strut([0, 1.1, 0.06], [0, 1.36, reach * 0.62], 0.009, ironM()),
+		mesh(new TorusGeometry(0.05, 0.006, 5, 16), ironM(), [0, 1.27, 0.16], PI / 2, false),
+		mesh(rod(0.008, 0.11), brass(), [0, 1.25, reach]),
+		mesh(
+			lathe(
+				'offanhousing',
+				[
+					[0, 0],
+					[0.03, 0],
+					[0.05, 0.015],
+					[0.05, 0.035],
+					[0.02, 0.05],
+					[0, 0.05]
+				],
+				16
+			),
+			brass(),
+			[0, 1.215, reach]
+		),
+		...ceilingFanBlades(blades, irons).map((b) => at3(b, hub, b.rotation.y)),
+		at3(edisonBulb(0.9), [0, 1.215, reach]),
+		anchor('fan', { label: 'Ceiling fan' }, hub)
+	]);
+};
+
+/** The fan's four blades round its hub (origin at the hub, in the xz plane), in two materials. */
+export const ceilingFanBlades = (blade: Material, iron: Material): Object3D[] =>
+	[0, 1, 2, 3].map((i) =>
+		group(
+			[
+				block([0.2, 0.006, 0.055], blade, [0.15, -0.003, 0], 0.003).rotateX(0.18),
+				block([0.07, 0.006, 0.016], iron, [0.06, 0.0, 0], 0.002)
+			],
+			[0, 0, 0],
+			(i / 4) * TAU
+		)
+	);
 
 // ---------------------------------------------------------------------------------------------
 // The director's study
@@ -805,6 +894,7 @@ export const espressoMachine = (): Group => {
 		anchor(
 			'steam',
 			{
+				label: 'Espresso steam',
 				count: 14,
 				life: 2.2,
 				rise: 0.16,
@@ -819,6 +909,7 @@ export const espressoMachine = (): Group => {
 		anchor(
 			'steam',
 			{
+				label: 'Espresso steam',
 				count: 8,
 				life: 2.6,
 				rise: 0.12,
@@ -982,6 +1073,7 @@ export const automat = (): Group => {
 		anchor(
 			'lamps',
 			{
+				label: 'Automat',
 				points: [[0, 0, 0]],
 				colors: ['#5aff8a'],
 				pattern: 'status',
@@ -1065,6 +1157,7 @@ export const marqueeSign = (): Group => {
 		anchor(
 			'lamps',
 			{
+				label: 'Marquee',
 				points: pts,
 				colors: ['#ffd070'],
 				pattern: 'chaser',
@@ -1233,11 +1326,11 @@ export const birthdayCake = (seed: number): Group => {
 					1.6,
 					1
 				),
-				anchor('flame', { width: 0.007, height: 0.018, speed: 1.4, nudge: 0.006 }, [
-					p[0],
-					p[1] + 0.032,
-					p[2]
-				])
+				anchor(
+					'flame',
+					{ label: 'Candles', width: 0.007, height: 0.018, speed: 1.4, nudge: 0.006 },
+					[p[0], p[1] + 0.032, p[2]]
+				)
 			];
 		}),
 		group(
@@ -1297,7 +1390,11 @@ export const screenEasel = (w: number, h: number): Group => {
 		block([w, h, 0.035], tech(), [0, lift, 0.02], 0.006),
 		mesh(
 			rbox(w - 0.03, h - 0.03, 0.002, 0.001),
-			tag(lit('graph', graphArt, 1.2), 'screen', 'board-chart', { mode: 'flicker', rate: 0.15 }),
+			tag(lit('graph', graphArt, 1.2), 'screen', 'board-chart', {
+				label: 'Screens',
+				mode: 'flicker',
+				rate: 0.15
+			}),
 			[0, lift + h / 2, 0.039],
 			0,
 			false

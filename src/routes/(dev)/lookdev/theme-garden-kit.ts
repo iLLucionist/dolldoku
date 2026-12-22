@@ -70,9 +70,19 @@ export const GARDEN = {
 /** The glow colours of `beads()`, in the same order (for the ambient layer's breathing halos). */
 const BEAD_GLOW = ['#ffcf7a', '#ffa040', '#ffcf7a', '#ff4a30'];
 
-/** Breathing halos over baked light beads at `pts` (bead `i` in colour `which[i]` of `beads()`), slow and out of step. */
-const breathing = (pts: V3[], which: number[], size: number, nudge: number): Object3D =>
+/**
+ * Breathing halos over baked light beads at `pts` (bead `i` in colour `which[i]` of `beads()`), slow
+ * and out of step; `label` is the switch they obey ('Tree lights', 'Hedge lights').
+ */
+const breathing = (
+	pts: V3[],
+	which: number[],
+	size: number,
+	nudge: number,
+	label: string
+): Object3D =>
 	anchor('lamps', {
+		label,
 		points: pts,
 		colors: which.map((k) => BEAD_GLOW[k]),
 		pattern: 'breathe',
@@ -215,7 +225,8 @@ export const christmasTree = (h: number, seed: number): Group => {
 			lightPts,
 			lightPts.map((_, i) => i % lights.length),
 			0.07,
-			0.026
+			0.026,
+			'Tree lights'
 		),
 		...Array.from({ length: 34 }, () => {
 			const y = 0.18 + r() * (top - 0.36);
@@ -230,6 +241,7 @@ export const christmasTree = (h: number, seed: number): Group => {
 		anchor(
 			'lamps',
 			{
+				label: 'Tree lights',
 				points: [[0, 0, 0]],
 				colors: ['#fff0b8'],
 				pattern: 'twinkle',
@@ -444,7 +456,13 @@ export const lantern = (lit = true): Group => {
 		ring(0.03, 0.0025, iron(), [0, 0.16, 0], 10).rotateX(Math.PI / 2),
 		// a wick flame wavering inside the globe (ambient layer)
 		...(lit
-			? [anchor('flame', { width: 0.014, height: 0.034, speed: 0.7, nudge: 0.04 }, [0, 0.05, 0])]
+			? [
+					anchor(
+						'flame',
+						{ label: 'Lanterns', width: 0.014, height: 0.034, speed: 0.7, nudge: 0.04 },
+						[0, 0.05, 0]
+					)
+				]
 			: [])
 	]);
 };
@@ -460,7 +478,11 @@ export const lanternPole = (h: number): Group =>
 		group([lantern()], [0.09, h - 0.2, 0]),
 		snowCap(0.05, 0.03, [0.05, h + 0.002, 0], 0.012),
 		// its light wavering on the snow below (ambient layer)
-		anchor('glow', { radius: 0.22, color: '#ffb050', strength: 0.18, lift: 0.006 }, [0.07, 0, 0])
+		anchor(
+			'glow',
+			{ label: 'Lanterns', radius: 0.22, color: '#ffb050', strength: 0.18, lift: 0.006 },
+			[0.07, 0, 0]
+		)
 	]);
 
 /** Story: a lantern dropped on its side, its globe cracked, lamp oil spread in a dark glossy pool. */
@@ -511,7 +533,8 @@ export const stringLights = (len: number, swags: number, sag: number, seed: numb
 			}),
 			which,
 			0.035,
-			0.012
+			0.012,
+			'Hedge lights'
 		)
 	]);
 };
@@ -952,11 +975,11 @@ export const glasshouse = (w: number, d: number, hb: number, hf: number, seed: n
 		// a lantern hung from the roof on a chain over the staging; its light wavers on the tiles
 		mesh(rod(0.0022, (hb + hf) / 2 - 0.6, 4), iron(), [-0.085, 0.6, d * 0.5]),
 		group([lantern()], [-0.085, 0.43, d * 0.5]),
-		anchor('glow', { radius: 0.36, color: '#ffc070', strength: 0.14, lift: 0.006 }, [
-			-0.085,
-			0,
-			d * 0.78
-		])
+		anchor(
+			'glow',
+			{ label: 'Lanterns', radius: 0.36, color: '#ffc070', strength: 0.14, lift: 0.006 },
+			[-0.085, 0, d * 0.78]
+		)
 	]);
 };
 

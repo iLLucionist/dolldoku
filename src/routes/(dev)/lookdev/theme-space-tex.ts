@@ -394,7 +394,7 @@ export const starfield = (seed: number): Texture =>
  * An enamel pressure-gauge face: ivory dial, black ticks and numerals, a red zone; `cracked`
  * puts the needle hard into the red and a starburst crack across the glass.
  */
-export const gaugeFace = (seed: number, cracked = false): Texture =>
+export const gaugeFace = (seed: number, cracked = false, needle = true): Texture =>
 	paint(128, 128, (g, w) => {
 		const r = rng(seed);
 		const c = w / 2;
@@ -423,7 +423,7 @@ export const gaugeFace = (seed: number, cracked = false): Texture =>
 		}
 		const v = cracked ? 0.97 : 0.3 + r() * 0.35;
 		const na = a0 + v * span;
-		g.strokeStyle = '#111';
+		g.strokeStyle = needle ? '#111' : 'rgba(0,0,0,0)';
 		g.lineWidth = 3;
 		g.beginPath();
 		g.moveTo(c - Math.cos(na) * 8, c - Math.sin(na) * 8);

@@ -8,6 +8,7 @@
  */
 import {
 	CylinderGeometry,
+	DoubleSide,
 	ExtrudeGeometry,
 	type Material,
 	MeshStandardMaterial,
@@ -38,6 +39,7 @@ import { anchor as point } from './ambient.ts';
 import { lampGlass, lens } from './theme-space-deck.ts';
 import {
 	aether,
+	memo,
 	gauge,
 	oldBrass,
 	once,
@@ -446,7 +448,7 @@ export const reactor = (seed: number): Object3D => {
 		...[0, 1].map((i) => {
 			const a = pi * 0.25 + i * pi * 0.5;
 			return group(
-				[gauge(0.04, seed + i)],
+				[gauge(0.04, seed + i, false, true)],
 				[Math.cos(a) * 0.29, 0.06, Math.sin(a) * 0.29],
 				pi / 2 - a
 			);
@@ -484,7 +486,14 @@ export const reactor = (seed: number): Object3D => {
 		// ambient: the core light pulsing on the deck round it
 		point(
 			'glow',
-			{ mode: 'pulse', color: '#5ae6ff', radius: 0.7, strength: 0.45, speed: 0.6 },
+			{
+				label: 'Aether core',
+				mode: 'pulse',
+				color: '#5ae6ff',
+				radius: 0.7,
+				strength: 0.45,
+				speed: 0.6
+			},
 			[0, 0.012, 0]
 		),
 		...[0, 1, 2].flatMap((i) => pipe(pi / 2 + (i * TAU) / 3))
@@ -509,7 +518,7 @@ export const platform = (): Object3D[] => {
 		metalness: 0.7,
 		roughness: 0.5
 	});
-	const lamps = lampGlass();
+	const lamps = lampGlass('Beacons');
 	const beacons: [number, number][] = [
 		[-1, -1],
 		[-1, 1],
@@ -538,6 +547,7 @@ export const platform = (): Object3D[] => {
 		...beacons.map(([sx, sz]) => clamp(sx, sz)),
 		// ambient: the beacons blink slowly, red to port and green to starboard
 		point('lamps', {
+			label: 'Beacons',
 			points: beacons.map(([sx, sz]) => [sx * (W / 2 - 0.45), y + 0.27, sz * (D / 2 - 0.45)]),
 			colors: beacons.map(([sx]) => (sx < 0 ? '#ff3a24' : '#4aff6a')),
 			pattern: 'status',
@@ -552,4 +562,67 @@ export const platform = (): Object3D[] => {
 			block([0.03, 0.03, D + 0.02], brass(), [s * (W / 2), y, 0], 0.006)
 		])
 	];
+};
+
+// ---------------------------------------------------------------------------------------------
+// Pneumatic post
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A pneumatic post line `len` long along a wall face (along local x, its axis 0.09 off the wall):
+ * an open-fronted gunmetal channel inside brass hoops, iron brackets, a brass bell-mouthed receiver
+ * at each end, and a `capsule` anchor on its axis, along which the ambient layer shoots a capsule
+ * now and then (theme-space-fx.ts).
+ */
+export const pneumaticLine = (len: number): Object3D => {
+	const z = 0.09;
+	const R = 0.03;
+	// the back half of a tube (open toward the room), so the capsule shows inside it
+	const channel = new CylinderGeometry(R, R, len, 12, 1, true, pi / 2, pi);
+	channel.rotateZ(pi / 2);
+	const inside = memo(
+		'tubechannel',
+		() =>
+			new MeshStandardMaterial({
+				color: '#3a4446',
+				metalness: 0.6,
+				roughness: 0.4,
+				side: DoubleSide
+			})
+	);
+	const n = Math.max(2, Math.round(len / 0.28));
+	const brackets = Math.max(2, Math.round(len / 0.7));
+	const mouth = (s: number): Object3D => {
+		const bell = mesh(
+			lathe('aepostbell', [
+				[R + 0.004, 0],
+				[R + 0.008, 0.03],
+				[R + 0.026, 0.07],
+				[R + 0.03, 0.08],
+				[R + 0.012, 0.08]
+			]),
+			brass(),
+			[s * (len / 2), 0, z]
+		);
+		bell.rotation.z = -s * (pi / 2);
+		return group([
+			bell,
+			block([0.12, 0.16, 0.1], gunmetal(), [s * (len / 2 + 0.09), -0.08, 0.05], 0.012),
+			block([0.08, 0.03, 0.004], hazardM(3), [s * (len / 2 + 0.09), 0.03, 0.101], 0.001)
+		]);
+	};
+	return group([
+		mesh(channel, inside, [0, 0, z], 0, false),
+		...Array.from({ length: n + 1 }, (_, i) => {
+			const x = -len / 2 + (i * len) / n;
+			return ring(R + 0.004, 0.005, brass(), [x, 0, z], 16).rotateZ(pi / 2);
+		}),
+		...Array.from({ length: brackets }, (_, i) => {
+			const x = -len / 2 + ((i + 0.5) * len) / brackets;
+			return block([0.025, 0.02, z], iron(), [x, -R - 0.01, z / 2], 0.004);
+		}),
+		mouth(-1),
+		mouth(1),
+		point('capsule', { label: 'Pneumatic post', len }, [0, 0, z])
+	]);
 };

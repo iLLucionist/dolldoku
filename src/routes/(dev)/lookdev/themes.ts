@@ -12,6 +12,7 @@ import { bisque, FIGURES, ROSTER_SCALE } from './figures.ts';
 import type { HouseDressing } from './house.ts';
 import { office } from './theme-office.ts';
 import { retro } from './theme-retro.ts';
+import { VICTORIAN_HOOKS } from './victorian-ambient.ts';
 import type { AmbientSpec } from './ambient-core.ts';
 import { garden } from './theme-garden.ts';
 import { snow } from './theme-snow.ts';
@@ -39,7 +40,11 @@ export type LookTheme = {
 };
 
 /** The Victorian manor: its props place their own anchors (fire, candles, kettle, canary). */
-const VICTORIAN: LookTheme = { id: 'victorian', name: 'Victorian manor', effects: { ambient: {} } };
+const VICTORIAN: LookTheme = {
+	id: 'victorian',
+	name: 'Victorian manor',
+	effects: { ambient: { hooks: VICTORIAN_HOOKS } }
+};
 /** The themes in the switcher's order. */
 export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office, retro];
 

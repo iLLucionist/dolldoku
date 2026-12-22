@@ -28,6 +28,7 @@ import {
 	type Vector3Tuple
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 import type { Suspect } from './dolls.ts';
 import { merge } from './kit.ts';
 import { nameplate } from './labels.ts';
@@ -216,6 +217,15 @@ export const buildShelf = (suspects: Suspect[], onTextSync: () => void): Shelf =
 		if (m.isMesh) own(m.geometry);
 	});
 	root.add(baked);
+	// the case itself is the pointer's target (a BVH per baked mesh: tested on every mouse move)
+	const solid: Mesh[] = [];
+	baked.traverse((o) => {
+		const m = o as Mesh;
+		if (!m.isMesh) return;
+		m.geometry.boundsTree = new MeshBVH(m.geometry);
+		m.raycast = acceleratedRaycast;
+		solid.push(m);
+	});
 	// the whole case (crest, roof, lanterns and feet included): the pointer's target and its rectangle
 	// on screen, which the hand approaches
 	root.updateMatrixWorld(true);
@@ -323,7 +333,13 @@ export const buildShelf = (suspects: Suspect[], onTextSync: () => void): Shelf =
 		},
 		over: (ndc) => {
 			ray.setFromCamera(ndc, camera);
-			return ray.intersectObject(backHit, false).length > 0;
+			// inside its outline (a cheap plane), then on the case or a doll place itself: where the
+			// board shows past the case's edge, the board gets the pointer
+			if (!ray.intersectObject(backHit, false).length) return false;
+			return (
+				ray.intersectObjects(solid, false).length > 0 ||
+				ray.intersectObjects([crestPlate, ...slots.map((t) => t.hit)], true).length > 0
+			);
 		},
 		rect: () => box,
 		headNdc: (id) => toNdc(slots.find((s) => s.id === id)!.top),

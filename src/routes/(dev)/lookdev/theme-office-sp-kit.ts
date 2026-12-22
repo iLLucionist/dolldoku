@@ -143,7 +143,11 @@ export const lcd = (w: number, h: number, kind: number, seed: number, name: stri
 		block([w, h, 0.01], tech(), [0, 0, 0], 0.003),
 		mesh(
 			rbox(w - 0.012, h - 0.012, 0.002, 0.0008),
-			tag(screenOf(kind, seed), 'screen', name, { mode: SCREEN_MODE[kind % 4], rate: 0.3 }),
+			tag(screenOf(kind, seed), 'screen', name, {
+				label: 'Screens',
+				mode: SCREEN_MODE[kind % 4],
+				rate: 0.3
+			}),
 			[0, h / 2, 0.0055],
 			0,
 			false
@@ -180,7 +184,11 @@ export const laptop = (lean: number, kind: number, seed: number, name: string): 
 				block([0.2, 0.135, 0.008], steel(), [0, 0, 0], 0.004),
 				mesh(
 					rbox(0.184, 0.118, 0.002, 0.001),
-					tag(screenOf(kind, seed), 'screen', name, { mode: SCREEN_MODE[kind % 4], rate: 0.3 }),
+					tag(screenOf(kind, seed), 'screen', name, {
+						label: 'Screens',
+						mode: SCREEN_MODE[kind % 4],
+						rate: 0.3
+					}),
 					[0, 0.068, 0.0045],
 					0,
 					false
@@ -362,6 +370,7 @@ export const edisonBulb = (s = 1): Group =>
 			anchor(
 				'glow',
 				{
+					label: 'Edison bulbs',
 					radius: 0.045,
 					color: '#ffb060',
 					strength: 0.45,
@@ -648,6 +657,7 @@ export const jammedShredder = (seed: number): Group => {
 		anchor(
 			'lamps',
 			{
+				label: 'Shredder',
 				points: [[0, 0, 0]],
 				colors: ['#ff3a24'],
 				pattern: 'status',

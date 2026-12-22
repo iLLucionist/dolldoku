@@ -39,12 +39,17 @@ export const sceneDepth = {
 	uDepthRes: { value: new Vector2(1, 1) }
 };
 
+/** The cached house picture (the post chain's output), for top-layer copies that redraw house pixels. */
+export const sceneColor = { uSceneColor: { value: null as Texture | null } };
+
 /**
  * Patches a material so fragments behind the house's depth are dropped: it can be drawn in the top
- * layer and still be hidden by furniture and walls.
+ * layer and still be hidden by furniture and walls. With `xray` > 0 the hidden fragments aren't
+ * dropped but drawn at that fraction of their opacity (a marker seen through the sofa that covers it).
  */
-export const occludeByHouse = (m: Material): void => {
+export const occludeByHouse = (m: Material, xray = 0): void => {
 	const before = m.onBeforeCompile.bind(m);
+	const hidden = 'gl_FragCoord.z > texture2D(uSceneDepth, gl_FragCoord.xy / uDepthRes).r + 0.00006';
 	m.onBeforeCompile = (shader, r) => {
 		before(shader, r);
 		Object.assign(shader.uniforms, sceneDepth);
@@ -52,11 +57,16 @@ export const occludeByHouse = (m: Material): void => {
 			'void main() {',
 			`uniform sampler2D uSceneDepth; uniform vec2 uDepthRes;
 void main() {
-	if (gl_FragCoord.z > texture2D(uSceneDepth, gl_FragCoord.xy / uDepthRes).r + 0.00006) discard;`
+	${xray > 0 ? `float xrayFade = ${hidden} ? ${xray.toFixed(3)} : 1.0;` : `if (${hidden}) discard;`}`
 		);
+		if (xray > 0)
+			shader.fragmentShader = shader.fragmentShader.replace(
+				/}\s*$/,
+				'\tgl_FragColor.a *= xrayFade;\n}'
+			);
 	};
 	const key = m.customProgramCacheKey.bind(m);
-	m.customProgramCacheKey = () => key() + '+occlude';
+	m.customProgramCacheKey = () => `${key()}+occlude${xray}`;
 	m.needsUpdate = true;
 };
 

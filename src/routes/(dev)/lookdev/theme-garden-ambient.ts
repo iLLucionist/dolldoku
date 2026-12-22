@@ -5,7 +5,7 @@
  * and the frosty-breath hook that puffs a little white cloud from every doll on the board now and
  * then, each on its own seeded beat.
  */
-import { Object3D, Vector3 } from 'three';
+import { type Material, type Mesh, Object3D, Vector3 } from 'three';
 import {
 	type AmbientEffect,
 	type AmbientHook,
@@ -50,6 +50,16 @@ export const duck = (): Object3D => {
 	head.name = 'head';
 	const g = group([body, wings, breast, tail, head]);
 	g.name = 'duck';
+	// own copies of the kit's shared materials: the mover dims its model at night in place, which
+	// would otherwise tint every house prop of the same colour
+	const copies = new Map<Material, Material>();
+	g.traverse((o) => {
+		const m = o as Mesh;
+		if (!m.isMesh || Array.isArray(m.material)) return;
+		const own = copies.get(m.material) ?? m.material.clone();
+		copies.set(m.material, own);
+		m.material = own;
+	});
 	return g;
 };
 
@@ -86,6 +96,7 @@ export const duckPond = (rx: number, rz: number, seed: number): Object3D => {
 		anchor(
 			'mover',
 			{
+				label: 'Duck',
 				model: 'duck',
 				mode: 'loop',
 				points: loop,
@@ -117,6 +128,7 @@ export const frostyBreath: AmbientHook = (ctx): AmbientEffect => {
 	return {
 		object: new Object3D(),
 		kind: 'custom',
+		label: 'Frosty breath',
 		update: (t, running) => {
 			if (!running) return;
 			for (const d of ctx.dolls()) {

@@ -19,6 +19,7 @@ import {
 	type Group,
 	type Material,
 	type Object3D,
+	TorusGeometry,
 	TubeGeometry,
 	Vector3
 } from 'three';
@@ -156,6 +157,7 @@ export const brassy = (): Material => painted('#c9a24a', undefined, 0.3);
 export const terminal = (ink: string, name: string, seed: number, message?: string[]): Group => {
 	const shell = beige();
 	const screen = tag(lit(crtArt(ink, seed, message), 1.3), name, 'screen', {
+		label: 'Terminals',
 		mode: message ? 'flicker' : 'terminal',
 		ink,
 		bg: '#060a06',
@@ -359,6 +361,7 @@ export const tapeDrive = (name: string, seed: number, band: string = RETRO.slate
 		const r = small(
 			disc(24),
 			tag(face, `${name}-${k}`, 'spin', {
+				label: 'Tape drives',
 				rate: (i ? -1 : 1) * (1.6 + (seed % 3) * 0.4),
 				step: 0.5,
 				center: [0.5, 0.5]
@@ -377,7 +380,14 @@ export const tapeDrive = (name: string, seed: number, band: string = RETRO.slate
 		small(rbox(0.2, 0.03, 0.004, 0.002), lit(lampField(8, 1, 13 + seed), 1.0), [0, 0.22, 0.112]),
 		anchor(
 			'lamps',
-			{ grid: [8, 1, 0.025, 0], colors: LAMPS, pattern: 'status', rate: 1.5, size: 0.012 },
+			{
+				label: 'Lamp panels',
+				grid: [8, 1, 0.025, 0],
+				colors: LAMPS,
+				pattern: 'status',
+				rate: 1.5,
+				size: 0.012
+			},
 			[0, 0.22, 0.116]
 		)
 	]);
@@ -395,6 +405,7 @@ export const lampCabinet = (seed: number, w = 0.34, band: string = RETRO.rust): 
 			{
 				grid: [10, 9, pw / 10, 0.27 / 9],
 				colors: LAMPS,
+				label: 'Lamp panels',
 				pattern: seed % 2 ? 'counter' : 'random',
 				rate: 3 + (seed % 3),
 				size: 0.012
@@ -420,7 +431,14 @@ export const diskUnit = (seed: number): Group =>
 		small(rbox(0.1, 0.02, 0.004, 0.002), lit(lampField(4, 1, 7 + seed), 1.0), [0.06, 0.25, 0.142]),
 		anchor(
 			'lamps',
-			{ grid: [4, 1, 0.025, 0], colors: LAMPS, pattern: 'random', rate: 2, size: 0.012 },
+			{
+				label: 'Lamp panels',
+				grid: [4, 1, 0.025, 0],
+				colors: LAMPS,
+				pattern: 'random',
+				rate: 2,
+				size: 0.012
+			},
 			[0.06, 0.25, 0.146]
 		)
 	]);
@@ -435,6 +453,8 @@ export const linePrinter = (): Group => {
 		small(rbox(0.1, 0.03, 0.01, 0.004), dark(), [0.16, 0.37, 0.14]),
 		small(ball(0.008, 6), glow('#fff0c8', '#ffae3a', 2.2), [0.13, 0.385, 0.146]),
 		block([0.38, 0.06, 0.2], paper, [0, 0, 0.26], 0.004),
+		// the hook's anchor: a fold of paper fed out now and then (theme-retro-ambient.ts)
+		anchor('lineprinter', { label: 'Line printer' }, [0, 0, 0]),
 		mesh(
 			ribbon(
 				'printerfeed',
@@ -464,6 +484,7 @@ export const operatorConsole = (seed: number): Group => {
 				{
 					grid: [14, 4, 0.6 / 14, 0.1 / 4],
 					colors: LAMPS,
+					label: 'Lamp panels',
 					pattern: 'chaser',
 					rate: 6,
 					size: 0.011
@@ -551,7 +572,15 @@ export const percolator = (): Group =>
 		small(ball(0.006, 6), glow('#ffd0c0', '#ff3a1a', 2.2), [0.03, 0.07, -0.022]),
 		anchor(
 			'steam',
-			{ count: 6, life: 2.4, rise: 0.12, spread: 0.012, size: [0.012, 0.04], opacity: 0.35 },
+			{
+				label: 'Percolator',
+				count: 6,
+				life: 2.4,
+				rise: 0.12,
+				spread: 0.012,
+				size: [0.012, 0.04],
+				opacity: 0.35
+			},
 			[0, 0.1, 0.03]
 		)
 	]);
@@ -668,3 +697,70 @@ export const shredder = (): Group =>
 		small(rbox(0.12, 0.004, 0.012, 0.001), dark(), [0, 0.251, 0]),
 		small(ball(0.006, 6), glow('#ffd0c0', '#ff3a1a', 2), [0.06, 0.255, 0.04])
 	]);
+
+// ---------------------------------------------------------------------------------------------
+// The desk fan
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A desk fan's head (origin at the neck pivot, blowing toward +z): a motor pod, a wire cage of a
+ * ring and four spokes, and three blades on a hub in a child named `blades` (it spins about z).
+ * Built with plain meshes so the ambient hook can build a moving copy with its own materials.
+ */
+export const fanHead = (body: Material, cage: Material, blade: Material): Group => {
+	const blades = group(
+		[
+			small(ball(0.011, 10), body),
+			...[0, 1, 2].map((i) => {
+				const b = group([small(rbox(0.026, 0.044, 0.003, 0.0015), blade, [0, 0.026, 0])]);
+				b.rotation.z = (i / 3) * TAU;
+				b.rotation.y = 0.25;
+				return b;
+			})
+		],
+		[0, 0, 0.012]
+	);
+	blades.name = 'blades';
+	return group([
+		small(rbox(0.05, 0.05, 0.06, 0.02), body, [0, 0, -0.035]),
+		small(
+			geo('fancage', () => new TorusGeometry(0.056, 0.0028, 4, 28)),
+			cage,
+			[0, 0, 0.024]
+		),
+		small(
+			geo('fancageback', () => new TorusGeometry(0.056, 0.0028, 4, 28)),
+			cage,
+			[0, 0, 0.002]
+		),
+		...[0, 1, 2, 3].map((i) => {
+			const s = small(rbox(0.112, 0.0025, 0.0025, 0.001), cage, [0, 0, 0.026]);
+			s.rotation.z = (i / 4) * PI;
+			return s;
+		}),
+		blades
+	]);
+};
+
+/**
+ * A beige desk fan on a weighted base: the static head is a `hide` stand-in (label 'Desk fan')
+ * that the ambient hook replaces with one that oscillates and spins (`deskfan` anchor at the pivot).
+ */
+export const deskFan = (): Group => {
+	const stand = tag(beige(), 'fan-head', 'hide', { label: 'Desk fan' });
+	const head = fanHead(stand, stand, stand);
+	head.position.set(0, 0.12, 0);
+	return group([
+		small(rod(0.042, 0.014, 18), beige(), [0, 0, 0]),
+		small(rod(0.006, 0.11), chrome(), [0, 0.012, -0.01]),
+		small(rbox(0.03, 0.012, 0.016, 0.004), dark(), [0, 0.016, 0.03]),
+		head,
+		anchor('deskfan', { label: 'Desk fan' }, [0, 0.12, 0])
+	]);
+};
+
+/** Scales a piece uniformly (anchors inside scale with it). */
+export const sized = <O extends Object3D>(o: O, s: number): O => {
+	o.scale.setScalar(s);
+	return o;
+};

@@ -4,6 +4,7 @@
 	import { onDestroy } from 'svelte';
 	import {
 		Box3,
+		CanvasTexture,
 		Mesh,
 		MeshBasicMaterial,
 		PlaneGeometry,
@@ -28,7 +29,9 @@
 	import { ROSTER as SUSPECTS, ROSTER_SCALE } from './themes.ts';
 	import { THEME } from './themes.ts';
 	import { buildSnow } from './snowfx.ts';
-	import { buildAmbient } from './ambient.ts';
+	import { buildAmbient, type AmbientEffect } from './ambient.ts';
+	import { hashString } from './ambient-core.ts';
+	import { buildIdles, IDLE_LAYER } from './idle.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
@@ -112,10 +115,29 @@
 	if (snow) overlay.add(snow.fall, snow.puffs);
 	Object.assign(window, { __snow: snow }); // dev: trigger a puff from the console
 	// Round 5: the theme's ambient animations (ambient.ts), in the top layer next to the snow
-	const ambient = buildAmbient(THEME.effects?.ambient, () =>
-		[...dolls]
-			.filter(([id, g]) => !!cast.placed[id] && id !== cast.carrying && g.visible)
-			.map(([id, g]) => ({ id, at: g.position.clone(), height: heights.get(id) ?? 0.3 }))
+	// Doll idles (idle.ts): one doll now and then looks round, hops, bows or waves; switched with the
+	// ambient layer as 'Dolls'
+	const idles = buildIdles(dolls, hashString(`idle:${THEME.id}`), () => {
+		dirty(); // the doll leaves or rejoins the house picture (its shadow stays)
+		invalidate();
+	});
+	const idleFx: AmbientEffect = {
+		object: new Group(),
+		kind: 'custom',
+		label: 'Dolls',
+		dispose: () => {}
+	};
+	idleFx.object.visible = false; // off until the ambient layer has built and switches it on
+	topLayer.idle = (r, cam) => idles.draw(r, scene, cam);
+	Object.assign(window, { __idles: idles }); // dev: __idles.play(id, 'wave') from the console
+	ray.layers.enable(IDLE_LAYER); // an idling doll can still be hovered and picked
+	const spec = THEME.effects?.ambient;
+	const ambient = buildAmbient(
+		spec && { ...spec, hooks: [...(spec.hooks ?? []), () => idleFx] },
+		() =>
+			[...dolls]
+				.filter(([id, g]) => !!cast.placed[id] && id !== cast.carrying && g.visible)
+				.map(([id, g]) => ({ id, at: g.position.clone(), height: heights.get(id) ?? 0.3 }))
 	);
 	overlay.add(ambient.group);
 	const bufSize = new Vector2();
@@ -158,10 +180,56 @@
 		polygonOffset: true,
 		polygonOffsetFactor: -4
 	});
-	occludeByHouse(targetMat);
+	// seen through what covers its cell (a sofa, a desk, a doll): fainter there, never gone
+	occludeByHouse(targetMat, 0.5);
 	const target = new Mesh(new PlaneGeometry(1, 1), targetMat);
 	target.rotation.x = -Math.PI / 2;
 	overlay.add(target);
+	// The carried doll's contact shadow: a soft dark disc straight below it on whatever it hangs over
+	// (floor, rug, table top), smaller and darker the lower it hangs: where it will land, at a glance.
+	const blobTex = (() => {
+		const cv = document.createElement('canvas');
+		cv.width = cv.height = 128;
+		const g = cv.getContext('2d')!;
+		const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+		grad.addColorStop(0, 'rgba(0,0,0,1)');
+		grad.addColorStop(0.45, 'rgba(0,0,0,0.8)');
+		grad.addColorStop(1, 'rgba(0,0,0,0)');
+		g.fillStyle = grad;
+		g.fillRect(0, 0, 128, 128);
+		return new CanvasTexture(cv);
+	})();
+	const blobMat = new MeshBasicMaterial({
+		map: blobTex,
+		color: '#0a0604',
+		transparent: true,
+		depthWrite: false,
+		polygonOffset: true,
+		polygonOffsetFactor: -2
+	});
+	occludeByHouse(blobMat); // hidden behind walls and furniture in front of it
+	const blob = new Mesh(new PlaneGeometry(1, 1), blobMat);
+	blob.rotation.x = -Math.PI / 2;
+	blob.visible = false;
+	overlay.add(blob);
+	const downRay = new Raycaster();
+	const DOWN = new Vector3(0, -1, 0);
+	const blobFrom = new Vector3();
+	/** The height of the first solid surface straight below a point (walls and glass skipped), else the floor. */
+	const surfaceBelow = (x: number, y: number, z: number): number => {
+		downRay.set(blobFrom.set(x, y, z), DOWN);
+		const hits = downRay.intersectObjects(solids.length ? solids : [], true);
+		const solid = hits.find((h) => {
+			const m = h.object as Mesh;
+			const mat = [m.material].flat()[0] as Material & {
+				transparent: boolean;
+				colorWrite: boolean;
+			};
+			return m.visible && !mat.transparent && mat.colorWrite && h.face && h.face.normal.y > -0.2;
+		});
+		return Math.max(F, solid?.point.y ?? F);
+	};
+	Object.assign(window, { __carry: { target, dolls } }); // dev: inspect the drop target from the console
 
 	// The hand lives in the top layer (walls never hide it, moving it doesn't redraw the house); the
 	// top layer casts its shadow onto the house below, which is what sells the height.
@@ -315,6 +383,7 @@
 
 	/** Picks a doll up (off the board or the shelf). */
 	const pick = (id: string): void => {
+		if (idles.current() === id) idles.stop();
 		delete bodies[id];
 		cast.placed[id] = null;
 		cast.carrying = id;
@@ -349,7 +418,10 @@
 		down = null;
 		// what's under the release: over the canvas read it now; over the page's chrome nothing is
 		// (a doll let go there goes back to the shelf)
-		if (ev.target === renderer.domElement) probe(ev);
+		// (not `ev.target`: the orbit controls capture the pointer on their wrapper, so a real mouse's
+		// release always targets that wrapper, never the canvas; ask what lies under the point instead)
+		const under = document.elementFromPoint(ev.clientX, ev.clientY);
+		if (under && (under === renderer.domElement || under.contains(renderer.domElement))) probe(ev);
 		else {
 			over = null;
 			overShelf = false;
@@ -449,8 +521,9 @@
 			}
 
 			// toward the shelf: from 180 px left of it (90 px above or below it), the hand rises, grows
-			// and turns north-east; below the case, over the board, it stays a board hand
-			const toward = overShelf ? 1 : inside ? approach(shelf.rect()) : nearShelf;
+			// and turns north-east; over any tile of the board it stays a board hand (with its shadow
+			// and the drop outline), even right next to the case
+			const toward = overShelf ? 1 : !inside ? nearShelf : over ? 0 : approach(shelf.rect());
 			nearShelf = ease(nearShelf, toward, 14);
 			const s = nearShelf;
 			const k = 100 / cam.zoom; // world units per shelf unit (100 px)
@@ -517,7 +590,8 @@
 			);
 			hand.setPose(grip, tap, ready);
 			hand.root.visible = handShown;
-			topLayer.shadow = handShown ? 0.5 * (1 - s) : 0;
+			// the hand's shadow (and the carried doll's, darker: it shows where the doll hangs over the floor)
+			topLayer.shadow = handShown ? (carrying ? 0.8 : 0.5) * (1 - s) : 0;
 			hand.root.quaternion.slerpQuaternions(qPoint, qReady, ready).slerp(qCarry, grip);
 			hand.root.scale.setScalar(handScale);
 			hand.root.position.set(0, 0, 0);
@@ -593,12 +667,36 @@
 				g.position.set(at[0] - 2, F + lifted, at[1] - 2);
 				g.quaternion.copy(tilted(new Vector2(), face));
 			}
+			// doll idles: never while one is carried, never the hovered or a falling doll, one at a time
+			const idling = idles.step({
+				time: performance.now() / 1000,
+				on: idleFx.object.visible,
+				eligible: carrying
+					? []
+					: SUSPECTS.map((t) => t.id).filter(
+							(id) => !!cast.placed[id] && !bodies[id] && cast.hover?.id !== id
+						)
+			});
+			idles.apply();
+			if (idling) busy = true;
 			// Top view: cameos over the placed dolls (fading in as the camera tilts down), if switched on
 			cameos.group.visible = vibe.board.cameos;
 			cameos.update(cam, phi, (id) => {
 				const g = dolls.get(id)!;
 				return cast.placed[id] && id !== carrying ? [g.position, heights.get(id)!] : null;
 			});
+			// the carried doll's contact shadow, straight below its base
+			const held = carrying ? dolls.get(carrying)! : null;
+			blob.visible = !!held && handShown && s < 0.98;
+			if (held && blob.visible) {
+				const { x, y, z } = held.position;
+				const ground = surfaceBelow(x, y + 0.05, z);
+				const h = Math.max(0, y - ground); // how high the doll's base hangs
+				const r = 0.42 * (1 + 0.6 * Math.min(h, 1.5)); // spreads as it rises
+				blob.scale.set(r, r, 1);
+				blob.position.set(x, ground + 0.012, z);
+				blobMat.opacity = 0.85 * (1 - 0.45 * Math.min(h / 1.5, 1)) * (1 - s);
+			}
 			// the drop target while carrying over a tile
 			const aiming = !!carrying && !!over && !overShelf && handShown;
 			target.visible = aiming;
@@ -646,6 +744,8 @@
 	onDestroy(() => {
 		handScene.remove(hand.root);
 		topLayer.shelf = null;
+		topLayer.idle = null;
+		idles.dispose();
 		hand.dispose();
 		shelf.dispose();
 		el.removeEventListener('pointermove', onmove, true);
@@ -656,7 +756,10 @@
 		const disposeOne = bisque ? disposeDoll : disposeFigure;
 		for (const g of dolls.values()) disposeOne(g);
 		for (const s of shelf.slots) disposeOne(s.doll);
-		overlay.remove(cameos.group, target);
+		overlay.remove(cameos.group, target, blob);
+		blobTex.dispose();
+		blobMat.dispose();
+		blob.geometry.dispose();
 		cameos.dispose();
 		if (snow) {
 			overlay.remove(snow.fall, snow.puffs);

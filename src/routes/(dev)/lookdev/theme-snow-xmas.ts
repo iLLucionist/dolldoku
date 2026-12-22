@@ -12,7 +12,7 @@
  * Fairy lights are emissive beads (no light each). Every builder returns a group whose origin is
  * the floor point under the piece, front toward +z (wall pieces: back on z = 0). Seeded (`rng`).
  */
-import { type BufferGeometry, type Group, type Material, type Mesh, type Object3D } from 'three';
+import { type BufferGeometry, type Group, type Material, Mesh, type Object3D } from 'three';
 import { limb, type V3 } from './dolls.ts';
 import { legs } from './furniture.ts';
 import {
@@ -87,7 +87,11 @@ export const bulbGlow = (k: Bulb): string => BULBS[k][1];
 
 /** A candle flame for the ambient layer just above a wick at `at` (the baked glowing tip stays as its core). */
 export const candleFlame = (at: V3, s = 1): Object3D =>
-	anchor('flame', { width: 0.016 * s, height: 0.036 * s, speed: 0.8, nudge: 0.012 }, at);
+	anchor(
+		'flame',
+		{ label: 'Candles', width: 0.016 * s, height: 0.036 * s, speed: 0.8, nudge: 0.012 },
+		at
+	);
 
 /**
  * Breathing fairy lights for the ambient layer over baked beads at `pts`: a soft halo per bulb, in
@@ -95,6 +99,7 @@ export const candleFlame = (at: V3, s = 1): Object3D =>
  */
 export const breathingLights = (pts: V3[], kinds: Bulb[], size = 0.045): Object3D =>
 	anchor('lamps', {
+		label: 'Tree lights',
 		points: pts,
 		colors: pts.map((_, i) => bulbGlow(kinds[i % kinds.length])),
 		pattern: 'breathe',
@@ -103,6 +108,25 @@ export const breathingLights = (pts: V3[], kinds: Bulb[], size = 0.045): Object3
 		off: 0.15,
 		nudge: 0.016
 	});
+
+/**
+ * Marks a baked piece as the stand-in for a top-layer copy that moves (`theme-snow-ambient.ts`):
+ * every mesh under `root` gets a tagged clone of its material (one per material, shared through
+ * `memo`) that hides while the ambient effect `label` runs. Returns `root`.
+ */
+export const standIn = <T extends Object3D>(
+	root: T,
+	label: string,
+	memo = new Map<Material, Material>()
+): T => {
+	root.traverse((o) => {
+		if (!(o instanceof Mesh)) return;
+		const m = o.material as Material;
+		if (!memo.has(m)) memo.set(m, tagged(m, `snow:${label}`, 'hide', { label }));
+		o.material = memo.get(m)!;
+	});
+	return root;
+};
 
 /** A fairy-light bulb's emissive material (bright enough to bloom). */
 export const bulb = (k: Bulb): Material => glow(BULBS[k][0], BULBS[k][1], 2.8);
@@ -362,6 +386,7 @@ export const grandTree = (h: number, R: number, seed: number): Group => {
 		anchor(
 			'lamps',
 			{
+				label: 'Tree lights',
 				points: [[0, 0, 0]],
 				colors: ['#fff0b8'],
 				pattern: 'twinkle',
@@ -455,11 +480,16 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 	const dark = painted('#160a04', undefined, 0.95);
 	// the baked flames step aside while the ambient layer's live fire burns in their place
 	const flame = tagged(glow('#ffb35c', '#ff7a1a', 3.4), 'snow:hearthFlame', 'hide', {
+		label: 'Hearth fire',
 		for: 'flame'
 	});
-	const core = tagged(glow('#fff2b0', '#ffd060', 4), 'snow:hearthCore', 'hide', { for: 'flame' });
+	const core = tagged(glow('#fff2b0', '#ffd060', 4), 'snow:hearthCore', 'hide', {
+		label: 'Hearth fire',
+		for: 'flame'
+	});
 	const ember = glow('#5a1a0a', '#ff4a10', 2.6);
 	const r = rng(seed);
+	const socks = new Map<Material, Material>();
 	const flameG = (k: string, w: number, ht: number): BufferGeometry =>
 		lathe(`xflame${k}`, [
 			[0, 0],
@@ -532,6 +562,7 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		anchor(
 			'flame',
 			{
+				label: 'Hearth fire',
 				tongues: 6,
 				spread: 0.26,
 				width: 0.08,
@@ -545,6 +576,7 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		anchor(
 			'flame',
 			{
+				label: 'Hearth fire',
 				tongues: 3,
 				spread: 0.13,
 				width: 0.055,
@@ -558,6 +590,7 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		anchor(
 			'embers',
 			{
+				label: 'Hearth fire',
 				count: 14,
 				life: 1.6,
 				rise: 0.4,
@@ -570,13 +603,17 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		),
 		anchor(
 			'glow',
-			{ radius: [0.26, 0.24], color: '#ff6a18', strength: 0.28, wall: true },
+			{ label: 'Hearth fire', radius: [0.26, 0.24], color: '#ff6a18', strength: 0.28, wall: true },
 			[0, 0.24, 0.256]
 		),
-		anchor('glow', { radius: [0.62, 0.2], color: '#ff7a24', strength: 0.22 }, [0, 0.05, 0.44]),
 		anchor(
 			'glow',
-			{ radius: [0.6, 0.4], color: '#ff7a24', strength: 0.1, lift: 0.02 },
+			{ label: 'Hearth fire', radius: [0.62, 0.2], color: '#ff7a24', strength: 0.22 },
+			[0, 0.05, 0.44]
+		),
+		anchor(
+			'glow',
+			{ label: 'Hearth fire', radius: [0.6, 0.4], color: '#ff7a24', strength: 0.1, lift: 0.02 },
 			[0, 0, 0.9]
 		),
 		// the mantel: a thick beam, a lit swag, candles
@@ -586,12 +623,22 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		candle([0.6, 0.75, 0.16]),
 		candle([-0.44, 0.75, 0.13], XCREAM, 0.07),
 		candle([0.44, 0.75, 0.13], XCREAM, 0.07),
-		// five hooks with stockings
+		// five hooks with stockings; they sway in the fire's draught (ambient layer: a top-layer copy
+		// swings from each hook while the baked one steps aside)
 		...[-0.5, -0.25, 0, 0.25, 0.5].flatMap((x, i) => [
 			mesh(rod(0.006, 0.03, 6), brass(), [x, 0.67, 0.31]).rotateX(Math.PI / 2),
 			...(i === missing
 				? []
-				: [group([stocking(...STOCKINGS[i])], [x, 0.672, 0.312], (i - 2) * 0.05)])
+				: [
+						group(
+							[
+								standIn(stocking(...STOCKINGS[i]), 'Stockings', socks),
+								anchor('swing', { label: 'Stockings', piece: 'stocking', colors: STOCKINGS[i] })
+							],
+							[x, 0.672, 0.312],
+							(i - 2) * 0.05
+						)
+					])
 		]),
 		// the wreath on the chimney breast
 		group([bigWreath(0.16, seed + 2)], [0, 0.86, 0.13])
@@ -797,8 +844,8 @@ export const brokenNutcracker = (seed: number): Group => {
 	]);
 };
 
-/** A white rocking horse with red rockers, saddle and bridle, dappled grey mane; faces +x. */
-export const rockingHorse = (): Group => {
+/** A white rocking horse with red rockers, saddle and bridle, dappled grey mane; faces +x (the model the ambient copy rocks). */
+export const rockingHorseModel = (): Group => {
 	const white = wood('#f4efe6', undefined, 1.1);
 	const red = wood(XRED, undefined, 1.1);
 	const mane = wood('#6a6a72', undefined, 0.8);
@@ -836,6 +883,16 @@ export const rockingHorse = (): Group => {
 		)
 	]);
 };
+
+/**
+ * The nursery rocking horse: the baked model, standing in for a top-layer copy that rocks now and
+ * then (`theme-snow-ambient.ts`, label 'Rocking horse'); faces +x.
+ */
+export const rockingHorse = (): Group =>
+	group([
+		standIn(rockingHorseModel(), 'Rocking horse'),
+		anchor('swing', { label: 'Rocking horse', piece: 'horse' })
+	]);
 
 // ---------------------------------------------------------------------------------------------
 // Christmas dinner
@@ -1047,7 +1104,11 @@ export const christmasTable = (w: number, d: number, seed: number): Group => {
 			candleFlame([x, T + 0.298 + (x === 0 ? 0.03 : 0), 0])
 		]),
 		// candlelight wavering on the cloth (ambient layer)
-		anchor('glow', { radius: 0.32, color: '#ffb050', strength: 0.14, mode: 'flicker' }, [0, T, 0]),
+		anchor(
+			'glow',
+			{ label: 'Candles', radius: 0.32, color: '#ffb050', strength: 0.14, mode: 'flicker' },
+			[0, T, 0]
+		),
 		...Array.from({ length: 6 }, (_, i) => {
 			const a = (i / 6) * TAU;
 			return group(sprig([Math.cos(a) * 0.07, T + 0.006, Math.sin(a) * 0.07], 2, 1.2));

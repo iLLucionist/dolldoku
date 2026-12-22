@@ -726,6 +726,7 @@ export const buildHouse = (
 						pelmet: blueGingham,
 						trim: kitchen.style.trim,
 						cafe: blueGingham,
+						draught: true,
 						sill: 0.62
 					}),
 					along: 2.0,

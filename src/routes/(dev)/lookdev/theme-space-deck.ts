@@ -85,10 +85,11 @@ const face = (seed: number): Material =>
 
 /**
  * Indicator-lamp glass: glossy coloured lenses that glow, the colour picked by each lens's UVs
- * from a palette of `LAMP_COLORS` (one material for every lamp on the station, one draw call).
+ * from a palette of `LAMP_COLORS` (one material per switch `label`, so each group's stand-in shows
+ * again when its own label is switched off).
  */
-export const lampGlass = (): Material =>
-	memo('lampglass', () => {
+export const lampGlass = (label = 'Console lamps'): Material =>
+	memo(`lampglass:${label}`, () => {
 		const pal = once('lamps', lampPalette);
 		// a stand-in: hidden while the ambient lamps (same spots, same colours) run over it
 		return tagged(
@@ -103,7 +104,7 @@ export const lampGlass = (): Material =>
 			}),
 			'space:lamp-glass',
 			'hide',
-			{ for: 'lamps' }
+			{ for: 'lamps', label }
 		);
 	});
 
@@ -168,6 +169,7 @@ export const lampGrid = (
 					points: spots.map(([[x, y]]): V3 => [x, y, lr * 0.7]),
 					colors: spots.map(([, c]) => LAMP_COLORS[c]),
 					size: step * 0.55,
+					label: 'Console lamps',
 					off: 0.08,
 					nudge: 0.006,
 					...run
@@ -246,6 +248,7 @@ const scopeScreen = (r: number, seed: number, name: string): Object3D => {
 			`space:${name}`,
 			'screen',
 			{
+				label: 'Scopes',
 				mode: 'scope',
 				ink: '#7dffa0',
 				bg: '#031208',
@@ -308,6 +311,7 @@ export const viewport = (s: number, plateM: Material, name: string, seed: number
 			'stars',
 			{
 				// half see-through, so the painted nebula and the planet still show under the drifting stars
+				label: 'Viewport stars',
 				bg: '#08102a',
 				density: 0.6,
 				opacity: 0.7,
@@ -419,8 +423,8 @@ export const consoleDesk = (w: number, seed: number, name: string, kind: 0 | 1 |
 	const a = Math.atan2(rise, run);
 	const slope = group([
 		mesh(new PlaneGeometry(w - 0.04, L - 0.02), face(seed), [0, L / 2, 0.005], 0, false),
-		group([gauge(0.034, seed)], [-w / 2 + 0.07, L * 0.58, 0.004]),
-		group([gauge(0.028, seed + 1)], [w / 2 - 0.065, L * 0.6, 0.004]),
+		group([gauge(0.034, seed, false, true)], [-w / 2 + 0.07, L * 0.58, 0.004]),
+		group([gauge(0.028, seed + 1, false, true)], [w / 2 - 0.065, L * 0.6, 0.004]),
 		lampGrid(kind === 2 ? 6 : 5, 1, 0.026, [0, 1, 2], seed + 2, { pattern: 'chaser', rate: 3 }, [
 			0,
 			L * 0.86,
@@ -457,7 +461,7 @@ export const consoleDesk = (w: number, seed: number, name: string, kind: 0 | 1 |
 				: [
 						...[-1, 0, 1].map((k) =>
 							group(
-								[gauge(0.04, seed + 6 + k)],
+								[gauge(0.04, seed + 6 + k, false, true)],
 								[k * w * 0.3, back + hoodH / 2 + 0.01, slopeZ + 0.009]
 							)
 						),
@@ -542,6 +546,7 @@ export const mainframe = (seed: number, name: string, h = 0.86): Object3D => {
 	reelTex.center.set(0.5, 0.5);
 	reelTex.rotation = rng(seed)() * TAU;
 	const reelM = tagged(painted('#ffffff', reelTex, 0.3), `space:${name}-reels`, 'spin', {
+		label: 'Tape reels',
 		rate: 1.5,
 		step: 0.6,
 		center: [0.5, 0.5]
@@ -609,7 +614,7 @@ export const mainframe = (seed: number, name: string, h = 0.86): Object3D => {
 			brass(),
 			[0, h + 0.03, zf - 0.01]
 		),
-		group([gauge(0.022, seed + 3)], [0, h + 0.058, zf]),
+		group([gauge(0.022, seed + 3, false, true)], [0, h + 0.058, zf]),
 		...[-1, 1].map((k) =>
 			mesh(ball(0.014, 8), brass(), [k * (w / 2 - 0.01), h + 0.045, 0], 0, false)
 		)

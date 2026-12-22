@@ -10,7 +10,7 @@
  *   brick arches; an island of walnut pedestal desks with green leather tops and flat LCDs on
  *   brass arms, a green-baize screen down the middle, captain's chairs; the printer-copier on a
  *   walnut cabinet, a pneumatic-tube station, a gear clock, the firm's sign, a penny-farthing on
- *   the wall, the corgi asleep in a wicker basket.
+ *   the wall, a brass ceiling fan on a bracket off a column, the corgi asleep in a wicker basket.
  * - CORNER OFFICE, the director's study (dark, cool): petrol flock damask over walnut panelling
  *   with brass trim, walnut herringbone, a Persian rug; a partners' desk with a wide LCD and a
  *   laptop, a glazed bookcase, a globe bar, an oxblood club chair, a big factory window on the city.
@@ -23,6 +23,9 @@
  * Story props (two a room): a captain's chair knocked over and a keyboard yanked off a desk; a
  * jammed shredder and the award knocked off its plinth; a smashed mug and a slice of cake dropped
  * face down; a glass spilt by an open laptop and papers dropped on the floor.
+ * Ambient animations, each its own switch: Printer, Corgi, Pneumatic post, Ceiling fan (hooks in
+ * theme-office-ambient.ts and theme-office-life.ts), Espresso steam, Marquee, Candles, Edison bulbs,
+ * Screens, Automat, Shredder (anchors and tags placed by the props).
  */
 import { Box3, type Mesh, type Object3D, Vector3 } from 'three';
 import {
@@ -42,6 +45,7 @@ import type { LookTheme } from './themes.ts';
 import { glazedBookcase, chesterfield } from './victorian.ts';
 import { bench, benchTop } from './theme-office-sp-bench.ts';
 import { printing } from './theme-office-ambient.ts';
+import { officeLife } from './theme-office-life.ts';
 import { officeCast } from './theme-office-cast.ts';
 import {
 	brokenAward,
@@ -65,6 +69,7 @@ import {
 	blueprintBoard,
 	boardTable,
 	bunting,
+	ceilingFan,
 	conferencePhone,
 	directorDesk,
 	dogInBed,
@@ -319,6 +324,8 @@ const house = (): HouseDressing => {
 			0: [
 				{ o: factoryWindow(0.8, 0.86), along: -1.95, y: 0.42, out: -0.05 },
 				{ o: ironPilaster(1.5), along: -1.42, y: 0 },
+				// a brass ceiling fan on an iron bracket off the column, over the desks
+				{ o: ceilingFan(), along: -1.42, y: 0 },
 				{ o: firmPlaque(0.6), along: -0.75, y: 1.12 },
 				{ o: gearClock(0.15), along: -0.75, y: 0.62 },
 				{ o: ironPilaster(1.5), along: -0.08, y: 0 },
@@ -423,5 +430,5 @@ export const office: LookTheme = {
 		bramble: { name: 'Mrs Bramble', role: 'office manager' }
 	},
 	mood,
-	effects: { ambient: { hooks: [printing] } }
+	effects: { ambient: { hooks: [printing, officeLife] } }
 };

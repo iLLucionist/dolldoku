@@ -11,17 +11,23 @@
  *   movers, one-off bursts and arcs, and only while they move.
  * - Deterministic: phases and "occasional" timetables come from seeds (scan order), never `Math.random`.
  * - One draw call per anchor. The whole layer stays under 1 ms a frame at 1920 × 1080.
- * - One global switch (the theme bar's ✦ Ambient, `vibe.fx.ambient`) and a switch per kind
- *   (`vibe.fx.kinds`); off under `prefers-reduced-motion`; frozen while the tab is hidden.
+ * - One switch for the layer (the theme bar's ✦ Ambient, `vibe.fx.ambient`) and one per **label**
+ *   (its ▾ menu; `vibe.fx.kinds` holds the labels switched off), saved per theme; off under
+ *   `prefers-reduced-motion`; frozen while the tab is hidden.
+ * - Every anchor, tag and hook effect has a `label`: what a player would call it ('Fireplace',
+ *   'Candles'). Effects sharing a label switch together. A `hide` tag with a label is hidden only
+ *   while that label is on (without one it hides whenever the layer runs).
  *
  * ## How a theme declares effects
  * 1. **Point anchors**: a prop builder adds `anchor(kind, params, [x, y, z], rotY?)` as a child: an
  *    empty (local +y up, +z the prop's front) that survives the merges and folds with its wall.
  * 2. **Surface tags**: a mesh gets `tagged(material, '<theme>:<what>', kind, params)`, a tagged clone
  *    the merges keep apart; the effect draws a top-layer copy of that mesh.
- * 3. **The theme**: `effects: { ambient: { defaults?, hooks? } }` in its `LookTheme`. `defaults` tunes
+ * 3. **The theme**: `effects: { ambient: { defaults?, hooks?, core? } }` in its `LookTheme`. `defaults` tunes
  *    a kind theme-wide (an anchor's own params win); `hooks` are `(ctx) => effect(s)` for effects that
- *    don't hang on one anchor (ctx: `anchors(kind)`, `dolls()`, `burst(at, opts)`, `seed`).
+ *    don't hang on one anchor (ctx: `anchors(kind)`, `dolls()`, `burst(at, opts)`, `seed`, `scene`);
+ *    `core: { mouse: false, dust: false }` opts out of the effects every theme gets from the house
+ *    (ambient-house.ts: a mouse along a skirting board now and then, dust motes in the lamp light).
  *    A theme without `ambient` has no ✦ Ambient button.
  *
  * ## Kinds (sizes in world units: the house is 5 × 5, a doll about 0.3 tall)
@@ -69,8 +75,10 @@ import { flame, glow } from './ambient-flame.ts';
 import { arc, lamps } from './ambient-lamps.ts';
 import { mover } from './ambient-mover.ts';
 import { buildBurstPool, particles } from './ambient-particles.ts';
+import { dust, mouse } from './ambient-house.ts';
 import { screen, spin, stars } from './ambient-surface.ts';
 import { dirty } from './frame.ts';
+import { ambientUi } from './ambient-ui.svelte.ts';
 
 export {
 	anchor,
@@ -141,7 +149,7 @@ export type AmbientFrame = {
 	ready: boolean;
 	/** The layer is switched on (and the page visible, and motion allowed). */
 	on: boolean;
-	/** Per-kind switches (a missing kind counts as on). */
+	/** Switches by label (a missing label counts as on). Named `kinds` for history. */
 	kinds: Record<string, boolean>;
 	night: boolean;
 };
@@ -153,6 +161,9 @@ export type AmbientSystem = {
 	update: (f: AmbientFrame) => boolean;
 	dispose: () => void;
 };
+
+/** The default switch name for a kind: 'steam' → 'Steam'. */
+export const labelOf = (kind: string): string => kind.charAt(0).toUpperCase() + kind.slice(1);
 
 /** Point and surface anchors under `root`, in traversal order (deterministic). */
 const scan = (root: Object3D, spec: AmbientSpec): AnchorInfo[] => {
@@ -187,7 +198,7 @@ export const buildAmbient = (
 	const group = new Group();
 	group.name = 'ambient';
 	const effects: AmbientEffect[] = [];
-	const hides: { mesh: Object3D; for: string }[] = [];
+	const hides: { mesh: Object3D; label?: string }[] = [];
 	let scanned = false;
 	/** dev: the last frame (camera included), for steering a check from the console */
 	const dev: { frame: AmbientFrame | null } = { frame: null };
@@ -201,25 +212,32 @@ export const buildAmbient = (
 		const anchors = scan(scene, spec);
 		for (const a of anchors) {
 			if (a.kind === 'hide') {
-				hides.push({ mesh: a.object, for: (a.params.for as string | undefined) ?? 'flame' });
+				hides.push({ mesh: a.object, label: a.params.label });
 				continue;
 			}
 			const e = PRIMITIVES[a.kind]?.(a);
-			if (e) effects.push(e);
+			if (e) effects.push({ ...e, label: e.label ?? a.params.label ?? labelOf(a.kind) });
 		}
 		effects.push(burstPool.effect);
 		const ctx: AmbientCtx = {
 			anchors: (kind) => anchors.filter((a) => a.kind === kind),
 			dolls,
 			burst: burstPool.burst,
-			seed: 0
+			seed: 0,
+			scene
 		};
+		// every theme's own: a mouse along a skirting board now and then, dust motes in the lamp light
+		if (spec.core?.mouse !== false) effects.push(mouse(hashString('mouse')));
+		if (spec.core?.dust !== false) effects.push(...dust(scene, hashString('dust')));
 		for (const [i, hook] of (spec.hooks ?? []).entries())
-			effects.push(...[hook({ ...ctx, seed: hashString(`hook${i}`) })].flat());
+			for (const e of [hook({ ...ctx, seed: hashString(`hook${i}`) })].flat())
+				effects.push({ ...e, label: e.label ?? labelOf(e.kind) });
 		for (const e of effects) {
 			if (e.follow) e.object.matrixAutoUpdate = false;
 			group.add(e.object);
 		}
+		// the theme bar's menu: one switch per label, in scan order (the burst pool has none)
+		ambientUi.labels = [...new Set(effects.map((e) => e.label ?? '').filter(Boolean))];
 		Object.assign(window, { __ambient: { effects, anchors, hides, dev } }); // dev: inspect from the console
 	};
 
@@ -240,7 +258,7 @@ export const buildAmbient = (
 				night: f.night
 			};
 			for (const e of effects) {
-				const on = running && f.kinds[e.kind] !== false;
+				const on = running && f.kinds[e.label ?? ''] !== false;
 				const shown = (on || !!e.keep) && !(e.follow && hiddenUp(e.follow));
 				e.object.visible = shown;
 				if (!shown) continue;
@@ -251,10 +269,12 @@ export const buildAmbient = (
 				e.update?.(tick, on);
 			}
 			// static stand-ins (a baked fire) hide while their animation runs: a house redraw, once
-			const sig = hides.map((h) => running && f.kinds[h.for] !== false).join();
+			const hidden = (h: (typeof hides)[number]): boolean =>
+				running && (!h.label || f.kinds[h.label] !== false);
+			const sig = hides.map(hidden).join();
 			if (sig !== hideSig) {
 				hideSig = sig;
-				for (const h of hides) h.mesh.visible = !(running && f.kinds[h.for] !== false);
+				for (const h of hides) h.mesh.visible = !hidden(h);
 				if (hides.length) dirty();
 			}
 			// one more frame after a switch flips, so effects that just hid are drawn gone
@@ -270,6 +290,7 @@ export const buildAmbient = (
 			}
 			effects.length = 0;
 			for (const h of hides) h.mesh.visible = true;
+			ambientUi.labels = [];
 		}
 	};
 };

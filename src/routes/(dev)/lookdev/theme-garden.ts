@@ -20,7 +20,9 @@
  * that stops dead at a dropped scarf.
  * Ambient (round 5, `ambient.ts`): the tree's and the hedge strings' lights breathe and its star
  * twinkles, a mallard paddles round a patch of open water in the pond (`theme-garden-ambient.ts`),
- * lantern flames waver, and the dolls' breath puffs white in the cold now and then.
+ * lantern flames waver, and the dolls' breath puffs white in the cold now and then. Round 5b
+ * (`theme-garden-life.ts`): a robin hops along the left hedge and railings and down to the snow,
+ * and a fox visits now and then at night, leaving paw prints that fade.
  * Beyond: snow felt on the table, snowy firs and the lit corner of the house behind the back edges.
  * Pieces in `theme-garden-kit.ts`, textures in `theme-garden-tex.ts`, the cast in `theme-garden-cast.ts`.
  */
@@ -40,6 +42,7 @@ import { jitter } from './story.ts';
 import { bricks, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
 import { duckPond, frostyBreath } from './theme-garden-ambient.ts';
+import { foxLife, robinLife, robinWall, wildlifeOrigin } from './theme-garden-life.ts';
 import { gardenCast } from './theme-garden-cast.ts';
 import {
 	beheadedSnowman,
@@ -157,7 +160,9 @@ const hangs = (): Partial<Record<number, Hang[]>> => ({
 	1: [
 		{ o: stringLights(1.6, 3, 0.05, 2), along: -0.6, y: OUTER - 0.02 },
 		{ o: stringLights(1.6, 3, 0.05, 3), along: 1.5, y: OUTER - 0.02 },
-		{ o: wreath(0.07, 7), along: 1.0, y: 0.2, out: 0.02 }
+		{ o: wreath(0.07, 7), along: 1.0, y: 0.2, out: 0.02 },
+		// the robin hides with this wall (ambient layer)
+		{ o: robinWall(), along: 0, y: 0 }
 	]
 });
 
@@ -222,6 +227,8 @@ const furniture = (brick: RoomDef['paper']): Object3D[] => [
 	at(lostSkate(), -1.8, 1.15, 0.7),
 	// a patch of open water kept free of ice, a mallard paddling round it (ambient layer)
 	at(duckPond(0.19, 0.135, 25), -1.55, 1.3, 0.15),
+	// the robin on the left hedge and the fox that visits at night (ambient layer, world units)
+	at(wildlifeOrigin(), 0, 0, 0, 0),
 
 	// snowman lawn: the snowman, a sled, the carol singers' lantern, holly, drifts
 	at(snowman(), 1.95, 1.1, PI / 4),
@@ -340,6 +347,11 @@ export const garden: LookTheme = {
 	effects: {
 		snowfall: true,
 		dropPuff: true,
-		ambient: { defaults: { glow: { day: 0.3 } }, hooks: [frostyBreath] }
+		ambient: {
+			defaults: { glow: { day: 0.3 } },
+			hooks: [frostyBreath, robinLife, foxLife],
+			// outdoors: no dust motes in lamp light
+			core: { dust: false }
+		}
 	}
 };

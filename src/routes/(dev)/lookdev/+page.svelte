@@ -19,6 +19,7 @@
 		type CameraAction,
 		type Mood
 	} from './vibe.svelte.ts';
+	import { ambientUi, loadSwitches, saveSwitches } from './ambient-ui.svelte.ts';
 
 	/**
 	 * Round 4: the page chrome (theme bar, panel, toolbar, tooltip) dressed per theme: background,
@@ -93,6 +94,28 @@
 	const setMood = (m: Mood): void => {
 		applyMood(m);
 		history.replaceState(null, '', `?${query({ mood: m === 'cozy' ? 'cozy' : null })}`);
+	};
+
+	// Round 2: the ✦ Ambient menu. The owner's choice (layer on or off, labels off) is kept per theme.
+	{
+		const saved = loadSwitches(THEME.id);
+		if (saved.on !== undefined) vibe.fx.ambient = saved.on;
+		for (const l of saved.off) vibe.fx.kinds[l] = false;
+	}
+	$effect(() => {
+		const off = Object.keys(vibe.fx.kinds).filter((l) => vibe.fx.kinds[l] === false);
+		saveSwitches(THEME.id, vibe.fx.ambient, off);
+	});
+	let menuOpen = $state(false);
+	let moreEl = $state<HTMLElement>();
+	/** Switches every animation of this theme on (and the layer) or off. */
+	const allAmbient = (on: boolean): void => {
+		for (const l of ambientUi.labels) vibe.fx.kinds[l] = on;
+		if (on) vibe.fx.ambient = true;
+	};
+	/** A click outside the menu closes it. */
+	const closeMenu = (ev: PointerEvent): void => {
+		if (menuOpen && moreEl && !moreEl.contains(ev.target as Node)) menuOpen = false;
 	};
 
 	const byId = new Map(SUSPECTS.map((s) => [s.id, s]));
@@ -263,13 +286,6 @@
 		grade.addBinding(vibe.film, 'split', { label: 'split tone', min: 0, max: 0.6, step: 0.01 });
 		grade.addBinding(vibe.film, 'shadows', { label: 'shadow tint' });
 		grade.addBinding(vibe.film, 'highlights', { label: 'highlight tint' });
-		if (THEME.effects?.ambient) {
-			// round 5: one switch per kind of ambient animation (the theme bar has the master switch)
-			const amb = pane.addFolder({ title: 'Ambient animations', expanded: false });
-			amb.addBinding(vibe.fx, 'ambient', { label: 'on' });
-			for (const k of Object.keys(vibe.fx.kinds) as (keyof typeof vibe.fx.kinds)[])
-				amb.addBinding(vibe.fx.kinds, k);
-		}
 		pane.addButton({ title: 'Copy settings as JSON' }).on('click', () => {
 			void navigator.clipboard.writeText(JSON.stringify(vibe, null, 2));
 		});
@@ -303,6 +319,7 @@
 		</span>
 	{/each}
 </div>
+<svelte:window onpointerdown={closeMenu} />
 <div class="ui" style={skinVars}>
 	<nav class="themes" aria-label="Theme">
 		{#each THEMES as t (t.id)}
@@ -345,6 +362,38 @@
 			>
 				✦ Ambient
 			</button>
+			<span class="more" bind:this={moreEl}>
+				<button
+					type="button"
+					class={{ on: menuOpen }}
+					aria-haspopup="true"
+					aria-expanded={menuOpen}
+					title="Choose this theme's animations"
+					onclick={() => (menuOpen = !menuOpen)}
+				>
+					▾
+				</button>
+				{#if menuOpen}
+					<div class="menu">
+						{#each ambientUi.labels as l (l)}
+							<label>
+								<input
+									type="checkbox"
+									checked={vibe.fx.kinds[l] !== false}
+									onchange={(e) => (vibe.fx.kinds[l] = e.currentTarget.checked)}
+								/>
+								{l}
+							</label>
+						{:else}
+							<small>Animations appear once the house is built.</small>
+						{/each}
+						<div class="row">
+							<button type="button" onclick={() => allAmbient(true)}>All on</button>
+							<button type="button" onclick={() => allAmbient(false)}>All off</button>
+						</div>
+					</div>
+				{/if}
+			</span>
 		{/if}
 	</nav>
 	<div class="panel" bind:this={panel}></div>
@@ -441,6 +490,56 @@
 		background: var(--accent);
 		color: var(--bg);
 		border-color: var(--accent);
+	}
+	/* round 2: the ✦ Ambient menu, one switch per animation of this theme */
+	.themes .more {
+		position: relative;
+		display: inline-flex;
+		margin-left: -3px;
+	}
+	.themes .more > button {
+		padding: 5px 6px;
+	}
+	.themes .menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		min-width: 190px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 8px 10px;
+		background: color-mix(in srgb, var(--bg) 94%, transparent);
+		border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+		border-radius: 6px;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+		font: 600 12.5px var(--font);
+		color: var(--ink);
+		white-space: nowrap;
+	}
+	.themes .menu label {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		padding: 3px 2px;
+		cursor: pointer;
+	}
+	.themes .menu input {
+		accent-color: var(--accent);
+	}
+	.themes .menu small {
+		color: var(--dim);
+	}
+	.themes .menu .row {
+		display: flex;
+		gap: 6px;
+		margin-top: 6px;
+		padding-top: 6px;
+		border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+	}
+	.themes .menu .row button {
+		flex: 1;
+		padding: 3px 6px;
 	}
 	.themes .sep {
 		width: 1px;
