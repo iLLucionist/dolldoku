@@ -2,7 +2,7 @@
 id: SPIKE-002
 title: Does the tilt-shift dollhouse look work, and roughly with which settings?
 phase: P1
-status: in-progress    # draft | ready | in-progress | review | done | blocked | dropped
+status: review         # draft | ready | in-progress | review | done | blocked | dropped
 priority: should       # must | should | could
 size: S                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
@@ -161,6 +161,43 @@ Firefox was not measured: the browser pane is Chromium.
 
 Not done: a Firefox measurement; the drop target and cameos are first takes; the shelf's position is screen-fixed (it doesn't move with orbiting), which suits a HUD-like shelf but is the owner's call.
 
+### Round 4 (2026-12-22): art direction, dolls, one main view, story props
+Brief: [handover](../../../handover/2026-12-22-lookdev-round-4.md). Round 3's honest score was about 5–6/10: weak dolls, a realistic bookcase next to a toy house, too many helper overlays, no hero props.
+
+**Art direction: A, photographed miniature** (owner, 2026-12-22). Reference board with the top 3 in [docs/lookdev/mood-board.md](../../../lookdev/mood-board.md), written so PBI-007 can reuse it: the _Nutshell Studies of Unexplained Death_ (subject and detail), Wendt & Kühn turned figures (the dolls), _Lumino City_ (a game that is a photographed model). Owner also chose procedural dolls only for now (no bought or hand-made model to compare against) and a high iso as the main view with Top as the map.
+
+**What changed the look most**, in order:
+1. **The dolls are now turned, lacquered wooden figures** after Wendt & Kühn (`figures.ts`), not seven-heads-tall bisque dolls. Big painted heads (dot eyes with a glint, one-stroke brows, round rosy cheeks), chunky lathe bodies, spirit-lacquer gloss with seeded brush marks in the coat, a bare beech base with a band in the suspect's colour. The realistic proportions were the real problem: at board scale a slim doll is a hat from above and a thin stick from the side. At most five draw calls a figure; `?bisque` shows round 3's dolls.
+2. **Each suspect has its own outline from every view**, designed from above first: Ashby's bicorne worn athwart (a crescent) plus a sabre trailing back; Wren's picture hat (the widest disc) worn tipped back like a halo so her face shows from the main view; Pell bare-headed and tallest of the hatless, a silver tray held out; Hartley small with a feather duster raised; Finch's top hat (the tallest point) and a doctor's bag at his side; Bramble the roundest, a rolling pin across her front. Lesson: the bases first swallowed every outline from above (all six read as circles), so the bases are now as small as the figure allows and hats and props overhang them.
+3. **A contact sheet** at `/lookdev/sheet` (`?cell=`, `?rows=`, `?ids=`, `?bisque`) renders all six at one scale from the front, three-quarter, the main view and the top, plus black silhouettes from the front and the top: the "name them by outline" test as a page ([screenshot](../../../lookdev/round-4/figures-contact-sheet.jpg)). It is the seed of PBI-054's visual unit tests.
+4. **The main view is a high iso**: 57° above the table (was the classic 35.26°), the Iso button and Reset go there, the board frames slightly larger (min(w, h) / 7.8). Walls hide far less, so the cutaway can be the plain `lower` mode.
+5. **Story props after the _Nutshell Studies_** (`story.ts`), two per room: the library's longcase clock stopped with its trunk door swung open and the pendulum still, the desk chair knocked over backwards, a book and papers dropped, a rug corner turned up; the late master's portrait hanging crooked over the parlour mantel (replacing the mirror) and tea spilt by the wingback; a dented copper pan fallen in a spill of flour in the kitchen; a broken string of pearls by a smashed vase in the bedroom. Loose furniture (chairs, stool, globe, club chair, wingback) gets a seeded turn of a few degrees.
+
+**Overlays: from 9 to 5.** At the start of round 4: glowing rim letters, Top-view cameos with base rings, the ghost doll, the dashed plumb line, the tile outline while carrying, the x-ray hole, the cutaway, the hover grid, the hover marker. Now:
+
+| Overlay | Round 4 |
+|---|---|
+| Cameos and their base rings | **off** (panel: Board → cameos, round 3); the figures read by outline |
+| Ghost doll while carrying | **removed** |
+| Dashed plumb line while carrying | **removed**; the tile outline in the suspect's colour plus the hand's shadow say where it lands |
+| X-ray hole round the cursor | **off**: the cutaway default is `lower` (walls nearest the camera drop to stubs); x-ray is still in the panel |
+| Rim letter highlight, hover grid and marker, tile outline, cutaway | kept |
+
+**Numbers** (orbit benchmark B, Chrome, Intel Graphics via ANGLE D3D11, 1280×800, gaslight; one session): round 4 figures **77–94 fps average, 33–54 worst 1%** over two runs; round 3's bisque dolls on the same build (`?bisque`) 79 / 31. The figures cost nothing measurable; run-to-run spread on this GPU is about ±10 fps. A before/after against round 3's whole code in the same session failed (checking the old route out under the running dev server gave a 500), so the comparison is per change, not per round. Mouse-move frames were not re-timed; with the x-ray hole off, a mouse move no longer redraws the house at all (round 3: up to about 11 times a second for the hole).
+
+**Screenshots** (1280×800 shown at 722×451, the pane's size): [Iso gaslight](../../../lookdev/round-4/iso-gaslight.jpg), [Top gaslight](../../../lookdev/round-4/top-gaslight.jpg), [Side gaslight](../../../lookdev/round-4/side-gaslight.jpg), [Iso cozy](../../../lookdev/round-4/iso-cozy.jpg), [Top cozy](../../../lookdev/round-4/top-cozy.jpg), [Side cozy](../../../lookdev/round-4/side-cozy.jpg).
+
+**Prototype versus theme dressing** (for PBI-059): a figure's prototype is base, turned body, big head, two arms and one hand-held prop slot; Victorian dressing is the hats, hair, trims and props. A story prop's prototype is "a spill", "a fallen object", "a crooked frame", "a door ajar"; tea, flour, pearls and the portrait are this theme's dressing.
+
+**The five-second test: waiting for the owner.** Show [Iso day](../../../lookdev/round-4/iso-cozy.jpg), [Iso gaslight](../../../lookdev/round-4/iso-gaslight.jpg) and [Top](../../../lookdev/round-4/top-gaslight.jpg) for five seconds to someone who has never seen the game, then ask: "What kind of game is this? Cozy or creepy? Would you click it?" Answers go here.
+
+Not done, or open:
+- Materials are not yet one family with the bookcase everywhere: the house's wood and paint still look cleaner than the bookcase's French polish. Wear on edges (worn paint, scuffed corners) is not in yet.
+- The story props are small at board zoom; from the main view the toppled chair, the flour and the papers read, the pearls and the dog-ear need zooming in.
+- The room tags still sit on walls; at the high view they read, but placing them for the main view (the handover's "room tags placed where they read") was not reworked.
+- Hero screenshots are at the pane's 722-pixel width; the owner should judge the look on a full-size window.
+- Procedural figures have not hit a ceiling yet; faces at board zoom are a few pixels, which suits the Wendt & Kühn style (it is designed to read small).
+
 ## Decision and follow-up PBIs
 _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups, depending on it:
 - PBI-012: start from the table above; tone-map before grading and grain; re-apply knobs on pass rebuilds; keep the quality toggle (AO is the obvious "low" cut).
@@ -187,3 +224,4 @@ _Waiting for the owner's verdict on the look (2026-12-21)._ Expected follow-ups,
 - 2026-12-22 — Honest review of the look (about 5–6/10: dolls weakest, realistic bookcase versus toy house, too many overlays, no hero props). Owner asked for round 4 to fix it: [handover](../../../handover/2026-12-22-lookdev-round-4.md). Added PBI-059 (spec-driven asset builder with theme kits) and Q-32.
 - 2026-12-22 — Owner refined the asset builder: prototypes per kind, theme modifier chains (shape, material, colour, dressing), seeded low-discrepancy variety, the amandelbrot CLI (PBI-060), Q-33.
 - 2026-12-22 — Round 4 started (timebox 4h): reference board in [docs/lookdev/mood-board.md](../../../lookdev/mood-board.md). Owner confirmed direction A (photographed miniature), procedural dolls only for now, and a high iso (about 55°) as the main view with Top as the map.
+- 2026-12-22 — Round 4 built: turned lacquered figures that read by outline from every view (`figures.ts`, contact sheet on `/lookdev/sheet`), the main view at 57°, overlays from 9 to 5 (cameos, ghost doll, plumb line and x-ray hole gone), two story props per room and seeded turns on loose furniture (`story.ts`). Benchmark unchanged within noise. Back to `review`: waiting for the owner's verdict and the five-second test.

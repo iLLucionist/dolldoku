@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: []
 plan_ref: "Phase 1 → Mood board first"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-007 — Collect a mood board
@@ -47,3 +47,4 @@ As the developer, I want 10–20 reference images with the 3 that define "the lo
 
 ## Log
 - 2026-12-21 — Created.
+- 2026-12-22 — Refined from SPIKE-002 round 4: a first board is in `docs/lookdev/mood-board.md` (12 references, top 3: the _Nutshell Studies_, Wendt & Kühn figures, _Lumino City_; direction A, photographed miniature, confirmed by the owner). What's left here: up to eight more references, the second look a day later (T3), Q-04 for images.

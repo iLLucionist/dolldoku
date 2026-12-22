@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-009]
 plan_ref: "Phase 1 → What to build (figures); Phase 5 → 5.5 Figures"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-011 — Hand-build the peg figures
@@ -53,3 +53,4 @@ As a player, I want suspects that are easy to tell apart and charming to look at
 ## Log
 - 2026-12-21 — Created.
 - 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.
+- 2026-12-22 — Refined from SPIKE-002 round 4: start from the spike's `figures.ts` (Wendt & Kühn style turned, lacquered wooden figures; big painted heads; a small beech base) and its contact sheet (`/lookdev/sheet`). Acceptance should include the outline test: every figure told apart by black silhouette from the front and from above, with no colour and no cameo. Realistic proportions failed it in round 3. Each figure is prototype (base, turned body, head, two arms, one prop slot) plus theme dressing (hat, hair, trims, prop), for PBI-059.
