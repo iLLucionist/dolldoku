@@ -1,58 +1,60 @@
 /**
- * SPIKE-002 round 4 (throwaway): the aether-station theme (`?theme=space`): a Victorian ether-ship
- * in orbit, the future as 1890 imagined it (Verne, Wells): mahogany, brass, copper and riveted
- * iron, green glass lamps, amber valves, a glowing aether engine, portholes onto a starfield with
- * a ringed planet. The same dollhouse on a brass-and-walnut instrument tray on midnight velvet,
- * the same photographed-miniature light, the same lacquered turned figures, dressed as the crew.
- * House: `theme-space-house.ts` (pieces in `theme-space-kit.ts`, textures in `theme-space-tex.ts`);
+ * SPIKE-002 round 5 (throwaway): the aether-station theme (`?theme=space`): a station in orbit in
+ * the retro-futurist manner of Wolfenstein II, built with Victorian craft: riveted enamel hull
+ * panels and bulkhead ribs, brass, walnut and bottle-green enamel, consoles with gauges, toggle
+ * banks and rows of indicator lamps, tape-reel mainframes, airlocks with round hatches, viewports
+ * onto deep space and a ringed planet. The module stands on a docking platform in a black
+ * starfield, lit like a photographed miniature; the crew are the same lacquered turned figures.
+ * House: `theme-space-house.ts` (pieces in `theme-space-deck.ts`, `theme-space-hull.ts` and
+ * `theme-space-kit.ts`, textures in `theme-space-panels.ts` and `theme-space-tex.ts`);
  * crew: `theme-space-crew.ts`.
  *
- * Moods: cozy is the day watch (warm brass lamplight, cool starlight from the porthole walls, a
- * deep-space blue behind); gaslight is the night watch (dim blue starlight, the lamps turned down
- * to amber, the valves, the aether engine and the green shades carrying the rooms, strong bloom).
+ * Moods: cozy is the day watch (a hard white sun from one side, as in orbit, cool starlight on the
+ * rims, the lamps warm, space black behind); gaslight is the night watch (the sun gone, faint blue
+ * starlight, the lamps turned down to amber, the consoles, mainframes and the aether core carrying
+ * the rooms, strong bloom).
  */
 import { crew } from './theme-space-crew.ts';
 import { spaceHouse } from './theme-space-house.ts';
 import type { LookTheme, Vibe } from './themes.ts';
 import type { Mood } from './vibe.svelte.ts';
 
-/** Nudges a mood's knobs for the aether-ship: brass lamplight and starlight by day, amber and aether glow by night. */
+/** Nudges a mood's knobs for the station: a hard sun by day, amber lamps and console glow by night; space stays black. */
 const mood = (m: Mood, v: Vibe): void => {
 	if (m === 'cozy') {
-		Object.assign(v.key, { intensity: 2.5, elevation: 44, color: '#ffe0b8', softness: 4 });
-		Object.assign(v.fill, { intensity: 0.3, sky: '#c8d4f2', ground: '#5a3a22' });
-		v.env.intensity = 0.5;
-		// starlight through the portholes on the -x, -z walls
-		Object.assign(v.rim, { intensity: 0.8, color: '#a8c0ff' });
-		Object.assign(v.lamp, { intensity: 1.8, color: '#ffc070' });
+		Object.assign(v.key, { intensity: 2.8, elevation: 40, color: '#fff2e0', softness: 2.5 });
+		Object.assign(v.fill, { intensity: 0.28, sky: '#b8c8f0', ground: '#3a2a22' });
+		v.env.intensity = 0.45;
+		Object.assign(v.rim, { intensity: 0.9, color: '#a8c0ff' });
+		Object.assign(v.lamp, { intensity: 1.6, color: '#ffc880' });
 		v.focus.intensity = 0;
-		Object.assign(v.bloom, { intensity: 0.55, threshold: 0.85 });
-		Object.assign(v.grade, { saturation: 0.12, contrast: 0.1, vignette: 0.42 });
+		Object.assign(v.bloom, { intensity: 0.6, threshold: 0.85 });
+		Object.assign(v.grade, { saturation: 0.1, contrast: 0.12, vignette: 0.45 });
 		Object.assign(v.film, {
-			floor: '#1a1422',
-			shadows: '#4a5a9a',
-			highlights: '#ffd09a',
+			floor: '#0e0c16',
+			shadows: '#3a4a8a',
+			highlights: '#ffe0b0',
 			split: 0.14
 		});
-		v.background = '#0a0c1c';
+		v.background = '#03040a';
 		return;
 	}
-	Object.assign(v.key, { intensity: 0.45, azimuth: -60, elevation: 32, color: '#7a90ff' });
+	Object.assign(v.key, { intensity: 0.4, azimuth: -60, elevation: 32, color: '#7a90ff' });
 	Object.assign(v.fill, { intensity: 0.12, sky: '#283060', ground: '#1a1008' });
 	v.env.intensity = 0.14;
-	Object.assign(v.rim, { intensity: 0.8, color: '#7a98ff' });
-	// uncoloured lamps (the bridge sconce) take this: lamps turned down to amber
-	Object.assign(v.lamp, { intensity: 4.2, color: '#ffa040' });
-	Object.assign(v.focus, { intensity: 2.2, color: '#ffb070' });
-	Object.assign(v.bloom, { intensity: 0.95, threshold: 0.72 });
-	Object.assign(v.grade, { saturation: 0.04, contrast: 0.12, vignette: 0.6 });
+	Object.assign(v.rim, { intensity: 0.85, color: '#7a98ff' });
+	// uncoloured lamps take this: lamps turned down to amber
+	Object.assign(v.lamp, { intensity: 4.0, color: '#ffa040' });
+	Object.assign(v.focus, { intensity: 2.0, color: '#ffb070' });
+	Object.assign(v.bloom, { intensity: 1.0, threshold: 0.7 });
+	Object.assign(v.grade, { saturation: 0.06, contrast: 0.12, vignette: 0.6 });
 	Object.assign(v.film, {
-		floor: '#0c0a18',
+		floor: '#06060e',
 		shadows: '#2a3a8a',
 		highlights: '#ffa860',
 		split: 0.24
 	});
-	v.background = '#04050e';
+	v.background = '#010206';
 };
 
 /** The aether-station theme. */
@@ -66,8 +68,10 @@ export const space: LookTheme = {
 		wren: { name: 'Lady Wren', role: 'the astronomer' },
 		pell: { name: 'Mr Pell', role: 'the steward' },
 		hartley: { name: 'Miss Hartley', role: "engineer's mate" },
-		finch: { name: 'Dr Finch', role: "ship's surgeon" },
+		finch: { name: 'Dr Finch', role: 'station surgeon' },
 		bramble: { name: 'Mrs Bramble', role: 'the galley cook' }
 	},
-	mood
+	mood,
+	// the station's props place their own anchors (theme-space-house.ts lists them)
+	effects: { ambient: {} }
 };
