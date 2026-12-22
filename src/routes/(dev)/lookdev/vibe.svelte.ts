@@ -48,6 +48,8 @@ export const vibe = $state({
 		gridRadius: 1.6,
 		labelStyle: widen<LabelStyle>('world'),
 		labels: true,
+		/** Round 3's Top-view cameos over placed dolls; off since round 4's figures read by outline. */
+		cameos: false,
 		tags: true,
 		tagHeight: 0.26
 	}
@@ -87,7 +89,10 @@ export const cast = $state({
 	placed: widen<Record<string, [number, number] | null>>({
 		ashby: [1, 2],
 		wren: [3, 2],
-		bramble: [3, 4]
+		bramble: [3, 4],
+		pell: [2, 4],
+		hartley: [4, 1],
+		finch: [0, 3]
 	}),
 	carrying: null as string | null,
 	hover: null as null | { id: string; x: number; y: number }

@@ -26,7 +26,8 @@
 	import { cellAt, overlay } from './board.ts';
 	import { buildCameos } from './cameo.ts';
 	import { aimHand, cursor, solids, topLayer, towardCamera } from './cursor.ts';
-	import { disposeDoll, SUSPECTS } from './dolls.ts';
+	import { disposeDoll } from './dolls.ts';
+	import { bisque, disposeFigure, ROSTER as SUSPECTS, ROSTER_SCALE } from './figures.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
@@ -35,7 +36,7 @@
 	import { step } from './timing.ts';
 	import { cellMarker } from './textures.ts';
 	import { handScene, occludeByHouse, SHADOW_LAYER } from './toplayer.ts';
-	import { cast, view } from './vibe.svelte.ts';
+	import { cast, vibe, view } from './vibe.svelte.ts';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 
@@ -101,7 +102,7 @@
 	};
 
 	/** Each doll's height to the top of its head (scaled), where the hand pinches it. */
-	const SCALE = 1.3;
+	const SCALE = ROSTER_SCALE;
 	const heights = new Map(
 		[...dolls].map(([id, g]) => {
 			g.scale.setScalar(SCALE);
@@ -563,7 +564,8 @@
 				g.position.set(at[0] - 2, F + lifted, at[1] - 2);
 				g.quaternion.copy(tilted(new Vector2(), face));
 			}
-			// Top view: cameos over the placed dolls (fading in as the camera tilts down)
+			// Top view: cameos over the placed dolls (fading in as the camera tilts down), if switched on
+			cameos.group.visible = vibe.board.cameos;
 			cameos.update(cam, phi, (id) => {
 				const g = dolls.get(id)!;
 				return cast.placed[id] && id !== carrying ? [g.position, heights.get(id)!] : null;
@@ -620,8 +622,9 @@
 		el.removeEventListener('pointerleave', onleave);
 		window.removeEventListener('pointerup', onup);
 		window.removeEventListener('keydown', onkey);
-		for (const g of dolls.values()) disposeDoll(g);
-		for (const s of shelf.slots) disposeDoll(s.doll);
+		const disposeOne = bisque ? disposeDoll : disposeFigure;
+		for (const g of dolls.values()) disposeOne(g);
+		for (const s of shelf.slots) disposeOne(s.doll);
 		overlay.remove(cameos.group, target, plumb);
 		cameos.dispose();
 		targetMat.map?.dispose();

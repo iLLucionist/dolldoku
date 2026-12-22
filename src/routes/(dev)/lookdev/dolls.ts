@@ -44,13 +44,13 @@ export type Suspect = {
 	build: () => Group;
 };
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 type Slot = 'skin' | 'cloth' | 'print' | 'glaze' | 'metal';
 /** Where a part goes: its material slot and its (vertex) colour. */
 type Fabric = { slot: Slot; color: string };
 type Part = { geo: BufferGeometry; slot: Slot };
-type Xf = { at?: V3; rot?: V3; scale?: V3 };
-type Profile = [number, number][];
+export type Xf = { at?: V3; rot?: V3; scale?: V3 };
+export type Profile = [number, number][];
 
 const SLOTS: Slot[] = ['skin', 'cloth', 'print', 'glaze', 'metal'];
 const TAU = Math.PI * 2;
@@ -60,7 +60,7 @@ const SKIN: Fabric = { slot: 'skin', color: '#ffffff' };
 // Geometry kit
 // ---------------------------------------------------------------------------------------------
 
-const matrix = ({ at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1] }: Xf): Matrix4 =>
+export const matrix = ({ at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1] }: Xf): Matrix4 =>
 	new Matrix4().compose(
 		new Vector3(...at),
 		new Quaternion().setFromEuler(new Euler(...rot)),
@@ -91,8 +91,8 @@ const piece = (src: BufferGeometry, f: Fabric, xf: Xf = {}, face = false): Part 
 	return { geo: g, slot: f.slot };
 };
 
-const sphere = (r: number, w = 12, h = 8): SphereGeometry => new SphereGeometry(r, w, h);
-const lathe = (pts: Profile, segs = 16, phiStart = 0, phiLen = TAU): LatheGeometry =>
+export const sphere = (r: number, w = 12, h = 8): SphereGeometry => new SphereGeometry(r, w, h);
+export const lathe = (pts: Profile, segs = 16, phiStart = 0, phiLen = TAU): LatheGeometry =>
 	new LatheGeometry(
 		pts.map(([x, y]) => new Vector2(x, y)),
 		segs,
@@ -110,7 +110,7 @@ const ring = (R: number, tube: number, f: Fabric, y: number, depth = 1, segs = 2
 	});
 
 /** A tapered cylinder from a (radius r1) to b (radius r2). */
-const limb = (a: V3, b: V3, r1: number, r2: number, segs = 8): BufferGeometry => {
+export const limb = (a: V3, b: V3, r1: number, r2: number, segs = 8): BufferGeometry => {
 	const va = new Vector3(...a);
 	const vb = new Vector3(...b);
 	const g = new CylinderGeometry(r2, r1, va.distanceTo(vb), segs, 1);
@@ -123,7 +123,7 @@ const limb = (a: V3, b: V3, r1: number, r2: number, segs = 8): BufferGeometry =>
 };
 
 /** Radius of a lathe profile (ordered bottom to top) at height y. */
-const rAt = (pts: Profile, y: number): number => {
+export const rAt = (pts: Profile, y: number): number => {
 	for (let i = 1; i < pts.length; i++) {
 		const [r0, y0] = pts[i - 1];
 		const [r1, y1] = pts[i];
@@ -318,7 +318,7 @@ const stand = (color: string): Part[] => [
 // ---------------------------------------------------------------------------------------------
 
 /** A seeded PRNG (mulberry32). */
-const rng = (seed: number): (() => number) => {
+export const rng = (seed: number): (() => number) => {
 	let a = seed >>> 0;
 	return () => {
 		a = (a + 0x6d2b79f5) >>> 0;
@@ -329,7 +329,7 @@ const rng = (seed: number): (() => number) => {
 	};
 };
 
-const canvas2d = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+export const canvas2d = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
 	const c = document.createElement('canvas');
 	c.width = w;
 	c.height = h;
@@ -338,7 +338,7 @@ const canvas2d = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingCont
 	return [c, g];
 };
 
-const rgba = (hex: string, a: number): string =>
+export const rgba = (hex: string, a: number): string =>
 	`rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
 type Face = {
