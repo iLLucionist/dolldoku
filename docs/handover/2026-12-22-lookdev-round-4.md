@@ -113,29 +113,46 @@ not harder. Concretely, in this order:
 
 ## Further down the road: the asset builder (not round 4's work)
 
-The owner wants generated assets that vary a lot within a kind (heterogeneity), are built from specs
-rather than improvised, and fit a **local theme** (Victorian, snow lodge, space station…) while keeping
-**one global game aesthetic**. Round 4 should keep this in mind: whatever makes the dolls and hero props
-good becomes the first spec.
+The owner wants generated assets that vary a lot within a kind, are built from specs rather than
+improvised, and fit a **local theme** (Victorian, office, snow lodge, space station…) while keeping **one
+global game aesthetic**. Round 4 should keep this in mind: whatever makes the dolls and hero props good
+becomes the first spec. Each prop or doll part you build should also say which parts are its *prototype*
+and which are *theme dressing*.
 
-The thinking so far is in [PBI-059](../backlog/phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md)
-(draft). In short, three layers, each only allowed to change its own things:
+Written up in [PBI-059](../backlog/phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md)
+(the builder) and [PBI-060](../backlog/phases/P5-asset-generators/PBI-060-amandelbrot-asset-cli.md) (the
+CLI), both drafts. In short:
 
-| Layer | Owns | Example | Never changes |
-|---|---|---|---|
-| **Game aesthetic** (global, locked by ADR) | `STYLE` (bevel, minimum thickness, chunkiness, scale), the lighting rig, post, the material families and their rules (wood: grain + clearcoat; metal: brushed + patina…), the palette role ranges, the readability rules | "every object is a polished, slightly worn miniature, lit by warm practicals" | — |
-| **Theme kit** (local) | hues inside the role ranges, motifs (damask, snowflake, hex panel), which material families are used and their tints, room types and recipes, name banks, HUD dressing (shelf, plates, tooltip, fonts) | Victorian: mahogany, brass, damask, Cinzel. Snow lodge: pine, wool, frost. Space: anodised aluminium, rubber, decals | `STYLE`, role ranges, the light rig |
-| **Kind spec** (per furniture, object or figure kind) | the part grammar (required and optional parts), the silhouette invariants, the parameter ranges, which motif slots exist | chair: seat + back (always tallest) + legs; motif slot on the back; legStyle ∈ … | the theme's materials and motifs; it only names slots |
+- **Room types and object kinds are kept apart.** Bathroom, garden and office are room types: their
+  recipes say which kinds appear. A bookshelf is one kind, with one **prototype** shape, used in many room
+  types.
+- **A prototype** is a part grammar (required and optional parts, part variants) with **silhouette
+  invariants** that always hold, so a bookshelf always reads as one. It also has named slots and anchors
+  that the theme fills.
+- **Themes change it through an ordered chain of small pure modifiers**, of four kinds:
+  - shape (variations of the same base shape);
+  - material and texture;
+  - colour (inside the palette role ranges);
+  - dressing (add-ons on anchors).
 
-- **Heterogeneity** comes from the grammar (optional parts, part variants) times the parameters times
-  the theme's motifs, *inside* silhouette invariants, so a chair always reads as a chair.
-- **Diversity is checked, not hoped for:** near-duplicate detection on a batch's silhouettes and
-  colours, next to the existing IoU check that keeps silhouettes on target.
-- Specs are **plain data** in a pure system (no Three.js), and the builder in `assets` turns them into
-  meshes. That way a spec can be written, reviewed and judged ([visual asset testing](../conventions/visual-asset-testing.md))
-  before any code. PBI-058 (the asset-spec guide) becomes the guide for writing these specs.
-- Open question for the owner, at refinement: is a third theme in very different territory (space)
-  part of the POC, to prove the layers hold, or only manor and ski lodge as planned?
+  For example: office keeps it plain; space makes it metal with panels and rivets; snow adds string
+  lights and fir branches.
+- **Three layers, each only allowed to change its own things:**
+  - the game aesthetic (global, locked by ADR);
+  - the theme kit (room types, hues, material families, modifier chain, HUD dressing);
+  - the kind spec (the prototype; names slots only).
+- **Same set every time, and guaranteed variety:**
+  - the seeded RNG, one stream per asset;
+  - parameters sampled from a low-discrepancy sequence (R2 or Sobol, scrambled by the seed) so a batch
+    spreads evenly;
+  - near-duplicates dropped by silhouette and colour distance.
+
+  The Mandelbrot set is a motif and texture source (frost, marbled paper, hull panels), not a parameter
+  source: its values clump.
+- **Generated live in the game from the seed.** `amandelbrot` (`yarn amandelbrot gen | diff | check`)
+  calls the same builder for authoring and checks, so the tool and the game can't drift apart.
+- Open for the owner: [Q-32](../backlog/open-questions.md#q-32) (which themes prove the layers) and
+  [Q-33](../backlog/open-questions.md#q-33) (live generation versus baked assets).
 
 ## Prompt to start round 4
 

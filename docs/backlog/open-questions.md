@@ -88,8 +88,8 @@ The rules sheet shows one example ("Someone in the kitchen stood exactly one row
 **Proposed:** only `relative` clues, as in the sheet; such a clue is shown on the named person's card.
 
 <a id="q-25"></a>
-### Q-25 — P5 now has 12 PBIs: keep it, or split the phase?
-Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, and PBI-059 a fourth, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
+### Q-25 — P5 now has 13 PBIs: keep it, or split the phase?
+Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, and PBI-059 and PBI-060 two more, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
 **Proposed:** keep them in P5, before the generators (they need PBI-037's registry, and every generator depends on them). Alternative: a separate "asset QA" phase between P4 and P5, which would renumber nothing but break the "phases match the plan" convention. **Owner to decide.**
 
 <a id="q-26"></a>
@@ -119,8 +119,13 @@ In SPIKE-002 the owner asked for free orbit (all the way round, limited tilt), z
 
 <a id="q-32"></a>
 ### Q-32 — Which themes must the POC prove the asset layers with?
-[PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) splits assets into a global game aesthetic, theme kits and kind specs. The plan has two close themes (manor, ski lodge); a theme in very different territory (a space station) would test whether the layers really hold. **Affects:** PBI-036, PBI-059, P5 size.
-**Proposed:** manor and ski lodge as planned; a third theme only as a contact-sheet proof for one or two kinds, not a full theme. **Owner to decide.**
+[PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) splits assets into a global game aesthetic, theme kits with modifier chains, and kind prototypes. The plan has two close themes (manor, ski lodge); a theme in very different territory (a space station) would test whether the layers really hold. **Affects:** PBI-036, PBI-059, P5 size.
+**Proposed:** manor and ski lodge as planned; office plus one far theme (snow or space) only as a contact-sheet proof for the bookshelf, not full themes. **Owner to decide.**
+
+<a id="q-33"></a>
+### Q-33 — Generate assets live in the game, or bake them into files?
+[PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) and the `amandelbrot` CLI ([PBI-060](phases/P5-asset-generators/PBI-060-amandelbrot-asset-cli.md)) can either share one builder that the game runs at load time, or the CLI can bake glTF files the game loads. **Affects:** PBI-037, PBI-043, PBI-059, PBI-060, load time.
+**Proposed:** live: assets are small, every seed should look different, and one shared builder means the tool and the game never drift apart; cache geometry per kind and parameters (PBI-037). Bake only if load time on a phone proves too slow. **Owner to decide.**
 
 ## Answered
 

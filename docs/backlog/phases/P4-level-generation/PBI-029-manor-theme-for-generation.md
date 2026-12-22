@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-015]
 plan_ref: "Phase 5 → 5.6 Themes (data needed by Phase 4)"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-029 — Define the manor theme for generation
@@ -41,3 +41,4 @@ _Added at refinement._
 ## Log
 - 2026-12-21 — Created as draft.
 - 2026-12-21 — Updated for [ADR 0006](../../../decisions/0006-furniture-marks-free-cells.md): furniture is standable or blocking, objects are props on blocking furniture, rules are predicates.
+- 2026-12-22 — PBI-059 keeps room types (bathroom, garden, office…) separate from object kinds: room-type recipes name kinds, each kind is one prototype reused across room types; refine together.

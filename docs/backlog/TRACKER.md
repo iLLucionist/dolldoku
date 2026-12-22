@@ -19,7 +19,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [P2](phases/P2-case-model-and-rules/phase.md) | Case model and rules | planned | 0 / 6 | Rules covered by unit tests |
 | [P3](phases/P3-world-and-hud/phase.md) | World and HUD | planned | 0 / 7 | Playable POC (hand-written case) |
 | [P4](phases/P4-level-generation/phase.md) | Level generation | planned | 0 / 8 | Infinite, uniquely solvable cases from a seed |
-| [P5](phases/P5-asset-generators/phase.md) | Asset generators | planned | 0 / 12 | Boxes replaced by real procedural models |
+| [P5](phases/P5-asset-generators/phase.md) | Asset generators | planned | 0 / 13 | Boxes replaced by real procedural models |
 | [P6](phases/P6-apply-the-look/phase.md) | Apply the look | planned | 0 / 6 | Every seed looks like the golden room |
 | [P7](phases/P7-story-layer/phase.md) | Story layer | planned | 0 / 5 | Clues are found in the world, not listed (stretch) |
 
@@ -54,7 +54,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-026](phases/P3-world-and-hud/PBI-026-notes-grid.md) | Add the notes grid | P3 | draft | must | M | opus-medium | PBI-023 | 2026-12-21 |
 | [PBI-027](phases/P3-world-and-hud/PBI-027-status-bar-accuse-and-win-screen.md) | Add the status bar, accusation and win screen | P3 | draft | must | M | opus-medium | PBI-024, PBI-025 | 2026-12-21 |
 | [PBI-028](phases/P4-level-generation/PBI-028-count-solutions.md) | Count solutions with a solver | P4 | draft | must | L | opus-high | PBI-020 | 2026-12-21 |
-| [PBI-029](phases/P4-level-generation/PBI-029-manor-theme-for-generation.md) | Define the manor theme for generation | P4 | draft | must | M | opus-medium | PBI-015 | 2026-12-21 |
+| [PBI-029](phases/P4-level-generation/PBI-029-manor-theme-for-generation.md) | Define the manor theme for generation | P4 | draft | must | M | opus-medium | PBI-015 | 2026-12-22 |
 | [PBI-030](phases/P4-level-generation/PBI-030-generate-room-layouts.md) | Generate room layouts | P4 | draft | must | L | opus-medium | PBI-016, PBI-029 | 2026-12-21 |
 | [PBI-031](phases/P4-level-generation/PBI-031-furnish-rooms-and-place-objects.md) | Furnish rooms and place objects | P4 | draft | must | L | opus-medium | PBI-030 | 2026-12-21 |
 | [PBI-032](phases/P4-level-generation/PBI-032-generate-the-solution.md) | Generate the solution | P4 | draft | must | M | opus-medium | PBI-031 | 2026-12-21 |
@@ -79,12 +79,13 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-051](phases/P7-story-layer/PBI-051-suspect-personas.md) | Give suspects flavor-only personas | P7 | draft | could | S | opus-medium | PBI-049 | 2026-12-21 |
 | [PBI-052](phases/P7-story-layer/PBI-052-reveal-the-night.md) | Replay the night in a reveal | P7 | draft | could | L | opus-medium | PBI-027, PBI-041 | 2026-12-21 |
 | [PBI-053](phases/P7-story-layer/PBI-053-story-safety-check.md) | Check story text against the clues | P7 | draft | could | M | opus-medium | PBI-050, PBI-051 | 2026-12-21 |
-| [PBI-054](phases/P5-asset-generators/PBI-054-render-asset-sheets.md) | Render turnaround and contact sheets for assets | P5 | draft | must | M | opus-medium | PBI-037, PBI-014 | 2026-12-21 |
+| [PBI-054](phases/P5-asset-generators/PBI-054-render-asset-sheets.md) | Render turnaround and contact sheets for assets | P5 | draft | must | M | opus-medium | PBI-037, PBI-014 | 2026-12-22 |
 | [PBI-055](phases/P5-asset-generators/PBI-055-deterministic-asset-checks.md) | Run deterministic checks on generated assets | P5 | draft | must | L | opus-medium | PBI-054 | 2026-12-21 |
 | [PBI-056](phases/P5-asset-generators/PBI-056-vlm-judge-asset-review.md) | Review asset sheets with a VLM judge and approve them | P5 | draft | must | M | opus-medium | PBI-055 | 2026-12-21 |
 | [PBI-057](phases/P6-apply-the-look/PBI-057-room-focus-lighting.md) | Light the room in focus | P6 | draft | should | M | opus-medium | PBI-044 | 2026-12-21 |
 | [PBI-058](phases/P1-look-development/PBI-058-write-the-asset-spec-guide.md) | Write the asset-spec guide | P1 | draft | should | M | opus-medium | PBI-014 | 2026-12-22 |
-| [PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) | Build assets from specs, with theme kits over one game aesthetic | P5 | draft | must | L | opus-high | PBI-014, PBI-058 | 2026-12-22 |
+| [PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) | Build assets from prototypes and theme modifiers, over one game aesthetic | P5 | draft | must | L | opus-high | PBI-014, PBI-058 | 2026-12-22 |
+| [PBI-060](phases/P5-asset-generators/PBI-060-amandelbrot-asset-cli.md) | Build amandelbrot, the asset command-line tool | P5 | draft | should | M | opus-medium | PBI-059, PBI-054, PBI-055 | 2026-12-22 |
 
 ## Bugs and spikes
 | ID | Title | Phase | Status | Severity / timebox | Model |
@@ -93,4 +94,4 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 23 open, 9 answered.
+See [open-questions.md](open-questions.md): 24 open, 9 answered.
