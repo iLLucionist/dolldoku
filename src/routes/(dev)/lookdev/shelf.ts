@@ -43,28 +43,45 @@ const TOP = 0.5; // cornice and crest above the first shelf
 const H = TOP + ROWS * ROW + 0.32; // plus the plinth
 const SCREEN_W = 225;
 const MARGIN = 40;
-/** Doll height on the shelf, in shelf units. */
+/** Doll height on the shelf, in shelf units, and how far a hovered one lifts off its shelf. */
 const DOLL_H = 1.2;
+const HOVER_LIFT = 0.06;
+
+/** A rectangle on screen in CSS px over the canvas, y down. */
+export type ScreenRect = { left: number; top: number; right: number; bottom: number };
 
 export type Shelf = {
 	scene: Scene;
 	camera: PerspectiveCamera;
-	slots: { id: string; doll: Group; hit: Mesh; top: Vector3; feet: Vector3; shade: Mesh }[];
+	/** Each suspect's place: its doll (resting at height `rest`), hit plane, head top, feet and contact shade. */
+	slots: {
+		id: string;
+		doll: Group;
+		hit: Mesh;
+		top: Vector3;
+		feet: Vector3;
+		shade: Mesh;
+		rest: number;
+	}[];
 	/** Fits the case into the top-right corner of a w × h (CSS px) canvas. */
 	place: (w: number, h: number) => void;
-	/** The suspect whose place is under the pointer (ndc), or null. */
+	/** The suspect whose doll stands under the pointer (ndc), or null (an empty place is no doll). */
 	under: (ndc: Vector2) => string | null;
 	/** True when the pointer (ndc) is over the case. */
 	over: (ndc: Vector2) => boolean;
-	/** The case's left edge on screen, in CSS px. */
-	left: () => number;
+	/** The case's bounding rectangle on screen (all zero before the first `place`). */
+	rect: () => ScreenRect;
 	/** Where a suspect's head top and feet are on screen (ndc). */
 	headNdc: (id: string) => Vector2;
 	feetNdc: (id: string) => Vector2;
 	/** Shows or hides a suspect's doll (hidden while it stands on the board or is carried). */
 	setAway: (id: string, away: boolean) => void;
+	/** Lifts the hovered suspect's doll a little off its shelf (null: none). */
+	hover: (id: string | null) => void;
 	/** Something cast a new shadow inside the case: redraw its shadow map once. */
 	shadows: boolean;
+	/** The case's picture changed (size, a doll away or back, hover, a plate's text): draw it again. */
+	redraw: boolean;
 	dispose: () => void;
 };
 
@@ -83,7 +100,13 @@ const softShade = (): Texture => {
 };
 
 /** Builds the theme's case with one doll per suspect (two per shelf) and their name plates. */
-export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
+export const buildShelf = (suspects: Suspect[], onTextSync: () => void): Shelf => {
+	// a plate's text is ready: the case's picture changed (it may come before the case is built)
+	let built: Shelf | null = null;
+	const onSync = (): void => {
+		if (built) built.redraw = true;
+		onTextSync();
+	};
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 	const root = new Group();
@@ -179,6 +202,7 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 				doll,
 				hit,
 				shade,
+				rest: y,
 				top: new Vector3(x, y + DOLL_H + 0.08, 0),
 				feet: new Vector3(x, y - 0.2, D / 2)
 			});
@@ -192,9 +216,17 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 		if (m.isMesh) own(m.geometry);
 	});
 	root.add(baked);
+	// the whole case (crest, roof, lanterns and feet included): the pointer's target and its rectangle
+	// on screen, which the hand approaches
+	root.updateMatrixWorld(true);
+	const bounds = new Box3().setFromObject(baked).union(new Box3().setFromObject(crestPlate));
 	const backHit = new Mesh(plane, hitMat);
-	backHit.scale.set(W + 0.5, H + 0.4, 1);
-	backHit.position.set(0, -H / 2 + 0.1, D / 2);
+	backHit.scale.set(bounds.max.x - bounds.min.x + 0.1, bounds.max.y - bounds.min.y + 0.1, 1);
+	backHit.position.set(
+		(bounds.min.x + bounds.max.x) / 2,
+		(bounds.min.y + bounds.max.y) / 2,
+		bounds.max.z
+	);
 	root.add(backHit);
 
 	// light: a lamp up and to the left, a soft fill, the house's environment for reflections
@@ -226,7 +258,8 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 	const ray = new Raycaster();
 	const tmp = new Vector3();
 	const corner = new Vector3();
-	let leftPx = 0;
+	const box: ScreenRect = { left: 0, top: 0, right: 0, bottom: 0 };
+	let hovered: string | null = null;
 	let canvasW = 0;
 	let canvasH = 0;
 	const toNdc = (p: Vector3): Vector2 => {
@@ -240,11 +273,13 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 		camera,
 		slots,
 		shadows: true,
+		redraw: true,
 		place: (w, h) => {
 			if (w === canvasW && h === canvasH) return;
 			canvasW = w;
 			canvasH = h;
 			shelf.shadows = true;
+			shelf.redraw = true;
 			camera.aspect = w / h;
 			camera.updateProjectionMatrix();
 			const d = 12;
@@ -259,23 +294,29 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 			// turned toward the screen's centre and tipped back a little, so you see into it
 			root.rotation.set(0.16, -0.38, 0);
 			root.updateMatrixWorld(true);
-			// its left edge on screen: the leftmost projected corner
-			let minX = 1;
-			for (const [x, y, z] of [
-				[-W / 2 - 0.25, 0.4, D],
-				[-W / 2 - 0.25, -H, D],
-				[-W / 2 - 0.25, 0.4, -D / 2],
-				[-W / 2 - 0.25, -H, -D / 2]
-			]) {
-				corner.set(x, y, z);
-				minX = Math.min(minX, toNdc(corner).x);
-			}
-			leftPx = ((minX + 1) / 2) * w;
+			// its rectangle on screen: the bounds' eight corners, projected
+			const [x0, y0, x1, y1] = [0, 1, 2, 3, 4, 5, 6, 7].reduce(
+				([a, b, c, e], i) => {
+					corner.set(
+						i & 1 ? bounds.max.x : bounds.min.x,
+						i & 2 ? bounds.max.y : bounds.min.y,
+						i & 4 ? bounds.max.z : bounds.min.z
+					);
+					const p = toNdc(corner);
+					return [Math.min(a, p.x), Math.min(b, p.y), Math.max(c, p.x), Math.max(e, p.y)];
+				},
+				[1, 1, -1, -1]
+			);
+			box.left = ((x0 + 1) / 2) * w;
+			box.right = ((x1 + 1) / 2) * w;
+			box.top = ((1 - y1) / 2) * h;
+			box.bottom = ((1 - y0) / 2) * h;
 		},
 		under: (ndc) => {
 			ray.setFromCamera(ndc, camera);
+			// only places whose doll is on the shelf: an empty place must not pick a doll off the board
 			const hits = ray.intersectObjects(
-				slots.map((s) => s.hit),
+				slots.filter((s) => s.doll.visible).map((s) => s.hit),
 				false
 			);
 			return (hits[0]?.object.userData.id as string | undefined) ?? null;
@@ -284,7 +325,7 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 			ray.setFromCamera(ndc, camera);
 			return ray.intersectObject(backHit, false).length > 0;
 		},
-		left: () => (canvasW ? leftPx : 0),
+		rect: () => box,
 		headNdc: (id) => toNdc(slots.find((s) => s.id === id)!.top),
 		feetNdc: (id) => toNdc(slots.find((s) => s.id === id)!.feet),
 		setAway: (id, away) => {
@@ -293,10 +334,21 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 			s.doll.visible = !away;
 			s.shade.visible = !away;
 			shelf.shadows = true;
+			shelf.redraw = true;
+		},
+		hover: (id) => {
+			if (id === hovered) return;
+			for (const s of slots)
+				if (s.id === id || s.id === hovered)
+					s.doll.position.y = s.rest + (s.id === id ? HOVER_LIFT : 0);
+			hovered = id;
+			shelf.shadows = true;
+			shelf.redraw = true;
 		},
 		dispose: () => {
 			for (const d of disposables) d.dispose();
 		}
 	};
+	built = shelf;
 	return shelf;
 };
