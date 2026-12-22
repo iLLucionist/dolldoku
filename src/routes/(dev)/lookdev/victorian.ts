@@ -1173,7 +1173,7 @@ export const herbRack = (len: number): Group => {
 /* ---------- parlour ---------- */
 
 /** A white-marble chimneypiece: pilasters and corbels, a cast-iron arched insert with a fire, a tiled hearth with a brass fender, a gilt overmantel mirror, mantel clock and candlesticks. */
-export const marbleFireplace = (marbleM: Material, hearth: Material): Group => {
+export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Object3D): Group => {
 	const w = 0.8;
 	const d = 0.2;
 	const im = iron();
@@ -1232,14 +1232,18 @@ export const marbleFireplace = (marbleM: Material, hearth: Material): Group => {
 		bar(0.008, w - 0.04, brass(), [0, 0.05, 0.22], 'x', 6),
 		...[-1, 1].map((s) => bar(0.008, 0.14, brass(), [s * (w / 2 - 0.02), 0.05, 0.15], 'z', 6)),
 		...[-1, 1].map((s) => knop(0.014, brass(), [s * (w / 2 - 0.02), 0.05, 0.22], 6)),
-		// overmantel mirror in a gilt arched frame
-		mesh(plate('overmantel', archTop(0.5, 0.32, 12), 0.025), g, [0, 0.63, -d / 2 + 0.02]),
-		mesh(
-			plate('overglass', archTop(0.43, 0.28, 12), 0.006),
-			painted('#ffffff', once('glint', glint), 0.12),
-			[0, 0.655, -d / 2 + 0.035]
-		),
-		knop(0.02, g, [0, 0.96, -d / 2 + 0.03], 6),
+		// overmantel mirror in a gilt arched frame, or a picture hung in its place
+		...(over
+			? [over.translateY(0.63).translateZ(-d / 2 + 0.02)]
+			: [
+					mesh(plate('overmantel', archTop(0.5, 0.32, 12), 0.025), g, [0, 0.63, -d / 2 + 0.02]),
+					mesh(
+						plate('overglass', archTop(0.43, 0.28, 12), 0.006),
+						painted('#ffffff', once('glint', glint), 0.12),
+						[0, 0.655, -d / 2 + 0.035]
+					),
+					knop(0.02, g, [0, 0.96, -d / 2 + 0.03], 6)
+				]),
 		// mantel clock: black marble case, gilt dial, arched top
 		block([0.16, 0.12, 0.07], ceramic('#1e1a1c'), [0, 0.63, 0.03], 0.008),
 		mesh(arch(0.12, 0.06, 0.06), ceramic('#1e1a1c'), [0, 0.75, 0.03]),

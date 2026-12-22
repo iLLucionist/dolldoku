@@ -16,7 +16,17 @@ import {
 	type Texture,
 	Vector3
 } from 'three';
-import { chair } from './furniture.ts';
+import {
+	brokenPearls,
+	crookedPortrait,
+	dogEar,
+	droppedPapers,
+	fallenPan,
+	jitter,
+	spiltTea,
+	stoppedClock,
+	toppledChair
+} from './story.ts';
 import {
 	block,
 	ceramic,
@@ -65,7 +75,6 @@ import {
 	glazedBookcase,
 	herbRack,
 	kitchenChair,
-	longcaseClock,
 	marbleFireplace,
 	nightstand,
 	oilLamp,
@@ -700,13 +709,16 @@ export const buildHouse = (): {
 		// library: Gothic Revival; bottle green, dark oak, oxblood leather, a Turkey-red carpet, brass
 		rugAt(1.7, 1.3, persian('#5a141a', '#1d3f2e', '#c39a45', '#8a6a3a', '#1a0a08', 11), -1.1, -1.0),
 		at(glazedBookcase(1.6, 1.3, 0.34, 3), -1.35, -2.33),
-		at(longcaseClock(), 0.02, -2.39),
+		at(stoppedClock(), 0.02, -2.39),
 		at(chesterfield(0.82, '#5c1712'), -2.21, -1.15, pi / 2),
 		at(standardLamp('#e8d2a4', '#5e1616'), -2.22, -0.42),
-		at(globe(), -2.12, 0.15),
+		at(globe(), -2.12, 0.15, jitter(-2.12, 0.15)),
 		at(pedestalDesk(), 0.22, -0.95, -pi / 2),
-		at(chair(wood(WOOD.oak), '#5c1712'), -0.2, -0.95, pi / 2),
-		at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8),
+		// story: the desk chair knocked over, a book and papers dropped, a rug corner kicked up
+		at(toppledChair(wood(WOOD.oak), '#5c1712'), -0.42, -0.95, pi / 2),
+		at(droppedPapers(7, '#5a1a14'), -0.55, -0.3),
+		at(dogEar(0.2), -0.25, -0.35, 0, F + 0.012),
+		at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8 + jitter(-1.45, -0.3)),
 		// bedroom: Aesthetic Movement; duck-egg and peacock teal, coral, satinwood, chintz, rose marble
 		at(
 			fourPoster(
@@ -723,7 +735,9 @@ export const buildHouse = (): {
 		at(fringedTableLamp('#2e6e6a', '#f6e6d2', '#d9664e'), 1.65, -2.3, 0, F + 0.36),
 		at(washstand(marbleRose), 2.12, -2.33),
 		at(dressingTable(), 2.33, -1.2, -pi / 2),
-		at(stool(fabric('#d9785e')), 2.0, -1.2, -pi / 2),
+		at(stool(fabric('#d9785e')), 2.0, -1.2, -pi / 2 + jitter(2.0, -1.2, 0.12)),
+		// story: a broken string of pearls by a smashed vase
+		at(brokenPearls(5), 1.75, -0.75),
 		at(
 			group([
 				block([0.5, 0.5, 0.3], wood(WOOD.satin), [0, 0.03, 0], 0.01),
@@ -756,20 +770,31 @@ export const buildHouse = (): {
 		at(range(), -2.27, 1.2, pi / 2),
 		at(sink(blueGingham), -2.33, 2.08, pi / 2),
 		at(pineTable(0.62, 0.38), -1.25, 1.72),
-		at(kitchenChair(), -1.25, 1.36),
-		at(kitchenChair(), -1.25, 2.1, pi),
+		at(kitchenChair(), -1.25, 1.36, jitter(-1.25, 1.36, 0.1)),
+		// story: a dented copper pan fallen in a spill of flour
+		at(fallenPan(3), -1.7, 1.05),
+		at(kitchenChair(), -1.25, 2.1, pi + jitter(-1.25, 2.1, 0.1)),
 		// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
 		rugAt(1.8, 1.3, persian('#1a3296', '#b01830', '#f0c860', '#d0a850', '#0c1438', 14), 1.3, 1.55),
 		at(
 			marbleFireplace(
 				marbleWhite,
-				ceramic('#ffffff', tiled(encaustic(2, '#2a2228', '#7a2a3a', '#c9a24a', '#e8dcc4'), 3, 1))
+				ceramic('#ffffff', tiled(encaustic(2, '#2a2228', '#7a2a3a', '#c9a24a', '#e8dcc4'), 3, 1)),
+				// story: the late master's portrait over the mantel, hanging crooked
+				crookedPortrait(0.3, 0.3)
 			),
 			1.9,
 			0.65
 		),
 		at(settee(0.95, fabric('#c08a2e'), wood(WOOD.rosewood)), 0.58, 1.25, pi / 2),
-		at(wingback(fabric('#22387a'), wood(WOOD.rosewood)), 2.1, 1.35, -pi / 2 - 0.5),
+		at(
+			wingback(fabric('#22387a'), wood(WOOD.rosewood)),
+			2.1,
+			1.35,
+			-pi / 2 - 0.5 + jitter(2.1, 1.35)
+		),
+		// story: spilt tea by the wingback
+		at(spiltTea(9), 1.62, 1.12, 0, F + 0.012),
 		at(clothTable(0.24, 0.4, fabric('#1f4a36'), fabric('#c9a24a')), 1.58, 2.15),
 		at(oilLamp('#c9a24a'), 1.58, 2.15, 0, F + 0.406),
 		at(piano(), -0.32, 1.95, pi / 2),
