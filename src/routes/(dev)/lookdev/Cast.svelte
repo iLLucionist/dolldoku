@@ -26,6 +26,8 @@
 	import { disposeDoll } from './dolls.ts';
 	import { bisque, disposeFigure } from './figures.ts';
 	import { ROSTER as SUSPECTS, ROSTER_SCALE } from './themes.ts';
+	import { THEME } from './themes.ts';
+	import { buildSnow } from './snowfx.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
@@ -98,6 +100,16 @@
 		while (o && !o.userData.id) o = o.parent ?? undefined;
 		return (o?.userData.id as string | undefined) ?? null;
 	};
+
+	// Christmas-only snow (snowfx.ts): falling flakes round the house (everywhere in the garden), a puff where a doll lands
+	// (`?snowfx` turns them on in any theme, for testing)
+	const fx =
+		THEME.effects ??
+		(location.search.includes('snowfx') ? { snowfall: true, dropPuff: true } : undefined);
+	const snow = fx?.snowfall || fx?.dropPuff ? buildSnow(THEME.id !== 'garden') : null;
+	if (snow) overlay.add(snow.fall, snow.puffs);
+	Object.assign(window, { __snow: snow }); // dev: trigger a puff from the console
+	const zoom0 = (camera.current as OrthographicCamera).zoom;
 
 	/** Each doll's height to the top of its head (scaled), where the hand pinches it. */
 	const SCALE = ROSTER_SCALE;
@@ -512,6 +524,7 @@
 					if (body.pos.y <= F) {
 						body.pos.y = F;
 						if (body.vel.y < -0.7) {
+							if (snow && fx?.dropPuff) snow.puff(body.pos, Math.min(1, -body.vel.y / 4));
 							body.vel.y = -body.vel.y * 0.28;
 							body.spin.x += body.vel.x * 2 + 1.2 * Math.sign(body.tilt.x || 1);
 						} else {
@@ -552,6 +565,12 @@
 				targetMat.color.set(SUSPECTS.find((t) => t.id === carrying)!.color);
 				target.position.set(over[0] - 2, F + 0.035, over[1] - 2);
 			}
+			// Christmas snow: falling flakes keep the (cheap) top layer animating; puffs while they last
+			if (snow) {
+				const puffing = snow.update(performance.now() / 1000, dt, cam, zoom0);
+				snow.fall.visible = !!fx?.snowfall && vibe.fx.snow;
+				if (puffing || snow.fall.visible) busy = true;
+			}
 			if (busy) invalidate();
 		},
 		{ autoInvalidate: false }
@@ -585,6 +604,10 @@
 		for (const s of shelf.slots) disposeOne(s.doll);
 		overlay.remove(cameos.group, target);
 		cameos.dispose();
+		if (snow) {
+			overlay.remove(snow.fall, snow.puffs);
+			snow.dispose();
+		}
 		targetMat.map?.dispose();
 		targetMat.dispose();
 	});

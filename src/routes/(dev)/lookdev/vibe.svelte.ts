@@ -36,6 +36,8 @@ export const vibe = $state({
 	},
 	/** Antialiasing samples on the post buffers (0, 2 or 4); 4 costs a lot on integrated GPUs. */
 	msaa: 0,
+	/** Round 4: theme effects (Christmas): falling snow on or off. */
+	fx: { snow: true },
 	/**
 	 * Round 4: the house picture's resolution. `budget`: at most this many megapixels (the canvas is
 	 * scaled down to fit, hi-DPI screens especially); `moving`: a further factor while the camera moves.
