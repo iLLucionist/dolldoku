@@ -31,8 +31,10 @@ void main() {
 	vec4 w = modelMatrix * vec4(position, 1.0);
 	vWorld = w.xyz;
 	vNormal = normalize(mat3(modelMatrix) * normal);
-	gl_Position = projectionMatrix * viewMatrix * w;
-	gl_Position.z -= 0.0006 * gl_Position.w; // drawn on the house's surface: win the depth test
+	// drawn on the house's surface: 2 mm toward the camera beats that surface, nothing in front of it
+	vec4 mv = viewMatrix * w;
+	mv.xyz += (projectionMatrix[2][3] == -1.0 ? normalize(-mv.xyz) : vec3(0.0, 0.0, 1.0)) * 0.002;
+	gl_Position = projectionMatrix * mv;
 }`;
 
 const starFragment = /* glsl */ `
@@ -76,9 +78,10 @@ void main() {
 	vec2 c0 = behind(vWorld, fwd, out_, t1, t2, 0.6) + drift * 0.4;
 	// a faint nebula
 	col += vec3(0.10, 0.05, 0.16) * smoothstep(0.2, 1.0, n1(c0.x * 4.0 + n1(c0.y * 3.0) * 2.0)) * 0.6;
-	float s = layer(c0, 0.06, 0.0035, 1.0)
-		+ layer(behind(vWorld, fwd, out_, t1, t2, 2.0) + drift * 0.7, 0.045, 0.0028, 17.0) * 0.8
-		+ layer(behind(vWorld, fwd, out_, t1, t2, 5.0) + drift, 0.035, 0.0022, 41.0) * 0.6;
+	// radii big enough to cover a pixel or two at the board's zoom
+	float s = layer(c0, 0.06, 0.009, 1.0)
+		+ layer(behind(vWorld, fwd, out_, t1, t2, 2.0) + drift * 0.7, 0.045, 0.007, 17.0) * 0.8
+		+ layer(behind(vWorld, fwd, out_, t1, t2, 5.0) + drift, 0.035, 0.0055, 41.0) * 0.6;
 	col += vec3(0.95, 0.97, 1.0) * s;
 	// the occasional shooting star, across the nearest layer
 	if (uShootAge < 0.9) {
@@ -92,7 +95,7 @@ void main() {
 		float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
 		float d = length(pa - ba * h);
 		float fade = smoothstep(0.9, 0.5, uShootAge) * smoothstep(0.0, 0.08, uShootAge);
-		col += vec3(1.0, 0.95, 0.85) * exp(-(d * d) / (0.0025 * 0.0025)) * h * fade;
+		col += vec3(1.0, 0.95, 0.85) * exp(-(d * d) / (0.005 * 0.005)) * h * fade;
 	}
 	gl_FragColor = vec4(col, uOpacity);
 }`;
@@ -127,10 +130,12 @@ export const stars = (a: AnchorInfo): AmbientEffect | null => {
 	};
 	const m = effectMaterial({
 		transparent: param(p, 'opacity', 1) < 1,
+		occlude: false,
 		uniforms: u,
 		vertexShader: surfaceVertex,
 		fragmentShader: starFragment
 	});
+	occludeLoose(m);
 	const mesh = new Mesh(src.geometry, m);
 	mesh.frustumCulled = false;
 	mesh.renderOrder = 2;
@@ -232,9 +237,12 @@ export const screen = (a: AnchorInfo): AmbientEffect | null => {
 	const src = meshOf(a);
 	if (!src) return null;
 	const p = a.params;
-	const map = (src.material as MeshStandardMaterial).map;
+	// a lit screen carries its picture in the emissive map (unifyMaterials gives map-less ones a white map)
+	const sm = src.material as MeshStandardMaterial;
+	const map = sm.emissiveMap ?? sm.map;
 	const m = effectMaterial({
 		transparent: param(p, 'opacity', 1) < 1,
+		occlude: false,
 		uniforms: {
 			uTime: AMBIENT.uTime,
 			uRate: { value: param(p, 'rate', 1) },
@@ -249,6 +257,7 @@ export const screen = (a: AnchorInfo): AmbientEffect | null => {
 		vertexShader: surfaceVertex,
 		fragmentShader: screenFragment
 	});
+	occludeLoose(m);
 	const mesh = new Mesh(src.geometry, m);
 	mesh.frustumCulled = false;
 	mesh.renderOrder = 2;
@@ -273,7 +282,7 @@ export const spin = (a: AnchorInfo): AmbientEffect | null => {
 	map.matrixAutoUpdate = true;
 	mat.map = map;
 	mat.color.multiplyScalar(param(p, 'brightness', 1));
-	occludeLoose(mat);
+	occludeLoose(mat, 0.00002); // the copy lies exactly on the reel: a hair of slack
 	const mesh = new Mesh(src.geometry, mat);
 	mesh.frustumCulled = false;
 	mesh.renderOrder = 2;

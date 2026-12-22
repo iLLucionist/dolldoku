@@ -223,10 +223,11 @@ vec3 nudge(vec3 v) {
 `;
 
 /**
- * Like `occludeByHouse`, with a looser depth bias: for a top-layer copy drawn exactly on a house
- * surface (a spinning reel over the baked one), which the strict test would z-fight with.
+ * Like `occludeByHouse`, with its own depth bias (in depth-buffer units; 1e-5 is about 6 mm at the
+ * board's distance): for a top-layer copy drawn on a house surface (stars on viewport glass, a
+ * spinning reel), which must beat its own surface but not a planet or mullion just in front of it.
  */
-export const occludeLoose = (m: Material, bias = 0.0006): void => {
+export const occludeLoose = (m: Material, bias = 0.00001): void => {
 	const before = m.onBeforeCompile.bind(m);
 	m.onBeforeCompile = (shader, r) => {
 		before(shader, r);
