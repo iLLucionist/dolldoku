@@ -1,40 +1,38 @@
 /**
- * SPIKE-002 (throwaway): the suspects' bookcase. A Victorian mahogany case (figured, French-polished
- * wood, a carved cornice with a broken pediment and turned finials, a plinth on bun feet, engraved
- * brass nameplates with screws) with the real dolls on its shelves. It has its own scene and
- * perspective camera, drawn in the top layer at the top right of the screen, so you look into it:
- * its inside wall, plank tops and depth show. A doll on the board leaves its place empty.
+ * SPIKE-002 (throwaway): the suspects' shelf. A case in the theme's style (`ui-shelf.ts`: the
+ * Victorian mahogany bookcase, a painted Advent cabinet, a potting-shed rack, a specimen cabinet,
+ * an oak-and-steel bookcase) with the real dolls on its shelves and the theme's name plates on the
+ * shelves' lips. It has its own scene and perspective camera, drawn in the top layer at the top
+ * right of the screen, so you look into it: its inside wall, plank tops and depth show. The static
+ * case is baked into one mesh per material, so it costs a few draw calls per frame. A doll on the
+ * board leaves its place empty.
  */
 import {
 	Box3,
+	type BufferGeometry,
 	CanvasTexture,
-	CylinderGeometry,
 	DirectionalLight,
-	ExtrudeGeometry,
 	Group,
 	HemisphereLight,
-	LatheGeometry,
 	type Material,
 	Mesh,
 	MeshBasicMaterial,
-	MeshPhysicalMaterial,
 	PerspectiveCamera,
 	PlaneGeometry,
 	PointLight,
 	Raycaster,
-	RepeatWrapping,
 	Scene,
-	Shape,
-	SphereGeometry,
-	SRGBColorSpace,
 	type Texture,
 	Vector2,
-	Vector3
+	Vector3,
+	type Vector3Tuple
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Suspect } from './dolls.ts';
+import { merge } from './kit.ts';
 import { nameplate } from './labels.ts';
-import { rng } from './textures.ts';
+import type { CaseKit } from './ui-shelf.ts';
+import { UI } from './ui-themes.ts';
 
 /** Shelf size in shelf units, and its width and margin on screen in CSS pixels. */
 const W = 2.5;
@@ -70,93 +68,6 @@ export type Shelf = {
 	dispose: () => void;
 };
 
-/**
- * Figured mahogany: long wavy grain lines, darker latewood, a cross-figure that catches the light,
- * fine pores and slow colour drift. Returns colour, bump and roughness maps.
- */
-const mahogany = (seed: number): { map: Texture; bump: Texture; rough: Texture } => {
-	const w = 512;
-	const h = 1024;
-	const r = rng(seed);
-	const canvas = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
-		const c = document.createElement('canvas');
-		c.width = w;
-		c.height = h;
-		return [c, c.getContext('2d')!];
-	};
-	const [cm, g] = canvas();
-	const [cb, b] = canvas();
-	const [cr, q] = canvas();
-	// base: deep red-brown with slow light and dark drifts
-	g.fillStyle = '#62281a';
-	g.fillRect(0, 0, w, h);
-	b.fillStyle = '#808080';
-	b.fillRect(0, 0, w, h);
-	q.fillStyle = '#6a6a6a';
-	q.fillRect(0, 0, w, h);
-	for (let i = 0; i < 26; i++) {
-		const x = r() * w;
-		const y = r() * h;
-		const rad = 80 + r() * 220;
-		const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-		const tone = r() < 0.5 ? 'rgba(120,48,22,0.22)' : 'rgba(30,8,4,0.25)';
-		grad.addColorStop(0, tone);
-		grad.addColorStop(1, 'rgba(0,0,0,0)');
-		g.fillStyle = grad;
-		g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-	}
-	// grain lines along y: each wanders with two sine terms and a shared slow sweep
-	const sweepA = 10 + r() * 14;
-	const sweepF = 0.002 + r() * 0.003;
-	for (let i = 0; i < 230; i++) {
-		const x0 = (i / 230) * w + (r() - 0.5) * 6;
-		const a1 = 1 + r() * 3;
-		const f1 = 0.01 + r() * 0.02;
-		const p1 = r() * 6.28;
-		const dark = r();
-		const lw = 0.5 + dark * 1.8;
-		g.strokeStyle = `rgba(${18 + dark * 12},${4 + dark * 4},2,${0.18 + dark * 0.35})`;
-		b.strokeStyle = `rgba(40,40,40,${0.25 + dark * 0.3})`;
-		g.lineWidth = b.lineWidth = lw;
-		for (const ctx of [g, b]) {
-			ctx.beginPath();
-			for (let y = -4; y <= h + 4; y += 6) {
-				const x = x0 + sweepA * Math.sin(y * sweepF * 6.28) + a1 * Math.sin(y * f1 + p1);
-				if (y < 0) ctx.moveTo(x, y);
-				else ctx.lineTo(x, y);
-			}
-			ctx.stroke();
-		}
-	}
-	// cross figure ("flame"): soft light bands across the grain that shimmer under the polish
-	for (let y = 0; y < h; y += 3) {
-		const v = Math.sin(y * 0.045 + Math.sin(y * 0.011) * 2.2);
-		if (v <= 0.55) continue;
-		g.fillStyle = `rgba(214,118,62,${(v - 0.55) * 0.34})`;
-		g.fillRect(0, y, w, 3);
-		q.fillStyle = `rgba(40,40,40,${(v - 0.55) * 0.5})`;
-		q.fillRect(0, y, w, 3);
-	}
-	// pores: tiny dark dashes along the grain
-	for (let i = 0; i < 2600; i++) {
-		const x = r() * w;
-		const y = r() * h;
-		const l = 2 + r() * 6;
-		g.fillStyle = 'rgba(14,3,1,0.45)';
-		g.fillRect(x, y, 0.8, l);
-		b.fillStyle = 'rgba(0,0,0,0.5)';
-		b.fillRect(x, y, 1, l);
-	}
-	const tex = (c: HTMLCanvasElement, srgb: boolean): Texture => {
-		const t = new CanvasTexture(c);
-		if (srgb) t.colorSpace = SRGBColorSpace;
-		t.wrapS = t.wrapT = RepeatWrapping;
-		t.anisotropy = 8;
-		return t;
-	};
-	return { map: tex(cm, true), bump: tex(cb, false), rough: tex(cr, false) };
-};
-
 /** A soft dark ellipse: the contact shadow under a doll and the shading in the case's corners. */
 const softShade = (): Texture => {
 	const c = document.createElement('canvas');
@@ -171,7 +82,7 @@ const softShade = (): Texture => {
 	return new CanvasTexture(c);
 };
 
-/** Builds the bookcase with one doll per suspect (two per shelf) and their nameplates. */
+/** Builds the theme's case with one doll per suspect (two per shelf) and their name plates. */
 export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(30, 1, 0.1, 100);
@@ -182,118 +93,43 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 		disposables.push(x);
 		return x;
 	};
-
-	// French-polished mahogany (one texture set, tiled differently per part), the inside darker
-	const wood = mahogany(1847);
-	const polish = (tint: string, repeat: [number, number]): MeshPhysicalMaterial => {
-		const tile = (t: Texture): Texture => {
-			const c = t.clone();
-			c.repeat.set(...repeat);
-			c.needsUpdate = true;
-			return own(c);
-		};
-		return own(
-			new MeshPhysicalMaterial({
-				color: tint,
-				map: tile(wood.map),
-				bumpMap: tile(wood.bump),
-				bumpScale: 0.6,
-				roughnessMap: tile(wood.rough),
-				roughness: 0.55,
-				clearcoat: 1,
-				clearcoatRoughness: 0.14
-			})
-		);
-	};
-	const carcass = polish('#ffffff', [0.5, 1.2]);
-	const inside = polish('#c79a86', [1.4, 1]);
-	const trim = polish('#b88a70', [0.3, 0.3]);
-	const brass = own(
-		new MeshPhysicalMaterial({ color: '#d9a94e', metalness: 1, roughness: 0.3, clearcoat: 0.4 })
-	);
-	const box = (w: number, h: number, d: number, r: number, m: Material, at: Vector3): Mesh => {
-		const mesh = new Mesh(own(new RoundedBoxGeometry(w, h, d, 3, r)), m);
-		mesh.position.copy(at);
+	const temps: BufferGeometry[] = [];
+	const frame = new Group();
+	const part = (
+		g: BufferGeometry,
+		m: Material,
+		[x, y, z]: Vector3Tuple,
+		parent: { add: (o: Mesh) => unknown } = frame
+	): Mesh => {
+		const mesh = new Mesh(g, m);
+		mesh.position.set(x, y, z);
 		mesh.castShadow = mesh.receiveShadow = true;
-		root.add(mesh);
+		parent.add(mesh);
 		return mesh;
 	};
-	const v = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 	const bodyTop = -TOP;
 	const bodyBottom = -(TOP + ROWS * ROW);
-	const bodyH = bodyTop - bodyBottom;
-	const bodyY = (bodyTop + bodyBottom) / 2;
-
-	// carcass: back boards, sides with a moulded front edge
-	for (let i = 0; i < 5; i++)
-		box(W / 5 - 0.01, bodyH, 0.05, 0.01, inside, v(-W / 2 + (i + 0.5) * (W / 5), bodyY, -D / 2));
-	for (const s of [-1, 1]) {
-		box(0.12, bodyH + 0.08, D, 0.02, carcass, v(s * (W / 2 + 0.03), bodyY, 0));
-		box(0.07, bodyH + 0.08, 0.07, 0.03, trim, v(s * (W / 2 + 0.03), bodyY, D / 2 + 0.01));
-	}
-	// cornice: a stepped moulding, a frieze, and a broken pediment with a turned finial each side
-	const corniceY = bodyTop + 0.05;
-	box(W + 0.24, 0.1, D + 0.1, 0.03, carcass, v(0, corniceY, 0.02));
-	box(W + 0.34, 0.06, D + 0.18, 0.025, trim, v(0, corniceY + 0.08, 0.04));
-	box(W + 0.42, 0.05, D + 0.24, 0.02, carcass, v(0, corniceY + 0.135, 0.05));
-	const arch = new Shape();
-	const R1 = 0.55;
-	const R2 = 0.42;
-	arch.absarc(0, 0, R1, 0.18, Math.PI - 0.18, false);
-	arch.absarc(0, 0, R2, Math.PI - 0.2, 0.2, true);
-	const pediment = new Mesh(
-		own(
-			new ExtrudeGeometry(arch, {
-				depth: 0.12,
-				bevelEnabled: true,
-				bevelSize: 0.015,
-				bevelThickness: 0.015,
-				bevelSegments: 2,
-				curveSegments: 24
-			})
-		),
-		carcass
-	);
-	pediment.position.set(0, corniceY + 0.06, D / 2 - 0.1);
-	pediment.castShadow = true;
-	root.add(pediment);
-	const turned = own(
-		new LatheGeometry(
-			[
-				[0.0, 0],
-				[0.07, 0],
-				[0.07, 0.03],
-				[0.04, 0.05],
-				[0.055, 0.1],
-				[0.035, 0.15],
-				[0.03, 0.18],
-				[0.045, 0.21],
-				[0.0, 0.29]
-			].map(([x, y]) => new Vector2(x, y)),
-			24
-		)
-	);
-	for (const s of [-1, 1]) {
-		const f = new Mesh(turned, trim);
-		f.position.set(s * (W / 2 + 0.06), corniceY + 0.16, D / 2 - 0.02);
-		f.castShadow = true;
-		root.add(f);
-	}
+	const k: CaseKit = {
+		frame,
+		own,
+		temp: (g) => {
+			temps.push(g);
+			return g;
+		},
+		box: (w, h, d, r, m, at) => part(k.temp(new RoundedBoxGeometry(w, h, d, 3, r)), m, at),
+		part,
+		W,
+		D,
+		ROW,
+		bodyTop,
+		bodyBottom
+	};
+	const style = UI.shelf;
+	const parts = style.build(k);
 	const crestPlate = nameplate('Suspects', onSync);
-	crestPlate.scale.setScalar(1.5);
-	crestPlate.position.set(0, bodyTop - 0.18, D / 2 + 0.03);
+	crestPlate.scale.setScalar(style.crest.scale);
+	crestPlate.position.set(0, bodyTop - style.crest.drop, D / 2 + 0.03);
 	root.add(crestPlate);
-	// plinth on four bun feet
-	box(W + 0.3, 0.14, D + 0.14, 0.03, carcass, v(0, bodyBottom - 0.07, 0.02));
-	box(W + 0.2, 0.05, D + 0.08, 0.02, trim, v(0, bodyBottom - 0.165, 0.02));
-	const bun = own(new SphereGeometry(0.08, 20, 12));
-	for (const sx of [-1, 1])
-		for (const sz of [-1, 1]) {
-			const f = new Mesh(bun, carcass);
-			f.scale.y = 0.75;
-			f.position.set(sx * (W / 2 + 0.02), bodyBottom - 0.24, sz * (D / 2 - 0.04));
-			root.add(f);
-		}
 
 	// shading in the case's inner corners (a cheap stand-in for occlusion)
 	const shadeMap = own(softShade());
@@ -301,14 +137,14 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 		new MeshBasicMaterial({ map: shadeMap, transparent: true, depthWrite: false, opacity: 0.85 })
 	);
 	const plane = own(new PlaneGeometry(1, 1));
-	const screw = own(new CylinderGeometry(0.018, 0.018, 0.01, 12));
 	const hitMat = own(new MeshBasicMaterial({ visible: false }));
 	const slots: Shelf['slots'] = [];
 	for (let row = 0; row < ROWS; row++) {
 		const y = bodyTop - (row + 1) * ROW; // shelf top
 		// the shelf board with a rounded front lip
-		box(W, 0.07, D - 0.04, 0.02, carcass, v(0, y - 0.035, -0.01));
-		box(W, 0.06, 0.05, 0.025, trim, v(0, y - 0.04, D / 2 - 0.02));
+		k.box(W, 0.07, D - 0.04, 0.02, parts.board, [0, y - 0.035, -0.01]);
+		k.box(W, 0.06, 0.05, 0.025, parts.lip, [0, y - 0.04, D / 2 - 0.02]);
+		parts.row?.(y);
 		// darker under the shelf above, along the back
 		const back = new Mesh(plane, shadeMat);
 		back.scale.set(W * 1.4, 0.7, 1);
@@ -328,16 +164,11 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 			shade.rotation.x = -Math.PI / 2;
 			shade.scale.set(0.5, 0.34, 1);
 			shade.position.set(x, y + 0.002, -0.04);
-			// engraved brass plate on the shelf's lip, held by two screws
+			// the theme's name plate on the shelf's lip, and its fixings
 			const plate = nameplate(s.name, onSync);
 			plate.scale.setScalar(0.78);
 			plate.position.set(x, y - 0.045, D / 2 + 0.02);
-			for (const sx of [-1, 1]) {
-				const sc = new Mesh(screw, brass);
-				sc.rotation.x = Math.PI / 2;
-				sc.position.set(x + sx * 0.5, y - 0.045, D / 2 + 0.02);
-				root.add(sc);
-			}
+			parts.place?.(x, y);
 			const hit = new Mesh(plane, hitMat);
 			hit.scale.set(W / 2 - 0.06, ROW - 0.06, 1);
 			hit.position.set(x, y + ROW / 2, D / 2);
@@ -353,13 +184,22 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 			});
 		});
 	}
+	// bake the static case into one mesh per material
+	const baked = merge(frame);
+	for (const g of temps) g.dispose();
+	baked.traverse((o) => {
+		const m = o as Mesh;
+		if (m.isMesh) own(m.geometry);
+	});
+	root.add(baked);
 	const backHit = new Mesh(plane, hitMat);
 	backHit.scale.set(W + 0.5, H + 0.4, 1);
 	backHit.position.set(0, -H / 2 + 0.1, D / 2);
 	root.add(backHit);
 
-	// light: a warm lamp up and to the left, a soft fill, the house's environment for reflections
-	const key = new DirectionalLight('#ffd9a8', 2.6);
+	// light: a lamp up and to the left, a soft fill, the house's environment for reflections
+	const L = style.light;
+	const key = new DirectionalLight(...L.key);
 	key.position.set(-3, 4, 5);
 	key.castShadow = true;
 	key.shadow.mapSize.set(1024, 1024);
@@ -376,12 +216,12 @@ export const buildShelf = (suspects: Suspect[], onSync: () => void): Shelf => {
 	key.shadow.normalBias = 0.01;
 	root.add(key, key.target);
 	key.target.position.set(0, -H / 2, 0);
-	scene.add(new HemisphereLight('#fff0dc', '#3a2216', 0.7));
-	// a small warm cabinet lamp behind the cornice lights the shelves from the front-top
-	const lamp = new PointLight('#ffcf8a', 3.5, 7, 1.5);
+	scene.add(new HemisphereLight(...L.hemi));
+	// a small cabinet lamp behind the cornice lights the shelves from the front-top
+	const lamp = new PointLight(L.lamp[0], L.lamp[1], 7, 1.5);
 	lamp.position.set(0, -TOP - 0.75, D * 1.3);
 	root.add(lamp);
-	scene.environmentIntensity = 0.22; // (more turns the polish into a grey sky reflection)
+	scene.environmentIntensity = L.env; // (more turns the polish into a grey sky reflection)
 
 	const ray = new Raycaster();
 	const tmp = new Vector3();
