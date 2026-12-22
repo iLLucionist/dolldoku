@@ -28,6 +28,7 @@
 	import { ROSTER as SUSPECTS, ROSTER_SCALE } from './themes.ts';
 	import { THEME } from './themes.ts';
 	import { buildSnow } from './snowfx.ts';
+	import { buildAmbient } from './ambient.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
@@ -103,12 +104,27 @@
 
 	// Christmas-only snow (snowfx.ts): falling flakes round the house (everywhere in the garden), a puff where a doll lands
 	// (`?snowfx` turns them on in any theme, for testing)
-	const fx =
-		THEME.effects ??
-		(location.search.includes('snowfx') ? { snowfall: true, dropPuff: true } : undefined);
+	const fx = {
+		...(location.search.includes('snowfx') ? { snowfall: true, dropPuff: true } : {}),
+		...THEME.effects
+	};
 	const snow = fx?.snowfall || fx?.dropPuff ? buildSnow(THEME.id !== 'garden') : null;
 	if (snow) overlay.add(snow.fall, snow.puffs);
 	Object.assign(window, { __snow: snow }); // dev: trigger a puff from the console
+	// Round 5: the theme's ambient animations (ambient.ts), in the top layer next to the snow
+	const ambient = buildAmbient(THEME.effects?.ambient, () =>
+		[...dolls]
+			.filter(([id, g]) => !!cast.placed[id] && id !== cast.carrying && g.visible)
+			.map(([id, g]) => ({ id, at: g.position.clone(), height: heights.get(id) ?? 0.3 }))
+	);
+	overlay.add(ambient.group);
+	const bufSize = new Vector2();
+	// a switch flipped in the theme bar or the panel: draw a frame to show or hide the effects
+	$effect(() => {
+		void vibe.fx.ambient;
+		void JSON.stringify(vibe.fx.kinds);
+		invalidate();
+	});
 	const zoom0 = (camera.current as OrthographicCamera).zoom;
 
 	/** Each doll's height to the top of its head (scaled), where the hand pinches it. */
@@ -596,6 +612,19 @@
 				snow.fall.visible = !!fx?.snowfall && vibe.fx.snow;
 				if (puffing || snow.fall.visible) busy = true;
 			}
+			// ambient animations: the top layer redraws every frame while they run (paused when hidden)
+			const animating = ambient.update({
+				time: performance.now() / 1000,
+				dt,
+				cam,
+				pxH: renderer.getDrawingBufferSize(bufSize).y,
+				scene,
+				ready: view.ready,
+				on: !!THEME.effects?.ambient && vibe.fx.ambient && !document.hidden,
+				kinds: vibe.fx.kinds,
+				night: vibe.mood === 'gaslight'
+			});
+			if (animating) busy = true;
 			if (busy) invalidate();
 		},
 		{ autoInvalidate: false }
@@ -633,6 +662,8 @@
 			overlay.remove(snow.fall, snow.puffs);
 			snow.dispose();
 		}
+		overlay.remove(ambient.group);
+		ambient.dispose();
 		targetMat.map?.dispose();
 		targetMat.dispose();
 	});
