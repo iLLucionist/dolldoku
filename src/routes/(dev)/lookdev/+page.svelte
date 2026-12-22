@@ -9,7 +9,7 @@
 	import { Pane } from 'tweakpane';
 	import { frame } from './frame.ts';
 	import Scene from './Scene.svelte';
-	import { SUSPECTS } from './dolls.ts';
+	import { ROSTER as SUSPECTS } from './figures.ts';
 	import { applyMood, cameraActions, cast, view, vibe, type CameraAction } from './vibe.svelte.ts';
 
 	const byId = new Map(SUSPECTS.map((s) => [s.id, s]));
@@ -125,6 +125,7 @@
 			}
 		});
 		board.addBinding(vibe.board, 'labels');
+		board.addBinding(vibe.board, 'cameos', { label: 'cameos (round 3)' });
 		board.addBinding(vibe.board, 'tags', { label: 'room tags' });
 		board.addBinding(vibe.board, 'tagHeight', {
 			label: 'tag height',
