@@ -1,28 +1,29 @@
 /**
  * SPIKE-002 round 4 (throwaway): the ornaments per theme, as one coherent set chosen by `THEME.id`:
  * the room plates, the board's rim (its band and the A–E / 1–5 lettering), the hovered tile's
- * highlight (rim letters and cell marker), and the doll shelf's case.
- * - victorian: brass plaques, cream letters on the wood rim, amber highlight, the mahogany bookcase.
- * - snow (lodge): painted signs with snow and holly, a red-lacquer rim with gold lines and drifts,
- *   gold candle-glow highlight, a painted Advent cabinet with garland and fairy lights.
- * - garden: snowy arrow signposts, a stone kerb with frosted letters, icy blue highlight, a
+ * highlight (rim letters and cell marker), and the doll shelf's case. Round 5: every rim keeps a clear
+ * light-on-dark or dark-on-light value step (measured on the rendered pixels, Top and Iso, day and
+ * night); the letters draw in the top layer (`labels.ts`).
+ * - victorian: brass plaques, cream letters on an ebonised inlay between pinstripes, amber highlight, the mahogany bookcase.
+ * - snow (lodge): painted signs with snow and holly, a satin oxblood rim with gold lines and drifts,
+ *   cream letters edged dark, gold candle-glow highlight, a painted Advent cabinet with garland and
+ *   fairy lights.
+ * - garden: snowy arrow signposts, a dark slate kerb with frost-white letters, icy blue highlight, a
  *   potting-shed rack with lanterns.
  * - space (ether-ship): riveted brass plates, a gunmetal dial band in brass bezels with faintly
  *   glowing amber numerals, white-hot amber highlight, a brass-and-mahogany specimen cabinet.
- * - office: aluminium door signs, a white model base with printed charcoal letters, coral
- *   highlight, an oak-and-steel bookcase.
+ * - office (Victorian steampunk office, `theme-office-ui.ts`): oxblood enamel plates with gilt capitals,
+ *   a walnut band with brass lines and ebony cartouches under cream letters, amber highlight, a walnut
+ *   pigeonhole cabinet with a baize back.
+ * - retro (1980s mainframe office, `theme-retro-ui.ts`): a putty band with black embossing-tape
+ *   strips under white letters, CRT-green highlight, a grey steel storage cabinet.
  */
 import type { Group } from 'three';
 import { THEME } from './themes.ts';
-import {
-	brassPlate,
-	doorSign,
-	paintedSign,
-	type PlateBuilder,
-	riveted,
-	signpost
-} from './ui-plates.ts';
-import { gardenRim, lodgeRim, officeRim, shipRim } from './ui-rim.ts';
+import { brassPlate, paintedSign, type PlateBuilder, riveted, signpost } from './ui-plates.ts';
+import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
+import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
+import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
 
@@ -52,12 +53,19 @@ export type UiTheme = {
 const THEMES: Record<string, UiTheme> = {
 	victorian: {
 		rim: {
-			letters: { font: FONTS.cinzel700, spacing: 0.04, em: 0.85 },
+			// cream gilt with a thin dark edge (the letters are drawn in the top layer, sharp and evenly lit)
+			letters: {
+				font: FONTS.cinzel800,
+				spacing: 0.04,
+				em: 0.88,
+				outline: { width: '4%', color: '#1c0f08' }
+			},
 			ink: '#f6ead0',
 			lit: '#ffb040',
 			glow: ['#ff9a2a', 2.2],
 			stripes: '#f3e6c8',
-			top: 0
+			band: manorRim,
+			top: 0.004
 		},
 		plate: brassPlate,
 		marker: '#fff2c8',
@@ -65,7 +73,13 @@ const THEMES: Record<string, UiTheme> = {
 	},
 	snow: {
 		rim: {
-			letters: { font: FONTS.cinzel900, spacing: 0.04, em: 0.9 },
+			// cream gilt with a dark lacquer edge, so it holds against the snow's bloom by day
+			letters: {
+				font: FONTS.cinzel900,
+				spacing: 0.04,
+				em: 0.9,
+				outline: { width: '5%', color: '#240504' }
+			},
 			ink: '#fff3da',
 			lit: '#ffd75e',
 			glow: ['#ffb420', 2.4],
@@ -79,11 +93,12 @@ const THEMES: Record<string, UiTheme> = {
 	garden: {
 		rim: {
 			letters: {
-				font: FONTS.cinzel700,
+				font: FONTS.cinzel800,
 				spacing: 0.04,
-				em: 0.85,
-				outline: { width: '6%', color: '#2b3238' }
+				em: 0.88,
+				outline: { width: '6%', color: '#1e2328' }
 			},
+			// frost-white on the dark slate kerb
 			ink: '#f2f7ff',
 			lit: '#c4ecff',
 			glow: ['#4fbfff', 2.2],
@@ -109,17 +124,16 @@ const THEMES: Record<string, UiTheme> = {
 		shelf: CASES.space
 	},
 	office: {
-		rim: {
-			letters: { font: FONTS.cinzel500, spacing: 0.06, em: 0.85 },
-			ink: '#2a2d31',
-			lit: '#ff5a28',
-			glow: ['#ff4a14', 0.9],
-			band: officeRim,
-			top: 0.008
-		},
-		plate: doorSign,
-		marker: '#ffc4b0',
-		shelf: CASES.office
+		rim: { ...GEAR_RIM, band: gearRim },
+		plate: gearPlate,
+		marker: '#ffe0a0',
+		shelf: gearCase
+	},
+	retro: {
+		rim: { ...RETRO_RIM, band: retroRim },
+		plate: retroPlate,
+		marker: '#b8ffc8',
+		shelf: retroCase
 	}
 };
 

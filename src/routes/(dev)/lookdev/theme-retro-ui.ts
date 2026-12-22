@@ -121,11 +121,12 @@ export const retroRim = (): Group => {
 	const temp = [ring(IN, OUT, 0.008), ring(2.69, 2.698, 0.0085), ring(3.018, 3.026, 0.0085)];
 	const putty = uiPhys('retro-rim', { color: '#bdb39c', roughness: 0.6 });
 	const line = uiPhys('retro-rim-line', { color: '#2b2a29', roughness: 0.6 });
+	// satin vinyl: a glossier coat mirrored the bright day sky from straight above (Top by day)
 	const tape = uiPhys('retro-tape', {
 		color: '#141414',
-		roughness: 0.3,
-		clearcoat: 0.6,
-		clearcoatRoughness: 0.3
+		roughness: 0.6,
+		clearcoat: 0.15,
+		clearcoatRoughness: 0.6
 	});
 	const strip = rbox(0.3, 0.003, 0.25, 0.001);
 	const sides: Object3D[] = SIDES.map((a) => {

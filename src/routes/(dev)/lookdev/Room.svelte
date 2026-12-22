@@ -91,18 +91,19 @@
 	});
 	const world = step('build world labels', () =>
 		buildWorldLabels(house.rooms, () => {
-			dirty(); // the painted rim letters live in the house
+			dirty(); // the rim band and the plates still have glyphs in the house
 			invalidate();
 		})
 	);
-	// The plaques draw on top of everything (after the post chain), so walls and furniture never hide
-	// them; the overlay scene gets its own soft light and the same environment for the brass.
+	// The plaques and the rim letters draw on top of everything (after the post chain), sharp; the
+	// letters are still hidden by walls and furniture through the house's depth. The overlay scene
+	// gets its own soft light and the same environment for the brass.
 	const overlayLights = [
 		new HemisphereLight('#fff4e0', '#6a4a33', 1.2),
 		new DirectionalLight('#ffe2bd', 1.6)
 	];
 	overlayLights[1].position.set(4, 8, 6);
-	overlay.add(...world.plaques.map((p) => p.group), ...overlayLights);
+	overlay.add(world.letters, ...world.plaques.map((p) => p.group), ...overlayLights);
 	overlay.environment = scene.environment;
 	overlay.environmentIntensity = 0.8;
 	const tagOf = new Map(board.tags.map((t) => [t.room, t.sprite]));
@@ -207,7 +208,7 @@
 		const badges = b.labelStyle === 'badges';
 		for (const s of [...board.cols, ...board.rows]) s.visible = badges && b.labels;
 
-		world.rim.visible = b.labelStyle === 'world' && b.labels;
+		world.rim.visible = world.letters.visible = b.labelStyle === 'world' && b.labels;
 		showTags();
 		if (b.labelStyle !== 'screen') view.screen = [];
 		last = '';
@@ -250,11 +251,9 @@
 		const room = cell ? roomAt(house.rooms, hit.x, hit.z) : undefined;
 		if (room)
 			focusGoal.set((room.x[0] + room.x[1]) / 2, vibe.focus.height, (room.z[0] + room.z[1]) / 2);
-		// the hovered tile's column letter and row number light up on the rim (painted in the house)
-		if (highlightRim(world, cell ? 'ABCDE'[cell[0]] : null, cell ? String(cell[1] + 1) : null)) {
-			dirty();
+		// the hovered tile's column letter and row number light up on the rim (top layer: no house redraw)
+		if (highlightRim(world, cell ? 'ABCDE'[cell[0]] : null, cell ? String(cell[1] + 1) : null))
 			invalidate();
-		}
 		const text = cell ? `${cellName(cell)} · ${room?.name.toLowerCase() ?? ''}` : '';
 		if (text !== view.hover) {
 			view.hover = text;
