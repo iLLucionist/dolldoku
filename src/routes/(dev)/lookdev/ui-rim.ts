@@ -1,12 +1,14 @@
 /**
  * SPIKE-002 round 4 (throwaway): the board's rim per theme: a band laid on the base slab between the
- * outer walls and the base edge, which the A–E / 1–5 letters are painted on (so they always read
+ * outer walls and the base edge, which the A–E / 1–5 letters lie on (so they always read
  * against the theme's own surface, whatever the base slab is). Each dressing is baked into one mesh
  * per material; its geometry is owned by the returned group (`userData.owned`).
- * - lodge: red lacquer with two gold lines, snow drifts with holly in the corners.
- * - garden: a stone kerb of dressed blocks, snow along the outer edge, snow-capped corner posts.
+ * - manor: an ebonised inlay between the cream pinstripes (labels.ts lays the stripes on it).
+ * - lodge: satin oxblood lacquer with two gold lines, snow drifts with holly in the corners.
+ * - garden: a dark slate kerb of dressed blocks, snow along the outer edge, snow-capped corner posts.
  * - ship: a gunmetal dial band between two riveted brass bezels, brass graduations, amber corner jewels.
- * - office: a white architectural-model base with printed hairlines and a north arrow.
+ * - office (round 4, unused since the steampunk office brings its own): a white model base with
+ *   printed hairlines and a north arrow.
  */
 import {
 	type BufferGeometry,
@@ -26,8 +28,9 @@ import { rng } from './textures.ts';
 
 /** Where the letters sit (the middle of the rim) and the band's inner and outer edge. */
 export const RIM = 2.86;
-const IN = 2.66;
-const OUT = 3.05;
+/** The lettered band's inner and outer half-width. */
+export const IN = 2.66;
+export const OUT = 3.05;
 
 /** The four sides' turns: front (+z) and back carry the columns, right (+x) and left the rows. */
 const SIDES = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
@@ -112,14 +115,27 @@ const drift = (x: number, z: number, s = 1): Object3D[] =>
 		return m;
 	});
 
-/** Christmas lodge: red lacquer, two gold lines, snow drifts with holly in each corner. */
+/** Victorian manor: a thin ebonised inlay under the letters, so the cream reads on it by day (the bare base wood went pale in the sun). */
+export const manorRim = (): Group => {
+	const temp = [ring(IN, OUT, 0.004)];
+	const ebony = uiPhys('rim-ebony', {
+		color: '#1c120c',
+		roughness: 0.5,
+		clearcoat: 0.3,
+		clearcoatRoughness: 0.4
+	});
+	return bake([mesh(temp[0], ebony)], temp);
+};
+
+/** Christmas lodge: satin oxblood lacquer, two gold lines, snow drifts with holly in each corner. */
 export const lodgeRim = (): Group => {
 	const temp = [ring(IN, OUT, 0.012, 0.003), ring(2.7, 2.716, 0.016), ring(2.995, 3.011, 0.016)];
+	// a satin lacquer: a mirror coat turned the band pink under the bright winter sky (Top, by day)
 	const lacquer = uiPhys('rim-lacquer', {
-		color: '#8f1c17',
-		roughness: 0.45,
-		clearcoat: 1,
-		clearcoatRoughness: 0.12
+		color: '#5c0f0c',
+		roughness: 0.65,
+		clearcoat: 0.2,
+		clearcoatRoughness: 0.5
 	});
 	const gold = uiPhys('rim-gold', { color: '#d9a94a', metalness: 1, roughness: 0.3 });
 	const sprigs = corners.map(([sx, sz]) => {
@@ -139,10 +155,11 @@ export const lodgeRim = (): Group => {
 	);
 };
 
-/** Christmas garden: a kerb of dressed stone blocks, snow along the outside, snow-capped corner posts. */
+/** Christmas garden: a kerb of dressed dark slate blocks, snow along the outside, snow-capped corner posts. */
 export const gardenRim = (): Group => {
 	const r = rng(2412);
-	const stones: Material[] = ['#8f8b83', '#9a958c', '#858179'].map((c) =>
+	// dark, damp slate, so the frosted letters read against it under the bright snow (a pale kerb lost them by day)
+	const stones: Material[] = ['#4e5054', '#56585c', '#484a4e'].map((c) =>
 		painted(c, undefined, 0.92)
 	);
 	const blocks = onSides(() => {
