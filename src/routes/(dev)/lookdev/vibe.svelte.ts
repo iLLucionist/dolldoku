@@ -92,7 +92,7 @@ export const cast = $state({
 		wren: [3, 2],
 		bramble: [3, 4],
 		pell: [2, 4],
-		hartley: [4, 1],
+		hartley: [4, 2],
 		finch: [0, 3]
 	}),
 	carrying: null as string | null,
