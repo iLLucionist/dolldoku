@@ -34,7 +34,7 @@
 	import { untrack } from 'svelte';
 	import { overlay } from './board.ts';
 	import { topLayer } from './cursor.ts';
-	import { dirty, frame, legacy, perf, tick } from './frame.ts';
+	import { dirty, frame, houseHooks, legacy, perf, tick } from './frame.ts';
 	import { FilmGrade } from './grade.ts';
 	import { record, report } from './timing.ts';
 	import {
@@ -369,6 +369,7 @@
 			// The house through the whole post chain, only when something in it changed.
 			if (frame.scene || !output) {
 				renderer.shadowMap.needsUpdate = frame.shadows || !firstDone;
+				houseHooks.beforeRender?.(camera.current);
 				composer.render(delta);
 				frame.scene = false;
 				frame.shadows = false;
@@ -438,6 +439,25 @@
 		}
 	};
 	useTask(draw, { stage: renderStage, autoInvalidate: false });
+	/** Waits for timer query results and returns their average and p95 in ms (null if unavailable). */
+	const gpuTimes = async (
+		gl: WebGL2RenderingContext,
+		queries: WebGLQuery[]
+	): Promise<{ gpuAvgMs: number; gpuP95Ms: number } | null> => {
+		for (let i = 0; i < 100; i++) {
+			if (queries.every((q) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE))) break;
+			await new Promise((r) => setTimeout(r, 10));
+		}
+		const ms = queries.every((q) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE))
+			? queries.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6).sort((a, b) => a - b)
+			: [];
+		for (const q of queries) gl.deleteQuery(q);
+		if (!ms.length) return null;
+		return {
+			gpuAvgMs: +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(2),
+			gpuP95Ms: +ms[Math.floor(ms.length * 0.95)].toFixed(2)
+		};
+	};
 	/**
 	 * Standard benchmark (round 4): renders `frames` full frames synchronously at exactly w × h
 	 * drawing-buffer pixels (default 1920 × 1080, pixel ratio 1) whatever the window's size, along
@@ -446,9 +466,21 @@
 	 * measures right. `still: true` renders every frame at still quality (AO on): the cost of the
 	 * picture you look at; otherwise frames are "moving" (what orbiting draws). `shadows` (default
 	 * true, the worst case) redraws the key light's shadow map every frame, as when walls fold.
+	 * Round 5: also the GPU time per frame (timer queries, where the browser has them): a real frame
+	 * loop overlaps the CPU's work with the GPU's, so the GPU time is what limits the frame rate,
+	 * while the read-back timing adds the two (the conservative number). `pipelined: true` reads back
+	 * only once at the end, so CPU and GPU overlap as in a real frame loop: its average is the frame
+	 * time the page can sustain (no per-frame p95).
 	 */
 	const benchSync = (
-		o: { w?: number; h?: number; frames?: number; still?: boolean; shadows?: boolean } = {}
+		o: {
+			w?: number;
+			h?: number;
+			frames?: number;
+			still?: boolean;
+			shadows?: boolean;
+			pipelined?: boolean;
+		} = {}
 	): Record<string, unknown> => {
 		const w = o.w ?? 1920;
 		const h = o.h ?? 1080;
@@ -462,11 +494,16 @@
 		renderer.setSize(w, h, false);
 		// the bookcase fits a w × h screen (it is placed by Cast's frame task, which this loop skips)
 		topLayer.shelf?.place(w, h);
-		const gl = renderer.getContext();
+		const gl = renderer.getContext() as WebGL2RenderingContext;
 		const px = new Uint8Array(4);
 		const target = new Vector3(0, 0.3, 0);
 		const radius = cam.position.distanceTo(target);
 		const times: number[] = [];
+		const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as {
+			TIME_ELAPSED_EXT: number;
+		} | null;
+		const queries: WebGLQuery[] = [];
+		let start = 0;
 		for (let i = 0; i <= n; i++) {
 			const t = i / n;
 			const theta = Math.PI / 4 + t * Math.PI * 2;
@@ -477,11 +514,21 @@
 				.add(target);
 			cam.lookAt(target);
 			dirty(o.shadows ?? true);
+			const q = timer && i > 0 ? gl.createQuery() : null;
+			if (q) gl.beginQuery(timer!.TIME_ELAPSED_EXT, q);
 			const s = performance.now();
 			draw(1 / 60);
+			if (q) {
+				gl.endQuery(timer!.TIME_ELAPSED_EXT);
+				queries.push(q);
+			}
 			renderer.setRenderTarget(null);
+			if (o.pipelined && i > 0 && i < n) continue;
 			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-			if (i > 0) times.push(performance.now() - s); // frame 0 warms up (resizes, compiles)
+			if (o.pipelined) {
+				if (i === 0) start = performance.now();
+				else times.push(...Array<number>(n).fill((performance.now() - start) / n));
+			} else if (i > 0) times.push(performance.now() - s); // frame 0 warms up (resizes, compiles)
 		}
 		renderer.setPixelRatio(pr);
 		renderer.setSize(was.x, was.y, false);
@@ -503,7 +550,9 @@
 			p50Ms: +sorted[Math.floor(sorted.length / 2)].toFixed(2),
 			p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
 			fps: +(1000 / avg).toFixed(1),
-			budget: vibe.res.budget
+			budget: vibe.res.budget,
+			/** Resolves to the GPU time per frame (WebGL hands query results out a task later). */
+			gpu: gpuTimes(gl, queries)
 		};
 		console.info('[benchSync]', JSON.stringify(result));
 		return result;
@@ -515,6 +564,7 @@
 		__frame: frame,
 		__top: topLayer,
 		__hs: handShadow,
-		__benchSync: benchSync
+		__benchSync: benchSync,
+		__houseHooks: houseHooks
 	});
 </script>

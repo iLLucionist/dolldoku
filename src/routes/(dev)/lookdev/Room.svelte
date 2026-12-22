@@ -25,7 +25,7 @@
 		placeLabels,
 		updateCutaway
 	} from './board.ts';
-	import { buildHouse, disposeTree, F, roomAt } from './house.ts';
+	import { buildHouse, depthOrder, disposeTree, F, roomAt } from './house.ts';
 	import { THEME } from './themes.ts';
 	import { disposeKit } from './kit.ts';
 	import { mergeStatic, unifyMaterials } from './merge.ts';
@@ -33,7 +33,7 @@
 	import { buildWorldLabels, disposeWorldLabels, highlightRim, placePlaques } from './labels.ts';
 	import { view, vibe } from './vibe.svelte.ts';
 	import { cursor, solids, towardCamera } from './cursor.ts';
-	import { dirty, dirtySoon, legacy } from './frame.ts';
+	import { dirty, dirtySoon, houseHooks, legacy } from './frame.ts';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
@@ -58,6 +58,12 @@
 		}
 	});
 	step('unify materials', () => unifyMaterials(house.root));
+	// round 5: nearest first and the table last, so hidden pixels aren't shaded (PostFX calls it)
+	if (!legacy)
+		houseHooks.beforeRender = depthOrder(
+			house.root,
+			house.walls.map((w) => w.pivot)
+		);
 	// patch the x-ray wall shaders now, before the background compile (not during the first frame)
 	updateCutaway(house.walls, 0.7, 0.7, 0.8, vibe.board.cutaway, vibe.board.fold, {
 		angle: vibe.board.xrayAngle,
@@ -285,6 +291,7 @@
 	onDestroy(() => {
 		renderer.domElement.removeEventListener('pointermove', onmove);
 		renderer.domElement.removeEventListener('pointerleave', onleave);
+		houseHooks.beforeRender = undefined;
 		disposeTree(house.root);
 		disposeTree(board.root);
 		for (const s of [...board.cols, ...board.rows, ...board.tags.map((t) => t.sprite)]) {
