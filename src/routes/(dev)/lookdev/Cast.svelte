@@ -112,7 +112,7 @@
 	const cameos = buildCameos(SUSPECTS);
 	overlay.add(cameos.group);
 	$effect(() => {
-		if (!view.ready) return;
+		if (!view.ready || !vibe.board.cameos) return; // painted only once cameos are switched on
 		const id = requestIdleCallback(() => {
 			step('cameo busts (after first frame)', () => cameos.paint(renderer, scene.environment));
 			invalidate();

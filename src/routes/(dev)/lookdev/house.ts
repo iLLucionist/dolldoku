@@ -772,7 +772,7 @@ export const buildHouse = (): {
 		at(pineTable(0.62, 0.38), -1.25, 1.72),
 		at(kitchenChair(), -1.25, 1.36, jitter(-1.25, 1.36, 0.1)),
 		// story: a dented copper pan fallen in a spill of flour
-		at(fallenPan(3), -1.7, 1.05),
+		at(fallenPan(3), -1.6, 1.15),
 		at(kitchenChair(), -1.25, 2.1, pi + jitter(-1.25, 2.1, 0.1)),
 		// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
 		rugAt(1.8, 1.3, persian('#1a3296', '#b01830', '#f0c860', '#d0a850', '#0c1438', 14), 1.3, 1.55),
