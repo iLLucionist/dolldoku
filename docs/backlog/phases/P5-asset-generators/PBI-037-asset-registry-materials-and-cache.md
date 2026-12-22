@@ -38,4 +38,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
-- 2026-12-22 — PBI-059 (spec-driven builder with theme kits) will likely reshape the registry and materials into material families and slots; refine together.
+- 2026-12-22 — PBI-059 (prototypes and theme modifiers) will likely reshape the registry and materials into material families and slots; refine together.

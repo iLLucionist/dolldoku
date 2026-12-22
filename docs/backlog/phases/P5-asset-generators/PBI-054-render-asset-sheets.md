@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-037, PBI-014]
 plan_ref: "Phase 5 → 5.7 /lab route; docs/conventions/visual-asset-testing.md → 1, 2"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-054 — Render turnaround and contact sheets for assets
@@ -40,3 +40,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft (visual asset testing).
+- 2026-12-22 — The amandelbrot CLI (PBI-060) will likely drive these sheets (`gen`, `diff` across themes); refine together.
