@@ -58,24 +58,39 @@ export const OFFICE = {
 	mustard: '#d9a23a',
 	navy: '#2c3e66',
 	cognac: '#9a4f24',
-	paper: '#f4f1e8'
+	paper: '#f4f1e8',
+	rose: '#d98f86',
+	avocado: '#6f7a2e',
+	burnt: '#c8642a',
+	brown: '#5a3420',
+	red: '#c4352a',
+	pink: '#ff4f9a',
+	amber: '#ffa23a'
 };
 
+/** Sticky-note colours. */
+export const STICKY = ['#f4e27a', '#f4a6b4', '#9fd0e8', '#b8e0a0', '#f7b267'];
+
 /** Powder-coated black steel (desk frames, chair bases, window frames). */
-const black = (): Material => painted(OFFICE.black, undefined, 0.35);
-const oak = (): Material => wood(OFFICE.oak, undefined, 0.5);
-const walnut = (): Material => wood(OFFICE.walnut);
-const laminate = (): Material => painted(OFFICE.laminate, undefined, 0.35);
-const paperM = (): Material => painted(OFFICE.paper, undefined, 0.85);
+export const black = (): Material => painted(OFFICE.black, undefined, 0.35);
+/** Oiled oak. */
+export const oak = (): Material => wood(OFFICE.oak, undefined, 0.5);
+/** Lacquered walnut. */
+export const walnut = (): Material => wood(OFFICE.walnut);
+/** White laminate. */
+export const laminate = (): Material => painted(OFFICE.laminate, undefined, 0.35);
+/** Copier paper. */
+export const paperM = (): Material => painted(OFFICE.paper, undefined, 0.85);
 
 /** Scales a piece uniformly. */
-const sized = (o: Object3D, s: number): Object3D => {
+export const sized = (o: Object3D, s: number): Object3D => {
 	o.scale.setScalar(s);
 	return o;
 };
 
 /** A rod between two points, for frames, arcs and lamp arms. */
-const strut = (a: V3, b: V3, r: number, m: Material): Object3D => mesh(limb(a, b, r, r, 8), m);
+export const strut = (a: V3, b: V3, r: number, m: Material): Object3D =>
+	mesh(limb(a, b, r, r, 8), m);
 
 // ---------------------------------------------------------------------------------------------
 // Desk things
@@ -137,7 +152,7 @@ export const laptop = (lean = 0.3): Group =>
 	]);
 
 /** A few sheets of paper, fanned (seeded). */
-const papers = (seed: number, n = 3): Group => {
+export const papers = (seed: number, n = 3): Group => {
 	const r = rng(seed);
 	return group(
 		Array.from({ length: n }, (_, i) =>
@@ -153,7 +168,7 @@ const papers = (seed: number, n = 3): Group => {
 };
 
 /** A small potted succulent for a desk. */
-const succulent = (seed: number, pot: string): Group => {
+export const succulent = (seed: number, pot: string): Group => {
 	const r = rng(seed);
 	return group([
 		mesh(
@@ -207,7 +222,7 @@ export const desk = (w: number, d: number, seed: number): Group => {
 };
 
 /** Places a piece at a local point with a y turn (for building groups). */
-const at3 = (o: Object3D, p: V3, rotY = 0): Object3D => {
+export const at3 = (o: Object3D, p: V3, rotY = 0): Object3D => {
 	o.position.set(...p);
 	o.rotation.y = rotY;
 	return o;
