@@ -233,6 +233,18 @@
 	shadow.normalBias={0.015}
 />
 <T.HemisphereLight args={[vibe.fill.sky, vibe.fill.ground, vibe.fill.intensity]} />
+<!-- round 4: a shadowless back light from the window walls, for rim highlights -->
+<T.DirectionalLight
+	position={(() => {
+		const az = (vibe.rim.azimuth * Math.PI) / 180;
+		const el = (vibe.rim.elevation * Math.PI) / 180;
+		return new Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az))
+			.multiplyScalar(12)
+			.toArray();
+	})()}
+	intensity={vibe.rim.intensity}
+	color={vibe.rim.color}
+/>
 
 <Room />
 <Cast />

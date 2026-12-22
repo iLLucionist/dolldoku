@@ -1,5 +1,6 @@
 /** SPIKE-002 (throwaway): every look knob in one reactive object, bound to the Tweakpane panel. */
 import type { Cutaway } from './board.ts';
+import { THEME } from './themes.ts';
 
 type AoMode = 'n8ao' | 'ssao' | 'off';
 export type Mood = 'cozy' | 'gaslight';
@@ -10,11 +11,16 @@ export type LabelStyle = 'world' | 'screen' | 'badges';
 const widen = <T>(v: T): T => v;
 
 export const vibe = $state({
-	tilt: { offset: 0, rotation: 0, focusArea: 0.8, feather: 0.3, kernel: 3 },
+	tilt: { offset: 0, rotation: 0, focusArea: 0.9, feather: 0.35, kernel: 3 },
 	key: { intensity: 2.4, azimuth: -40, elevation: 50, color: '#ffd7a8', softness: 3 },
 	fill: { intensity: 0.35, sky: '#c9d8f5', ground: '#6a4a33' },
 	env: { intensity: 0.55 },
-	lamp: { intensity: 2.2, color: '#ffb46b' },
+	/** Round 4: a shadowless back light from the window walls (-x, -z): rim highlights that lift dolls and furniture off the floor. */
+	rim: { intensity: 0.5, color: '#cfe0ff', azimuth: -135, elevation: 10 },
+	/** `reach` scales every lamp's range: larger, softer pools of light. */
+	lamp: { intensity: 2.2, color: '#ffb46b', reach: 1.3 },
+	/** Round 4: film grade after tone mapping (grade.ts): lifted, tinted blacks and a split tone. */
+	film: { lift: 0.03, floor: '#2a1e18', shadows: '#5a7aa8', highlights: '#ffc890', split: 0.12 },
 	/** A warm light that follows the hovered room, so a dark mood stays readable where you look. */
 	focus: { intensity: 0, color: '#ffc27a', height: 1.1 },
 	mood: widen<Mood>('cozy'),
@@ -113,35 +119,68 @@ export const cameraActions: Partial<Record<CameraAction, () => void>> = {};
  * vignette, a cooler and slightly desaturated grade) plus a warm light on the hovered room.
  */
 const MOODS: Record<Mood, () => void> = {
+	// Round 4: a sunny table by a window. Lower, warmer key for longer shadows; less flat fill;
+	// a cool rim from the windows; tighter bloom; warm highlights over cool shadows.
 	cozy: () => {
-		Object.assign(vibe.key, { intensity: 2.4, azimuth: -40, elevation: 50, color: '#ffd7a8' });
-		Object.assign(vibe.fill, { intensity: 0.35, sky: '#c9d8f5', ground: '#6a4a33' });
-		vibe.env.intensity = 0.55;
-		Object.assign(vibe.lamp, { intensity: 2.2, color: '#ffb46b' });
+		Object.assign(vibe.key, {
+			intensity: 2.8,
+			azimuth: -40,
+			elevation: 38,
+			color: '#ffd9ae',
+			softness: 4
+		});
+		Object.assign(vibe.fill, { intensity: 0.25, sky: '#c9d8f5', ground: '#6a4a33' });
+		vibe.env.intensity = 0.42;
+		Object.assign(vibe.rim, { intensity: 0.5, color: '#cfe0ff' });
+		Object.assign(vibe.lamp, { intensity: 1.6, color: '#ffb46b' });
 		vibe.focus.intensity = 0;
-		Object.assign(vibe.bloom, { intensity: 0.7, threshold: 0.82 });
+		Object.assign(vibe.bloom, { intensity: 0.45, threshold: 0.9 });
 		Object.assign(vibe.grade, {
-			saturation: 0.12,
-			contrast: 0.08,
+			saturation: 0.1,
+			contrast: 0.1,
 			brightness: 0,
-			vignette: 0.45,
-			grain: 0.04
+			vignette: 0.4,
+			grain: 0.035
+		});
+		Object.assign(vibe.film, {
+			lift: 0.025,
+			floor: '#2a1e18',
+			shadows: '#5a7aa8',
+			highlights: '#ffc890',
+			split: 0.12
 		});
 		vibe.background = '#160f0a';
 	},
+	// Round 4: moonlight through the windows, gas and fire as the main light. Less crushed: the
+	// blacks lift to a cool ink, faces get a little more ambient, the bloom stays on the flames
+	// instead of hazing the room, and a cool rim keeps the dolls off the floor.
 	gaslight: () => {
-		Object.assign(vibe.key, { intensity: 0.75, azimuth: -60, elevation: 32, color: '#7f9bd6' });
-		Object.assign(vibe.fill, { intensity: 0.12, sky: '#3a4a78', ground: '#1e140e' });
-		vibe.env.intensity = 0.14;
-		Object.assign(vibe.lamp, { intensity: 4.5, color: '#ff9a3c' });
-		vibe.focus.intensity = 3.2;
-		Object.assign(vibe.bloom, { intensity: 1.15, threshold: 0.55 });
+		Object.assign(vibe.key, {
+			intensity: 0.55,
+			azimuth: -60,
+			elevation: 32,
+			color: '#7f9bd6',
+			softness: 3
+		});
+		Object.assign(vibe.fill, { intensity: 0.14, sky: '#3a4a78', ground: '#1e140e' });
+		vibe.env.intensity = 0.17;
+		Object.assign(vibe.rim, { intensity: 0.6, color: '#8fa8ff' });
+		Object.assign(vibe.lamp, { intensity: 4.0, color: '#ff9a3c' });
+		vibe.focus.intensity = 2.6;
+		Object.assign(vibe.bloom, { intensity: 0.8, threshold: 0.78 });
 		Object.assign(vibe.grade, {
-			saturation: -0.08,
-			contrast: 0.16,
-			brightness: -0.02,
-			vignette: 0.78,
-			grain: 0.06
+			saturation: -0.04,
+			contrast: 0.12,
+			brightness: 0,
+			vignette: 0.6,
+			grain: 0.05
+		});
+		Object.assign(vibe.film, {
+			lift: 0.025,
+			floor: '#141826',
+			shadows: '#3d5a9a',
+			highlights: '#ffb070',
+			split: 0.22
 		});
 		vibe.background = '#07090f';
 	}
@@ -151,6 +190,7 @@ const MOODS: Record<Mood, () => void> = {
 export const applyMood = (m: Mood): void => {
 	vibe.mood = m;
 	MOODS[m]();
+	THEME.mood?.(m, vibe);
 };
 
 // The owner's pick: start in the gaslight mood.

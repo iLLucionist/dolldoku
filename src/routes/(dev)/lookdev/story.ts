@@ -56,7 +56,7 @@ export const jitter = (x: number, z: number, amp = 0.05): number => {
 };
 
 /** An irregular blob outline (spills, puddles) of radius about `r`, seeded. */
-const blob = (r: number, seed: number, n = 18): P => {
+export const blob = (r: number, seed: number, n = 18): P => {
 	const rand = rng(seed);
 	const k = [rand(), rand(), rand()];
 	return Array.from({ length: n }, (_, i): [number, number] => {
@@ -71,14 +71,14 @@ const blob = (r: number, seed: number, n = 18): P => {
 };
 
 /** A thin spill lying on the floor (or a rug) at `at`. */
-const spill = (r: number, seed: number, m: Material, at: V3 = [0, 0, 0]): Mesh => {
+export const spill = (r: number, seed: number, m: Material, at: V3 = [0, 0, 0]): Mesh => {
 	const o = mesh(plate(`spill${r},${seed}`, blob(r, seed), 0.003), m, at, 0, false);
 	o.rotation.x = -Math.PI / 2;
 	return o;
 };
 
 /** Turns an object over by (rx, rz) and lifts it so it lies on y = 0 (a fallen thing). */
-const lay = (o: Object3D, rx: number, rz: number, rotY = 0): Group => {
+export const lay = (o: Object3D, rx: number, rz: number, rotY = 0): Group => {
 	o.rotation.set(rx, 0, rz);
 	o.updateMatrixWorld(true);
 	const box = new Box3().setFromObject(o);

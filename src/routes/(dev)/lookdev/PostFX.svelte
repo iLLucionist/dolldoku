@@ -1,4 +1,4 @@
-<!-- @component SPIKE-002 (throwaway): the post chain (N8AO or SSAO → bloom → tilt-shift → tone mapping, grade, vignette, grain), rendered in a useTask. -->
+<!-- @component SPIKE-002 (throwaway): the post chain (N8AO or SSAO → bloom → tilt-shift → tone mapping, film grade (lift, split tone), saturation and contrast, vignette, grain), rendered in a useTask. -->
 <script lang="ts">
 	import { useTask, useThrelte } from '@threlte/core';
 	import {
@@ -25,6 +25,7 @@
 	import { overlay } from './board.ts';
 	import { topLayer } from './cursor.ts';
 	import { dirty, frame, legacy, tick } from './frame.ts';
+	import { FilmGrade } from './grade.ts';
 	import { record, report } from './timing.ts';
 	import { buildBlit, buildHandShadow, handScene, sceneDepth } from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
@@ -40,6 +41,7 @@
 	const vignette = new VignetteEffect();
 	const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: true });
 	const toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
+	const film = new FilmGrade();
 	const buf = new Vector2();
 	let tilt: TiltShiftEffect | undefined;
 	let ssao: SSAOEffect | undefined;
@@ -82,6 +84,7 @@
 		contrast.brightness = g.brightness;
 		vignette.darkness = g.vignette;
 		grain.blendMode.opacity.value = g.grain;
+		film.set(vibe.film);
 	};
 
 	// Rebuild the passes when the camera, the blur kernel or the AO toggle changes.
@@ -119,7 +122,7 @@
 		tilt = new TiltShiftEffect({ kernelSize: kernel });
 		composer.addPass(new EffectPass(cam, tilt));
 		// Tone map first: grading and grain on HDR values above 1 go negative and turn black.
-		const last = new EffectPass(cam, toneMapping, hueSat, contrast, vignette, grain);
+		const last = new EffectPass(cam, toneMapping, film, hueSat, contrast, vignette, grain);
 		composer.addPass(last);
 		// The chain ends in an off-screen buffer (the cached house picture), not on the screen.
 		last.renderToScreen = false;
@@ -144,6 +147,7 @@
 			JSON.stringify(vibe.tilt) +
 			JSON.stringify(vibe.ao) +
 			JSON.stringify(vibe.grade) +
+			JSON.stringify(vibe.film) +
 			JSON.stringify(vibe.bloom) +
 			vibe.msaa
 		); // track every knob

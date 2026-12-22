@@ -1,0 +1,43 @@
+/**
+ * SPIKE-002 round 4 (throwaway): the theme test. Does one global look (turned lacquered figures,
+ * photographed-miniature light, tilt-shift) hold across very different themes? `?theme=` picks one:
+ * victorian (default), snow (a Christmas lodge), space (a space station), office (a modern office).
+ * A theme dresses the same house (`HouseDressing`: rooms, walls, furniture, lamps), dresses the same
+ * six suspects on the same figure prototype (`figures.ts` kit), and nudges the two moods.
+ */
+import type { Group } from 'three';
+import { SUSPECTS, type Suspect } from './dolls.ts';
+import { bisque, FIGURES, ROSTER_SCALE } from './figures.ts';
+import type { HouseDressing } from './house.ts';
+import { office } from './theme-office.ts';
+import { snow } from './theme-snow.ts';
+import { space } from './theme-space.ts';
+import type { Mood, vibe } from './vibe.svelte.ts';
+
+export type Vibe = typeof vibe;
+
+export type LookTheme = {
+	id: string;
+	name: string;
+	/** The house's dressing; none means the Victorian house. */
+	house?: () => HouseDressing;
+	/** Per suspect id: a figure on the same prototype, dressed for the theme (falls back to the Victorian figure). */
+	cast?: Partial<Record<string, () => Group>>;
+	/** Called after a mood's knobs are set: adjust lights, grade and background for the theme. */
+	mood?: (m: Mood, v: Vibe) => void;
+};
+
+const VICTORIAN: LookTheme = { id: 'victorian', name: 'Victorian manor' };
+const ALL: LookTheme[] = [VICTORIAN, snow, space, office];
+
+const asked =
+	typeof location !== 'undefined' ? new URLSearchParams(location.search).get('theme') : null;
+
+/** The theme in use. */
+export const THEME: LookTheme = ALL.find((t) => t.id === asked) ?? VICTORIAN;
+
+/** The cast in use (round 3's bisque dolls with `?bisque`), and the scale it stands at. */
+export const ROSTER: Suspect[] = bisque
+	? SUSPECTS
+	: FIGURES.map((s) => ({ ...s, build: THEME.cast?.[s.id] ?? s.build }));
+export { ROSTER_SCALE };
