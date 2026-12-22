@@ -1131,10 +1131,14 @@ export const spaceHouse = (): HouseDressing => {
 		},
 		exterior: {
 			brick: painted('#ffffff', hullPanels('#c9ccd0', '#8a9096', '#d2402e', 91), 0.55),
-			plinth: enamel('#2c3038')
+			plinth: enamel('#2c3038'),
+			shell: enamel('#aeb3b9'),
+			inner: enamel('#c4c8cc'),
+			cap: enamel('#3a3f48')
 		},
 		table: painted('#ffffff', tiled(bench, 36, 18), 0.85),
 		base: enamel('#2c3038'),
+		baseTrim: enamel('#1c2026'),
 		furniture,
 		lamps
 	};

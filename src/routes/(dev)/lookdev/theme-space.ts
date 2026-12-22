@@ -55,5 +55,13 @@ export const space: LookTheme = {
 	name: 'Space station',
 	house: spaceHouse,
 	cast: crew,
+	people: {
+		ashby: { name: 'Commander Ashby', role: 'station commander' },
+		wren: { name: 'Envoy Wren', role: 'the envoy' },
+		pell: { name: 'Mr Pell', role: 'the steward' },
+		hartley: { name: 'Cadet Hartley', role: 'engineer cadet' },
+		finch: { name: 'Dr Finch', role: 'station medic' },
+		bramble: { name: 'Mrs Bramble', role: 'the galley cook' }
+	},
 	mood
 };
