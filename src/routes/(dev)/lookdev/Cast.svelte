@@ -32,7 +32,7 @@
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';
 	import { unifyMaterials } from './merge.ts';
-	import { buildShelf } from './shelf.ts';
+	import { buildShelf, type ScreenRect } from './shelf.ts';
 	import { step } from './timing.ts';
 	import { cellMarker } from './textures.ts';
 	import { handScene, occludeByHouse, SHADOW_LAYER } from './toplayer.ts';
@@ -209,8 +209,13 @@
 		return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * r.height };
 	};
 
-	const onmove = (ev: PointerEvent): void => {
-		inside = true;
+	/**
+	 * Reads what is under the pointer at this event: the bookcase and the doll on it, or the board's
+	 * cell. Every press and release reads its own position (not the last move's), so a quick flick to
+	 * the shelf and a click, or a release before the move arrives, still lands where the pointer is.
+	 * All in CSS px over the canvas: independent of the drawing buffer and the house picture's size.
+	 */
+	const probe = (ev: PointerEvent): { ndc: Vector2; r: DOMRect } => {
 		const r = renderer.domElement.getBoundingClientRect();
 		cursor.x = ev.clientX - r.left;
 		cursor.y = ev.clientY - r.top;
@@ -218,16 +223,22 @@
 		const ndc = ndcOf(ev);
 		lastNdc = ndc;
 		needCast = true;
-		const cam = camera.current as OrthographicCamera;
 		shelf.place(r.width, r.height);
 		overShelf = shelf.over(ndc);
 		cursor.overShelf = overShelf;
 		shelfSlot = overShelf ? shelf.under(ndc) : null;
-		ray.setFromCamera(ndc, cam);
+		ray.setFromCamera(ndc, camera.current);
 		floorHit = !overShelf && !!ray.ray.intersectPlane(floor, hit);
 		over = floorHit ? cellAt(hit.x, hit.z) : null;
+		return { ndc, r };
+	};
+
+	const onmove = (ev: PointerEvent): void => {
+		inside = true;
+		const { ndc, r } = probe(ev);
 		const id = cast.carrying ? null : overShelf ? shelfSlot : dollUnder(ndc);
 		cursor.ready = !!id;
+		shelf.hover(id && shelfSlot ? id : null); // the doll under the hand lifts off its shelf
 		if (id && shelfSlot) {
 			const f = shelf.feetNdc(id);
 			cast.hover = { id, x: ((f.x + 1) / 2) * r.width, y: ((1 - f.y) / 2) * r.height };
@@ -243,6 +254,7 @@
 		cursor.overShelf = false;
 		cast.hover = null;
 		cursor.ready = false;
+		shelf.hover(null);
 		invalidate();
 	};
 
@@ -291,6 +303,7 @@
 		cast.placed[id] = null;
 		cast.carrying = id;
 		cast.hover = null;
+		shelf.hover(null);
 	};
 
 	/** The doll was grabbed on this press (drag-and-drop): the release drops it. */
@@ -298,16 +311,18 @@
 	const ondown = (ev: PointerEvent): void => {
 		down = new Vector2(ev.clientX, ev.clientY);
 		cursor.pressed = true;
+		const { ndc } = probe(ev);
 		// pressing on a doll (on the shelf or the board) grabs it at once, and the orbit controls
 		// never see the press (this listener runs first: capture), so dragging carries it
-		if (ev.button === 0 && !cast.carrying) {
-			const id = overShelf ? shelfSlot : dollUnder(ndcOf(ev));
-			if (id) {
-				pick(id);
-				grabbed = true;
-				ev.stopImmediatePropagation();
-				ev.preventDefault();
-			}
+		const id = ev.button === 0 && !cast.carrying ? (overShelf ? shelfSlot : dollUnder(ndc)) : null;
+		if (id) {
+			pick(id);
+			grabbed = true;
+		}
+		// the bookcase isn't part of the board: a press on it never orbits the camera
+		if (id || (overShelf && ev.button === 0)) {
+			ev.stopImmediatePropagation();
+			ev.preventDefault();
 		}
 		invalidate();
 	};
@@ -316,6 +331,13 @@
 		invalidate();
 		const moved = !down || down.distanceTo(new Vector2(ev.clientX, ev.clientY)) > 5;
 		down = null;
+		// what's under the release: over the canvas read it now; over the page's chrome nothing is
+		// (a doll let go there goes back to the shelf)
+		if (ev.target === renderer.domElement) probe(ev);
+		else {
+			over = null;
+			overShelf = false;
+		}
 		if (grabbed) {
 			grabbed = false;
 			// dragged: let go over a tile (or back on the shelf); a plain click keeps carrying it
@@ -363,6 +385,13 @@
 	const tip = new Vector3();
 	const pinch = new Vector3();
 
+	/** How far the cursor has come toward the bookcase: 1 on it, 0 from 180 px to its left or 90 px above or below. */
+	const approach = (b: ScreenRect): number => {
+		const dx = Math.max(0, b.left - cursor.x);
+		const dy = 2 * Math.max(0, cursor.y - b.bottom, b.top - cursor.y);
+		return 1 - MathUtils.smoothstep(Math.hypot(dx, dy), 0, 180);
+	};
+
 	/** Rotation for a tilt (x tips the top toward -x, z toward -z) on top of facing the camera. */
 	const tilted = (t: Vector2, face: number): Quaternion =>
 		qTilt.setFromEuler(eTilt.set(t.y, 0, -t.x)).multiply(qFace.setFromAxisAngle(UP, face));
@@ -403,13 +432,9 @@
 				dirty(true);
 			}
 
-			// toward the shelf: from 180 px left of it, the hand rises, grows and turns north-east
-			const left = shelf.left();
-			const toward = overShelf
-				? 1
-				: inside
-					? MathUtils.smoothstep(cursor.x, left - 180, left + 10)
-					: nearShelf;
+			// toward the shelf: from 180 px left of it (90 px above or below it), the hand rises, grows
+			// and turns north-east; below the case, over the board, it stays a board hand
+			const toward = overShelf ? 1 : inside ? approach(shelf.rect()) : nearShelf;
 			nearShelf = ease(nearShelf, toward, 14);
 			const s = nearShelf;
 			const k = 100 / cam.zoom; // world units per shelf unit (100 px)
