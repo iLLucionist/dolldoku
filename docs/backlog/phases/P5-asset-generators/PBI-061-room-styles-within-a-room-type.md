@@ -74,6 +74,9 @@ _Added at refinement._
 - Size L because it touches theme data, the generator and the builder; split into "data and pick" and
   "build and sheet" if it grows. `opus-medium`: the work is spelled out, the logic is a seeded pick.
 
+- **Room shapes** (owner, 2026-12-22): styles and signature props must work on every footprint the layout
+  makes (PBI-030): a style may name the footprints it suits, and the pick filters by the room's shape.
+
 ## Test plan
 _Added at refinement._
 
@@ -81,3 +84,4 @@ _Added at refinement._
 - 2026-12-22 — Created as draft (SPIKE-002 round 5: the owner asked whether rooms of one type can vary;
   see [aesthetic layers](../../../lookdev/aesthetic-layers.md)). Theme families noted here rather than in
   their own PBI.
+- 2026-12-22 — Owner (after SPIKE-002 round 5): styles must work on every room footprint (PBI-030 shape variety). Status unchanged.

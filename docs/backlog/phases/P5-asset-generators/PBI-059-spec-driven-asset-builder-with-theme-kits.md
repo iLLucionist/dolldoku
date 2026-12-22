@@ -115,6 +115,14 @@ _Added at refinement._
 - SPIKE-002 round 4's dolls and hero props are the first targets a spec must reproduce.
 - P5 grows to 13 PBIs with PBI-060: see [Q-25](../../open-questions.md#q-25).
 
+### Room shapes (owner, 2026-12-22)
+The board generator will make rooms and areas of many footprints (PBI-030: alcoves, long galleries, big
+halls, perhaps L-shapes, [Q-35](../../open-questions.md#q-35)). Everything room-sized the builder makes
+must take the footprint as input: floors, walls with their dado, trim and corner pieces (inner corners
+too, for L-shapes), wall hangings, rugs sized to the free floor, lamps per area, outdoor hedges and
+railings. Specs say which footprints a kind or signature prop fits. The spike only had four
+rectangles, so this is untested.
+
 ### Room variety (from SPIKE-002 round 5)
 The three layers here grow to five in [aesthetic layers](../../../lookdev/aesthetic-layers.md): game,
 theme, room type, room style, variation. For this PBI that means:
@@ -141,3 +149,4 @@ _Added at refinement._
 - 2026-12-22 — SPIKE-002 round 5: added the "Room variety" note (room styles, ambient anchors, signature
   props, outdoor room types; PBI-061 to PBI-064, [aesthetic layers](../../../lookdev/aesthetic-layers.md)).
   Scope and status unchanged.
+- 2026-12-22 — Owner (after SPIKE-002 round 5): added "Room shapes": room-sized pieces take the footprint as input. Status unchanged.

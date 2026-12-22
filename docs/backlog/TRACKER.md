@@ -55,7 +55,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [PBI-027](phases/P3-world-and-hud/PBI-027-status-bar-accuse-and-win-screen.md) | Add the status bar, accusation and win screen | P3 | draft | must | M | opus-medium | PBI-024, PBI-025 | 2026-12-21 |
 | [PBI-028](phases/P4-level-generation/PBI-028-count-solutions.md) | Count solutions with a solver | P4 | draft | must | L | opus-high | PBI-020 | 2026-12-21 |
 | [PBI-029](phases/P4-level-generation/PBI-029-manor-theme-for-generation.md) | Define the manor theme for generation | P4 | draft | must | M | opus-medium | PBI-015 | 2026-12-22 |
-| [PBI-030](phases/P4-level-generation/PBI-030-generate-room-layouts.md) | Generate room layouts | P4 | draft | must | L | opus-medium | PBI-016, PBI-029 | 2026-12-21 |
+| [PBI-030](phases/P4-level-generation/PBI-030-generate-room-layouts.md) | Generate room layouts | P4 | draft | must | L | opus-medium | PBI-016, PBI-029 | 2026-12-22 |
 | [PBI-031](phases/P4-level-generation/PBI-031-furnish-rooms-and-place-objects.md) | Furnish rooms and place objects | P4 | draft | must | L | opus-medium | PBI-030 | 2026-12-22 |
 | [PBI-032](phases/P4-level-generation/PBI-032-generate-the-solution.md) | Generate the solution | P4 | draft | must | M | opus-medium | PBI-031 | 2026-12-21 |
 | [PBI-033](phases/P4-level-generation/PBI-033-generate-and-minimize-clues.md) | Generate and minimize clues with text | P4 | draft | must | L | opus-medium | PBI-028, PBI-032 | 2026-12-21 |
@@ -98,4 +98,4 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h + 4h + 3h + 4h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 25 open, 9 answered.
+See [open-questions.md](open-questions.md): 26 open, 9 answered.

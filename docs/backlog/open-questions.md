@@ -134,6 +134,11 @@ In SPIKE-002 the owner asked for free orbit (all the way round, limited tilt), z
 SPIKE-002's Christmas garden splits the board into outdoor areas (a fir grove, a glasshouse, a frozen pond, a lawn) behind low hedges and railings. [PBI-062](phases/P5-asset-generators/PBI-062-outdoor-areas-as-room-types.md) makes outdoor areas room types. Open: do they count as rooms for rule 5 (the murderer is the only suspect in the victim's room), "beside" (rule 3) and the room clues; do hedges and railings count as walls; may a board mix indoor rooms and outdoor areas, and if so, where may the outdoor areas go? **Affects:** PBI-062, PBI-030, PBI-033 (clue text), [rules.md](../rules.md).
 **Proposed:** an outdoor area is a room for every rule and clue; hedges, railings and low walls are walls; gates are doors (visual only). Nothing in the logic changes, only the look and the clue preposition ("by the pond", "on the lawn"). A board is either all indoors, all outdoors, or keeps its outdoor areas on the board's edge. **Owner to decide.**
 
+<a id="q-35"></a>
+### Q-35 — May rooms and areas be L-shaped, or only rectangles?
+The owner wants rooms and areas to vary in their x × y shape (2026-12-22). Region growing (plan §4.1) makes irregular rooms; the spike's houses only had four rectangles. Non-rectangular rooms read less clearly as a dollhouse and need inner wall corners and smarter furnishing; rectangles of many sizes and aspect ratios may already give enough variety. **Affects:** PBI-030, PBI-031, PBI-059, PBI-061, PBI-062.
+**Proposed:** rectangles of many sizes and aspect ratios first (1×2 up to 3×4 on a 5×5 board), plus L-shapes as a rarer option once the builder handles inner corners; outdoor areas may be free shapes since hedges bend easily. **Owner to decide.**
+
 ## Answered
 
 <a id="q-02"></a>
