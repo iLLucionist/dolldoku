@@ -32,8 +32,10 @@
 	const target: [number, number, number] = [0, 0.3, 0];
 	// (a tab mounted hidden has a zero-size canvas: fall back to the window, or the view starts blank)
 	const baseZoom =
-		Math.min(size.current.width || innerWidth, size.current.height || innerHeight) / 8.8;
+		Math.min(size.current.width || innerWidth, size.current.height || innerHeight) / 7.8;
 	const ISO_PHI = Math.acos(1 / Math.sqrt(3)); // ≈54.7° from straight down: the classic isometric tilt
+	/** Round 4's main view: a high iso, 57° above the table (33° from straight down), where walls hide little. */
+	const MAIN_PHI = MathUtils.degToRad(33);
 	const QUARTER = Math.PI / 2;
 
 	let cam = $state<OrthographicCamera>();
@@ -89,7 +91,7 @@
 	};
 
 	cameraActions.top = () => flyTo({ theta: (t) => snap(t), phi: 0.001 });
-	cameraActions.iso = () => flyTo({ theta: (t) => snap(t, Math.PI / 4), phi: ISO_PHI });
+	cameraActions.iso = () => flyTo({ theta: (t) => snap(t, Math.PI / 4), phi: MAIN_PHI });
 	cameraActions.side = () => flyTo({ theta: (t) => snap(t), phi: 1.42 });
 	cameraActions.left = () => flyTo({ theta: (t) => t - QUARTER });
 	cameraActions.right = () => flyTo({ theta: (t) => t + QUARTER });
@@ -97,7 +99,7 @@
 	cameraActions.zoomOut = () => flyTo({ zoom: (z) => z / 1.3 }, 200);
 	cameraActions.reset = () => {
 		controls?.target.set(...target);
-		flyTo({ theta: () => Math.PI / 4, phi: ISO_PHI, zoom: () => baseZoom });
+		flyTo({ theta: () => Math.PI / 4, phi: MAIN_PHI, zoom: () => baseZoom });
 	};
 
 	/**
@@ -185,10 +187,10 @@
 
 <T.Color attach="background" args={[vibe.background]} />
 
-<!-- starts at the classic isometric view: azimuth 45°, on the (1, 1, 1) diagonal -->
+<!-- starts at the main view: azimuth 45°, 57° above the table -->
 <T.OrthographicCamera
 	makeDefault
-	position={[10, 10.3, 10]}
+	position={[6.67, 14.83, 6.67]}
 	zoom={baseZoom}
 	near={0.1}
 	far={600}

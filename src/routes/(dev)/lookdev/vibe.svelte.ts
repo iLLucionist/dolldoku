@@ -35,7 +35,8 @@ export const vibe = $state({
 	bloom: { intensity: 0.7, threshold: 0.82 },
 	grade: { saturation: 0.12, contrast: 0.08, brightness: 0.0, vignette: 0.45, grain: 0.04 },
 	board: {
-		cutaway: widen<Cutaway>('xray'),
+		/** Round 4: `lower` (walls nearest the camera drop to stubs); the high main view needs no x-ray hole. */
+		cutaway: widen<Cutaway>('lower'),
 		/** X-ray: walls fade when their outside is within this many degrees of the camera direction. */
 		xrayAngle: 55,
 		/** X-ray: how visible a fully faded wall stays (0 = gone). */
