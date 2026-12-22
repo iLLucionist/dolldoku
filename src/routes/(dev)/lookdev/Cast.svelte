@@ -4,9 +4,6 @@
 	import { onDestroy } from 'svelte';
 	import {
 		Box3,
-		BufferGeometry,
-		Line,
-		LineDashedMaterial,
 		Mesh,
 		MeshBasicMaterial,
 		PlaneGeometry,
@@ -123,8 +120,8 @@
 		return () => cancelIdleCallback(id);
 	});
 
-	// While carrying: where the doll will land. The tile outlined in the suspect's colour, a faint
-	// ghost of the doll standing there, and a dashed plumb line down from the dangling doll.
+	// While carrying: where the doll will land, the tile outlined in the suspect's colour. (Round 3's
+	// ghost doll and dashed plumb line are gone in round 4: the outline and the hand's shadow do it.)
 	const targetMat = new MeshBasicMaterial({
 		map: cellMarker(),
 		transparent: true,
@@ -135,30 +132,7 @@
 	occludeByHouse(targetMat);
 	const target = new Mesh(new PlaneGeometry(1, 1), targetMat);
 	target.rotation.x = -Math.PI / 2;
-	const ghostMat = new MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false });
-	occludeByHouse(ghostMat);
-	const ghosts = new Map(
-		[...dolls].map(([id, g]) => {
-			const ghost = g.clone();
-			ghost.traverse((o) => {
-				const m = o as Mesh;
-				if (m.isMesh) m.material = ghostMat;
-			});
-			ghost.visible = false;
-			return [id, ghost] as const;
-		})
-	);
-	const plumbMat = new LineDashedMaterial({
-		dashSize: 0.05,
-		gapSize: 0.04,
-		transparent: true,
-		opacity: 0.9
-	});
-	const plumb = new Line(
-		new BufferGeometry().setFromPoints([new Vector3(), new Vector3(0, 1, 0)]),
-		plumbMat
-	);
-	overlay.add(target, plumb, ...ghosts.values());
+	overlay.add(target);
 
 	// The hand lives in the top layer (walls never hide it, moving it doesn't redraw the house); the
 	// top layer casts its shadow onto the house below, which is what sells the height.
@@ -572,27 +546,10 @@
 			});
 			// the drop target while carrying over a tile
 			const aiming = !!carrying && !!over && !overShelf && handShown;
-			target.visible = plumb.visible = aiming;
-			for (const [id, ghost] of ghosts) ghost.visible = aiming && id === carrying;
+			target.visible = aiming;
 			if (aiming && carrying && over) {
-				const color = SUSPECTS.find((t) => t.id === carrying)!.color;
-				const cx = over[0] - 2;
-				const cz = over[1] - 2;
-				targetMat.color.set(color);
-				ghostMat.color.set(color);
-				plumbMat.color.set(color);
-				target.position.set(cx, F + 0.035, cz);
-				const ghost = ghosts.get(carrying)!;
-				ghost.position.set(cx, F, cz);
-				ghost.quaternion.copy(tilted(new Vector2(), face));
-				// from the dangling doll's feet to the tile's centre, where it will land
-				const feet = dolls.get(carrying)!.position;
-				const pts = plumb.geometry.attributes.position;
-				pts.setXYZ(0, feet.x, feet.y, feet.z);
-				pts.setXYZ(1, cx, F + 0.03, cz);
-				pts.needsUpdate = true;
-				plumb.geometry.computeBoundingSphere();
-				plumb.computeLineDistances();
+				targetMat.color.set(SUSPECTS.find((t) => t.id === carrying)!.color);
+				target.position.set(over[0] - 2, F + 0.035, over[1] - 2);
 			}
 			if (busy) invalidate();
 		},
@@ -625,13 +582,10 @@
 		const disposeOne = bisque ? disposeDoll : disposeFigure;
 		for (const g of dolls.values()) disposeOne(g);
 		for (const s of shelf.slots) disposeOne(s.doll);
-		overlay.remove(cameos.group, target, plumb);
+		overlay.remove(cameos.group, target);
 		cameos.dispose();
 		targetMat.map?.dispose();
 		targetMat.dispose();
-		plumb.geometry.dispose();
-		plumbMat.dispose();
-		ghostMat.dispose();
 	});
 </script>
 
