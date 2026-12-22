@@ -1,26 +1,31 @@
 /**
- * SPIKE-002 round 4 (throwaway): the six suspects dressed as office staff, on the same turned
- * figure prototype as the Victorian set (figures.ts: base, turned body, big head, two arms, one
- * prop). Ids and signature colours stay; only the dressing changes.
+ * SPIKE-002 round 5 (throwaway): the six suspects dressed as the staff of a Victorian steampunk
+ * office that works on modern kit (Gearwright & Co.), on the same turned figure prototype as the
+ * Victorian set (figures.ts: base, turned body, big head, two arms, one prop). Ids and signature
+ * colours stay; each wears something Victorian-steampunk and carries something modern.
  *
  * Silhouette rule (as in figures.ts), each told apart from the front and from straight above:
- * - Ashby, head of IT (red hoodie): a support headset with oversized cups swept back past his
- *   shoulders and a boom mic, the crescent-wide headgear (an H wider than anyone's shoulders from
- *   above); stocky; a mug at his chest. He works the open plan's desks.
- * - Wren, the CEO (purple trench): an open umbrella over her head, the widest disc on the board,
- *   a purple-and-plum pinwheel from above; slender.
- * - Pell, the CFO (navy suit, blue tie): bare-headed and tall, an open laptop held well out in
- *   front (a flat slab ahead of him from above), the quarter's figures on it.
- * - Hartley, the intern (teal jumper, lanyard): small, a striped party hat, a bunch of three
- *   birthday balloons raised high at her right (a lobed cluster beside her from above): the break
- *   room's birthday.
- * - Finch, the facilities manager (mustard work jacket with reflective bands, flat cap): a mop
- *   standing in a yellow mop bucket at his left side; the handle is the tallest point on the board
- *   and the bucket a square block beside him from above.
- * - Bramble, the office manager (green cardigan, round glasses): the roundest, a big round cloud of
- *   curls, a row of ring binders held across her front.
+ * - Ashby, head of IT (red waistcoat, shirt sleeves with garters, brass goggles up on his brow): a
+ *   brass-and-leather headset with oversized cups swept back past his shoulders and a modern boom
+ *   mic, the crescent-wide headgear (an H wider than anyone's shoulders from above); stocky; an
+ *   enamel mug at his chest.
+ * - Wren, the CEO (purple bustle coat, lace jabot): an open lace-edged parasol over her head, the
+ *   widest disc on the board, a purple-and-plum pinwheel from above; slender; a smartphone in her
+ *   other hand.
+ * - Pell, the CFO (navy frock coat, dove waistcoat, gilt watch chain, monocle, mutton chops):
+ *   bare-headed and tall, an open laptop held well out in front (a flat slab ahead of him from
+ *   above), the quarter's figures on it.
+ * - Hartley, the intern (teal pinafore over a white blouse, brass goggles, modern headphones round
+ *   her neck): small, a striped party hat, a bunch of three birthday balloons raised high at her
+ *   right (a lobed cluster beside her from above): the mess room's birthday.
+ * - Finch, the facilities manager (mustard engineer's coat, leather apron, a bowler with goggles
+ *   on its band): a mop standing in a brass bucket at his left side; the handle is the tallest
+ *   point on the board and the bucket a square block beside him from above.
+ * - Bramble, the office manager (green bustle dress, brass round spectacles): the roundest, a big
+ *   round cloud of curls, a row of leather ledgers with brass corners held across her front, a
+ *   tablet on top.
  */
-import { CircleGeometry, CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
+import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
 import { lathe, limb, type Profile, sphere, type V3 } from './dolls.ts';
 import {
 	arm,
@@ -38,6 +43,7 @@ import {
 	matte,
 	metal,
 	panel,
+	type Part,
 	piece,
 	SILVER,
 	SKIN,
@@ -47,11 +53,63 @@ import {
 } from './figures.ts';
 
 const TAU = Math.PI * 2;
+const GILT = '#d4a64a';
+const LEATHER = '#4a2a18';
+const CREAM = '#f1e6cc';
 
-/** Ashby, head of IT: stocky, red hoodie with a kangaroo pocket, jeans, stubble, big headphones, a mug. */
+/** A point a share `t` of the way from `a` to `b`. */
+const lerp3 = (a: V3, b: V3, t: number): V3 => [
+	a[0] + (b[0] - a[0]) * t,
+	a[1] + (b[1] - a[1]) * t,
+	a[2] + (b[2] - a[2]) * t
+];
+
+/** A sleeve garter: a short dark band round the upper arm between shoulder `sh` and elbow `el`. */
+const garter = (sh: V3, el: V3, r: number, color = '#1c1410'): Part =>
+	piece(limb(lerp3(sh, el, 0.5), lerp3(sh, el, 0.66), r * 1.14, r * 1.12, 12), gloss(color));
+
+/**
+ * Brass goggles pushed up on the brow (or on a hat band): an optional leather strap round the head
+ * at `y`, two brass rims with dark glass facing up and forward, tipped back by `tilt`.
+ */
+const goggles = (hr: number, hy: number, y: number, tilt = 0.6, strap = true): Part[] => [
+	...(strap
+		? [
+				piece(new TorusGeometry(hr * 1.02, 0.006, 5, 28), gloss(LEATHER), {
+					at: [0, y, 0],
+					rot: [Math.PI / 2, 0, 0]
+				})
+			]
+		: []),
+	...[-1, 1].flatMap((s) => {
+		const zz = Math.sqrt(Math.max(0, hr * hr - (y - hy) ** 2)) * 0.98;
+		const at: V3 = [s * hr * 0.36, y + 0.008, zz];
+		return [
+			piece(new CylinderGeometry(0.021, 0.024, 0.02, 16), metal(GILT), {
+				at,
+				rot: [Math.PI / 2 - tilt, 0, 0]
+			}),
+			piece(new CylinderGeometry(0.016, 0.016, 0.022, 14), gloss('#24302e'), {
+				at,
+				rot: [Math.PI / 2 - tilt, 0, 0]
+			})
+		];
+	})
+];
+
+/** A gilt watch chain draped across a waistcoat front at height `y`, its fob on one side. */
+const watchChain = (pts: Profile, depth: number, y: number): Part[] => [
+	piece(new TorusGeometry(0.035, 0.0024, 4, 16, Math.PI), metal(GILT), {
+		at: front(pts, depth, y + 0.03, 0, 0.004),
+		rot: [0, 0, Math.PI]
+	}),
+	dot(front(pts, depth, y + 0.03, 0.036, 0.006), 0.008, metal(GILT))
+];
+
+/** Ashby, head of IT: stocky, a red waistcoat over shirt sleeves with garters, tweed trousers, goggles on his brow, a brass headset, a mug. */
 const ashby = (): Group => {
 	const RED = '#c4352a';
-	const JEANS = '#34466e';
+	const JEANS = '#5a4636';
 	const D = 0.88;
 	const hoodie: Profile = [
 		[0, 0.19],
@@ -72,27 +130,27 @@ const ashby = (): Group => {
 		[
 			...[-1, 1].flatMap((s) => leg(s * 0.04, 0.21, 0.033, gloss(JEANS))),
 			turned(hoodie, gloss(RED), D),
-			band(hoodie, 0.196, 0.009, gloss('#a82a20'), D),
-			panel(hoodie, [0.21, 0.24, 0.27], 0.6, gloss('#a82a20'), D),
-			// drawstrings and the hood lying down at the back
-			...[-1, 1].map((s) =>
-				piece(
-					limb([s * 0.014, 0.4, 0.075], [s * 0.016, 0.35, 0.085], 0.003, 0.003, 6),
-					gloss(WHITE)
-				)
-			),
-			piece(sphere(0.06, 14, 8), gloss(RED), { at: [0, 0.4, -0.06], scale: [1.1, 0.6, 0.7] }),
+			band(hoodie, 0.196, 0.009, gloss('#3a2418'), D),
+			// the shirt front in the waistcoat's V, a dark cravat, brass buttons, a watch chain
+			panel(hoodie, [0.33, 0.36, 0.395, 0.41], 0.32, gloss(CREAM), D),
+			piece(box(0.024, 0.03, 0.01, 0.004), gloss('#1c1410'), {
+				at: front(hoodie, D, 0.385, 0, 0.008)
+			}),
+			...[0.24, 0.27, 0.3].map((y) => dot(front(hoodie, D, y, 0, 0.004), 0.006, metal(GILT))),
+			...watchChain(hoodie, D, 0.245),
 			piece(limb([0, 0.39, 0], [0, 0.43, 0.002], 0.038, 0.034, 16), gloss(SKIN)),
 			...arm(
 				[-0.104, 0.37, 0],
 				[-0.118, 0.29, 0.012],
 				[-0.106, 0.22, 0.03],
 				0.028,
-				gloss(RED),
+				gloss(CREAM),
 				gloss(SKIN)
 			),
+			garter([-0.104, 0.37, 0], [-0.118, 0.29, 0.012], 0.028),
 			// right hand holds a mug up at his chest
-			...arm([0.104, 0.37, 0], [0.12, 0.29, 0.05], mugAt, 0.028, gloss(RED), gloss(SKIN)),
+			...arm([0.104, 0.37, 0], [0.12, 0.29, 0.05], mugAt, 0.028, gloss(CREAM), gloss(SKIN)),
+			garter([0.104, 0.37, 0], [0.12, 0.29, 0.05], 0.028),
 			piece(
 				lathe(
 					[
@@ -117,14 +175,15 @@ const ashby = (): Group => {
 					scale: [1, 1.04, 0.97]
 				}
 			),
-			// the headset: a padded band arching low over the crown to two oversized cups, oval front
-			// to back and swept back, wider than anyone's shoulders; a boom mic to his mouth
-			piece(new TorusGeometry(0.155, 0.011, 6, 28, Math.PI), gloss(BLACK), {
+			...goggles(HR, HY, HY + 0.045, 0.7, false),
+			// the headset: a leather band arching low over the crown to two oversized brass cups, oval
+			// front to back and swept back, wider than anyone's shoulders; a modern boom mic to his mouth
+			piece(new TorusGeometry(0.155, 0.011, 6, 28, Math.PI), gloss(LEATHER), {
 				at: [0, HY - 0.005, -0.012],
 				scale: [1, 0.62, 1]
 			}),
 			...[-1, 1].flatMap((s) => [
-				piece(new CylinderGeometry(0.058, 0.058, 0.05, 22), gloss(BLACK), {
+				piece(new CylinderGeometry(0.058, 0.058, 0.05, 22), metal(GILT), {
 					at: [s * 0.155, HY - 0.01, -0.012],
 					rot: [0, 0, Math.PI / 2],
 					scale: [1, 1, 1.25]
@@ -134,7 +193,7 @@ const ashby = (): Group => {
 					rot: [0, 0, Math.PI / 2],
 					scale: [1, 1, 1.25]
 				}),
-				piece(new TorusGeometry(0.042, 0.012, 6, 18), matte('#3a3d44'), {
+				piece(new TorusGeometry(0.042, 0.012, 6, 18), gloss('#2a1810'), {
 					at: [s * 0.128, HY - 0.01, -0.012],
 					rot: [0, Math.PI / 2, 0],
 					scale: [1, 1.25, 1]
@@ -158,7 +217,7 @@ const ashby = (): Group => {
 	);
 };
 
-/** Wren, the CEO: slender, a belted purple trench coat, a dark bob, an open umbrella overhead. */
+/** Wren, the CEO: slender, a purple bustle coat with a lace jabot, a dark bob, an open lace-edged parasol overhead, a smartphone. */
 const wren = (): Group => {
 	const PURPLE = '#6f3a9a';
 	const PLUM = '#2a1830';
@@ -187,9 +246,20 @@ const wren = (): Group => {
 			turned(coat, gloss(PURPLE), D),
 			band(coat, 0.27, 0.01, gloss(PLUM), D, 0.002),
 			panel(coat, [0.33, 0.36, 0.39], 0.35, gloss('#f3e7d4'), D),
-			...[0.2, 0.24, 0.3, 0.34].map((y) =>
-				dot(front(coat, D, y, 0.025, 0.004), 0.006, gloss(PLUM))
+			// a bustle at the back, a lace jabot at the throat, gilt buttons
+			piece(sphere(0.07, 14, 10), gloss(PURPLE), {
+				at: [0, 0.2, -0.06],
+				scale: [1, 0.8, 0.9]
+			}),
+			...[0.37, 0.355, 0.34].map((y, i) =>
+				dot(front(coat, D, y, (i % 2 ? -1 : 1) * 0.006, 0.006), 0.011 - i * 0.002, gloss(WHITE))
 			),
+			...[0.2, 0.24, 0.3].map((y) => dot(front(coat, D, y, 0.025, 0.004), 0.006, metal(GILT))),
+			// a smartphone in her left hand
+			piece(box(0.03, 0.055, 0.006, 0.003), gloss('#111214'), {
+				at: [-0.078, 0.235, 0.05],
+				rot: [-0.5, 0, 0]
+			}),
 			piece(limb([0, 0.385, 0], [0, 0.42, 0.002], 0.03, 0.027, 16), gloss('#f3d3bd')),
 			...arm(
 				[-0.066, 0.368, 0],
@@ -208,7 +278,7 @@ const wren = (): Group => {
 				gloss(PURPLE),
 				gloss(BLACK)
 			),
-			piece(limb([0.1, 0.33, 0.045], [uc[0], 0.69, 0], 0.005, 0.005, 8), metal(SILVER)),
+			piece(limb([0.1, 0.33, 0.045], [uc[0], 0.69, 0], 0.005, 0.005, 8), metal(GILT)),
 			piece(new TorusGeometry(0.018, 0.005, 5, 12, Math.PI), gloss(PLUM), {
 				at: [0.1, 0.33, 0.045],
 				rot: [0, Math.PI / 2, Math.PI]
@@ -220,11 +290,23 @@ const wren = (): Group => {
 					{ at: uc }
 				)
 			),
-			piece(new TorusGeometry(0.19, 0.003, 4, 40), metal(SILVER), {
-				at: [uc[0], uc[1] + R * Math.cos(theta), uc[2]],
+			// the parasol's lace edge: a white frill with scallops hanging from the rim
+			piece(new TorusGeometry(0.19, 0.008, 4, 40), matte(WHITE), {
+				at: [uc[0], uc[1] + R * Math.cos(theta) - 0.004, uc[2]],
 				rot: [Math.PI / 2, 0, 0]
 			}),
-			dot([uc[0], 0.695, 0], 0.008, metal(SILVER)),
+			...Array.from({ length: 16 }, (_, i) => {
+				const a = (i / 16) * TAU;
+				return piece(sphere(0.014, 6, 4), matte(WHITE), {
+					at: [
+						uc[0] + Math.cos(a) * 0.19,
+						uc[1] + R * Math.cos(theta) - 0.014,
+						uc[2] + Math.sin(a) * 0.19
+					],
+					scale: [1, 0.6, 1]
+				});
+			}),
+			dot([uc[0], 0.695, 0], 0.009, metal(GILT)),
 			...head(HY, HR, '#f3d3bd'),
 			// a sleek dark bob
 			cap(HY, HR, gloss('#1e1418'), 0.1, 0.62, 1.08, [1.04, 1.04, 1]),
@@ -260,7 +342,7 @@ const wren = (): Group => {
 	);
 };
 
-/** Pell, the CFO: tall and thin, a navy suit, white shirt, blue tie, grey slicked hair, an open laptop held out. */
+/** Pell, the CFO: tall and thin, a navy frock coat over a dove waistcoat, a watch chain, a blue cravat, mutton chops and a monocle, an open laptop held out. */
 const pell = (): Group => {
 	const SUIT = '#1c2744';
 	const BLUE = '#2f6fd6';
@@ -284,13 +366,15 @@ const pell = (): Group => {
 		[
 			...[-1, 1].flatMap((s) => leg(s * 0.03, 0.25, 0.027, gloss(SUIT))),
 			turned(coat, gloss(SUIT), D),
-			panel(coat, [0.36, 0.4, 0.44, 0.465], 0.3, gloss(WHITE), D, 0.003),
-			piece(box(0.018, 0.1, 0.008, 0.003), gloss(BLUE), { at: front(coat, D, 0.405, 0, 0.007) }),
-			piece(box(0.024, 0.016, 0.01, 0.004), gloss(BLUE), { at: front(coat, D, 0.455, 0, 0.008) }),
-			...[0.3, 0.33].map((y) => dot(front(coat, D, y, 0, 0.005), 0.005, gloss(BLACK))),
-			piece(box(0.03, 0.012, 0.006, 0.002), gloss(WHITE), {
-				at: front(coat, D, 0.42, -0.04, 0.004)
-			}),
+			// frock-coat skirts flaring below the waist
+			band(coat, 0.235, 0.012, gloss(SUIT), D, 0.004),
+			// a dove-grey waistcoat in the coat's opening, a wing collar and a blue silk cravat
+			panel(coat, [0.3, 0.34, 0.4, 0.44, 0.465], 0.36, gloss('#a8a49a'), D, 0.003),
+			panel(coat, [0.4, 0.44, 0.465], 0.18, gloss(WHITE), D, 0.005),
+			piece(box(0.026, 0.05, 0.01, 0.005), gloss(BLUE), { at: front(coat, D, 0.425, 0, 0.009) }),
+			piece(box(0.03, 0.018, 0.012, 0.005), gloss(BLUE), { at: front(coat, D, 0.455, 0, 0.009) }),
+			...[0.31, 0.34, 0.37].map((y) => dot(front(coat, D, y, 0, 0.006), 0.005, metal(GILT))),
+			...watchChain(coat, D, 0.315),
 			piece(limb([0, 0.46, 0], [0, 0.49, 0.002], 0.03, 0.028, 16), gloss(SKIN)),
 			// left hand holds the laptop out in front, open, the screen toward him
 			...arm(
@@ -319,7 +403,21 @@ const pell = (): Group => {
 				gloss(SKIN)
 			),
 			...head(HY, HR, SKIN, HS),
-			cap(HY, HR, gloss('#8a8a92'), 0.12, 0.42, 1.035, HS)
+			cap(HY, HR, gloss('#8a8a92'), 0.12, 0.42, 1.035, HS),
+			// grey mutton-chop whiskers and a monocle on a gilt chain over his right eye
+			...[-1, 1].map((s) =>
+				piece(sphere(0.022, 10, 8), gloss('#8a8a92'), {
+					at: [s * HR * 0.86, HY - 0.03, 0.022],
+					scale: [0.6, 1.4, 0.9]
+				})
+			),
+			piece(new TorusGeometry(0.017, 0.0028, 6, 18), metal(GILT), {
+				at: [0.026, HY + 0.012, HR * HS[2] * 0.97]
+			}),
+			piece(
+				limb([0.043, HY + 0.005, HR * 0.9], [0.06, HY - 0.08, 0.05], 0.0015, 0.0015, 4),
+				metal(GILT)
+			)
 		],
 		{
 			skin: SKIN,
@@ -334,7 +432,7 @@ const pell = (): Group => {
 	);
 };
 
-/** Hartley, the intern: small, teal jumper, grey skirt, a lanyard, a party hat, a bunch of birthday balloons raised. */
+/** Hartley, the intern: small, a teal pinafore over a white blouse, brass goggles, headphones round her neck, a lanyard, a party hat, a bunch of birthday balloons raised. */
 const hartley = (): Group => {
 	const TEAL = '#1f8f86';
 	const GREY = '#4a4f5a';
@@ -369,9 +467,29 @@ const hartley = (): Group => {
 	return figure(
 		TEAL,
 		[
-			turned(skirt, gloss(GREY), D),
-			turned(jumper, gloss(TEAL), D),
+			// a teal pinafore (skirt and bib) over a white blouse, a grey petticoat hem
+			turned(skirt, gloss(TEAL), D),
+			band(skirt, 0.05, 0.007, gloss(GREY), D, 0.002),
+			turned(jumper, gloss(WHITE), D),
+			panel(jumper, [0.18, 0.22, 0.28, 0.31], 0.55, gloss(TEAL), D, 0.003),
 			band(jumper, 0.186, 0.008, gloss('#177068'), D),
+			...[-1, 1].map((s) =>
+				piece(
+					limb(front(jumper, D, 0.3, s * 0.03, 0), [s * 0.045, 0.335, -0.02], 0.004, 0.004, 6),
+					gloss(TEAL)
+				)
+			),
+			// modern black headphones round her neck
+			piece(new TorusGeometry(0.042, 0.005, 6, 24), gloss('#141416'), {
+				at: [0, 0.345, 0.004],
+				rot: [Math.PI / 2 - 0.25, 0, 0]
+			}),
+			...[-1, 1].map((s) =>
+				piece(new CylinderGeometry(0.016, 0.016, 0.012, 14), gloss('#141416'), {
+					at: [s * 0.04, 0.338, 0.026],
+					rot: [0.4, 0, Math.PI / 2]
+				})
+			),
 			// lanyard and badge
 			piece(new TorusGeometry(0.038, 0.0025, 4, 18, Math.PI), gloss('#e0a21c'), {
 				at: front(jumper, D, 0.325, 0, -0.02),
@@ -392,11 +510,14 @@ const hartley = (): Group => {
 				[-0.08, 0.262, 0.012],
 				[-0.074, 0.205, 0.034],
 				0.021,
-				gloss(TEAL),
+				gloss(WHITE),
 				gloss(SKIN)
 			),
 			// right arm raised holding the balloons' strings
-			...arm([0.068, 0.322, 0], [0.112, 0.37, 0.03], hand, 0.021, gloss(TEAL), gloss(SKIN)),
+			...arm([0.068, 0.322, 0], [0.112, 0.37, 0.03], hand, 0.021, gloss(WHITE), gloss(SKIN)),
+			...[-1, 1].map((s) =>
+				piece(sphere(0.027, 12, 8), gloss(WHITE), { at: [s * 0.07, 0.322, 0] })
+			),
 			...balloons.flatMap(([c, r, col]) => [
 				piece(sphere(r, 16, 12), gloss(col), { at: c, scale: [1, 1.15, 1] }),
 				piece(sphere(0.008, 6, 4), gloss(col), { at: [c[0], c[1] - r * 1.15, c[2]] }),
@@ -404,6 +525,7 @@ const hartley = (): Group => {
 			]),
 			...head(HY, HR, SKIN),
 			cap(HY, HR, gloss('#9a3f1c'), 0.3, 0.55, 1.05),
+			...goggles(HR * 1.05, HY, HY + 0.04, 0.6),
 			...[-1, 1].map((s) =>
 				piece(sphere(0.018, 10, 8), gloss('#9a3f1c'), {
 					at: [s * 0.06, HY - 0.035, -0.01],
@@ -447,7 +569,7 @@ const hartley = (): Group => {
 	);
 };
 
-/** Finch, the facilities manager: a mustard work jacket with reflective bands, grey trousers, a flat cap, a grey moustache, a mop. */
+/** Finch, the facilities manager: a mustard engineer's coat, a leather apron and tool belt, a bowler with goggles, a grey moustache, a mop in a brass bucket. */
 const finch = (): Group => {
 	const MUSTARD = '#c48a1c';
 	const D = 0.86;
@@ -470,10 +592,15 @@ const finch = (): Group => {
 		[
 			...[-1, 1].flatMap((s) => leg(s * 0.034, 0.23, 0.03, gloss('#55585e'))),
 			turned(jacket, gloss(MUSTARD), D),
-			...[0.25, 0.35].map((y) => band(jacket, y, 0.008, metal(SILVER), D, 0.002)),
-			panel(jacket, [0.405, 0.43, 0.445], 0.3, gloss('#3a3d44'), D, 0.004),
-			piece(box(0.006, 0.2, 0.006, 0.002), gloss('#7a5210'), {
-				at: front(jacket, D, 0.32, 0, 0.004)
+			// a leather tool belt, a leather apron over the coat, brass buttons, a dark collar
+			band(jacket, 0.3, 0.009, gloss(LEATHER), D, 0.002),
+			panel(jacket, [0.2, 0.26, 0.3, 0.36, 0.39], 0.42, gloss('#6a3e22'), D, 0.005),
+			panel(jacket, [0.405, 0.43, 0.445], 0.3, gloss('#3a2a1c'), D, 0.004),
+			...[0.32, 0.36].flatMap((y) =>
+				[-1, 1].map((s) => dot(front(jacket, D, y, s * 0.05, 0.006), 0.006, metal(GILT)))
+			),
+			piece(box(0.024, 0.04, 0.012, 0.004), gloss('#2a2a2c'), {
+				at: front(jacket, D, 0.29, 0.06, 0.01)
 			}),
 			piece(limb([0, 0.44, 0], [0, 0.47, 0.002], 0.032, 0.03, 16), gloss(SKIN)),
 			// left hand on the mop handle; the mop stands in a yellow bucket at his side
@@ -485,7 +612,10 @@ const finch = (): Group => {
 				gloss(MUSTARD),
 				gloss(SKIN)
 			),
-			piece(box(0.12, 0.1, 0.11, 0.014), gloss('#e8c21c'), { at: [bucket[0], 0.05, bucket[2]] }),
+			piece(box(0.12, 0.1, 0.11, 0.014), metal(GILT), { at: [bucket[0], 0.05, bucket[2]] }),
+			piece(box(0.126, 0.012, 0.116, 0.005), metal('#b8693e'), {
+				at: [bucket[0], 0.094, bucket[2]]
+			}),
 			piece(box(0.05, 0.05, 0.1, 0.008), gloss('#55585e'), {
 				at: [bucket[0] + 0.032, 0.12, bucket[2]]
 			}),
@@ -522,12 +652,23 @@ const finch = (): Group => {
 				at: [0, HY - 0.03, HR * 0.9],
 				scale: [1.6, 0.55, 0.7]
 			}),
-			// the flat cap with its short peak
-			cap(HY, HR, gloss('#5a5048'), 0.2, 0.3, 1.1, [1.05, 0.8, 1.08], 0.012),
-			piece(new CircleGeometry(0.05, 14, 0, Math.PI), gloss('#5a5048'), {
-				at: [0, HY + 0.045, 0.04],
-				rot: [Math.PI / 2 - 0.25, 0, 0]
-			})
+			// a brown bowler sitting high, a curled brim, brass goggles on its band
+			cap(HY, HR, gloss('#3a2618'), 0, 0.5, 0.95, [1, 0.95, 1], 0.05),
+			piece(new CylinderGeometry(HR * 0.96, HR * 0.98, 0.02, 28), gloss('#3a2618'), {
+				at: [0, HY + 0.06, 0]
+			}),
+			piece(new CylinderGeometry(HR * 1.28, HR * 1.28, 0.006, 28), gloss('#3a2618'), {
+				at: [0, HY + 0.05, 0]
+			}),
+			piece(new TorusGeometry(HR * 1.28, 0.006, 5, 28), gloss('#3a2618'), {
+				at: [0, HY + 0.054, 0],
+				rot: [Math.PI / 2, 0, 0]
+			}),
+			piece(new TorusGeometry(HR * 0.97, 0.007, 5, 28), gloss('#7a1a14'), {
+				at: [0, HY + 0.062, 0],
+				rot: [Math.PI / 2, 0, 0]
+			}),
+			...goggles(HR * 0.97, HY + 0.05, HY + 0.062, 0.3, false)
 		],
 		{
 			skin: SKIN,
@@ -542,7 +683,7 @@ const finch = (): Group => {
 	);
 };
 
-/** Bramble, the office manager: short and round, a green cardigan over a white blouse, a cloud of curls, round glasses, binders across her front. */
+/** Bramble, the office manager: short and round, a green bustle dress, a cloud of curls, round brass spectacles, leather ledgers across her front with a tablet on top. */
 const bramble = (): Group => {
 	const GREEN = '#367c3c';
 	const D = 0.95;
@@ -568,16 +709,22 @@ const bramble = (): Group => {
 	const HR = 0.076;
 	const HS: V3 = [1.06, 1, 0.98];
 	const files = 0.27;
-	const BINDERS = ['#d03a2a', '#2a4ea0', '#e0a21c', WHITE, '#2a4ea0', '#d03a2a'];
+	const BINDERS = ['#5e1a16', '#24324e', '#8a4520', '#2c4a34', '#5e1a16', '#24324e'];
 	const HAIR = '#5a3020';
 	return figure(
 		GREEN,
 		[
-			turned(skirt, gloss('#2f3540'), D),
+			// a green bustle dress: the skirt, a darker draped overskirt gathered behind, a lace front
+			turned(skirt, gloss(GREEN), D),
 			turned(bodice, gloss(GREEN), D),
-			panel(skirt, [0.2, 0.24, 0.29], 1.4, gloss(GREEN), D, 0.004),
+			panel(skirt, [0.12, 0.2, 0.24, 0.29], 1.4, gloss('#24582a'), D, 0.006),
+			piece(sphere(0.08, 14, 10), gloss('#24582a'), {
+				at: [0, 0.22, -0.1],
+				scale: [1.1, 0.8, 0.8]
+			}),
+			band(skirt, 0.04, 0.008, gloss(CREAM), D, 0.002),
 			panel(bodice, [0.29, 0.32, 0.36], 0.35, gloss(WHITE), D),
-			...[0.22, 0.26].map((y) => dot(front(skirt, D, y, 0.03, 0.008), 0.006, gloss(WHITE))),
+			...[0.3, 0.33].map((y) => dot(front(bodice, D, y, 0, 0.006), 0.006, metal(GILT))),
 			...[-1, 1].flatMap((s) =>
 				arm(
 					[s * 0.1, 0.345, 0],
@@ -588,17 +735,21 @@ const bramble = (): Group => {
 					gloss(SKIN)
 				)
 			),
-			// six ring binders held across her front
+			// six leather ledgers held across her front, brass corners, a tablet laid on top
 			...BINDERS.map((c, i) =>
 				piece(box(0.036, 0.09, 0.07, 0.004), gloss(c), {
 					at: [-0.105 + i * 0.042, files, 0.12]
 				})
 			),
 			...BINDERS.map((_, i) =>
-				piece(box(0.02, 0.012, 0.002, 0.001), gloss(WHITE), {
-					at: [-0.105 + i * 0.042, files + 0.02, 0.156]
+				piece(box(0.038, 0.014, 0.012, 0.002), metal(GILT), {
+					at: [-0.105 + i * 0.042, files + 0.04, 0.152]
 				})
 			),
+			piece(box(0.15, 0.006, 0.1, 0.004), gloss('#111214'), {
+				at: [-0.02, files + 0.048, 0.125],
+				rot: [0, 0.15, 0]
+			}),
 			...head(HY, HR, SKIN, HS),
 			// a round cloud of curls
 			...Array.from({ length: 14 }, (_, i) => {
@@ -611,11 +762,11 @@ const bramble = (): Group => {
 			cap(HY, HR, gloss(HAIR), 0.35, 0.5, 1.12, HS, 0.02),
 			piece(sphere(0.05, 12, 8), gloss(HAIR), { at: [0, HY + 0.085, -0.01] }),
 			...[-1, 1].map((s) =>
-				piece(new TorusGeometry(0.02, 0.003, 5, 18), metal('#b0563a'), {
+				piece(new TorusGeometry(0.02, 0.003, 5, 18), metal(GILT), {
 					at: [s * 0.024, HY + 0.004, HR * 0.97]
 				})
 			),
-			piece(box(0.01, 0.003, 0.003, 0.001), metal('#b0563a'), { at: [0, HY + 0.01, HR * 1.0] })
+			piece(box(0.01, 0.003, 0.003, 0.001), metal(GILT), { at: [0, HY + 0.01, HR * 1.0] })
 		],
 		{
 			skin: SKIN,
