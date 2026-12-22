@@ -9,8 +9,83 @@
 	import { Pane } from 'tweakpane';
 	import { frame } from './frame.ts';
 	import Scene from './Scene.svelte';
-	import { ROSTER as SUSPECTS } from './themes.ts';
-	import { applyMood, cameraActions, cast, view, vibe, type CameraAction } from './vibe.svelte.ts';
+	import { ALL as THEMES, ROSTER as SUSPECTS, THEME } from './themes.ts';
+	import {
+		applyMood,
+		cameraActions,
+		cast,
+		view,
+		vibe,
+		type CameraAction,
+		type Mood
+	} from './vibe.svelte.ts';
+
+	/**
+	 * Round 4: the page chrome (theme bar, panel, toolbar, tooltip) dressed per theme: background,
+	 * ink, accent and type. The 3D ornaments (plates, rim, shelf) are themed in the scene itself.
+	 */
+	type Skin = { bg: string; bg2: string; ink: string; dim: string; accent: string; font: string };
+	const SERIF = "'Cinzel', Georgia, serif";
+	const SKINS: Record<string, Skin> = {
+		victorian: {
+			bg: '#1b120b',
+			bg2: '#2a1b10',
+			ink: '#eadbbd',
+			dim: '#b39a74',
+			accent: '#d4a64a',
+			font: SERIF
+		},
+		snow: {
+			bg: '#16261e',
+			bg2: '#23382c',
+			ink: '#f4ede0',
+			dim: '#b9c9bc',
+			accent: '#e0464e',
+			font: SERIF
+		},
+		garden: {
+			bg: '#14202c',
+			bg2: '#1f3142',
+			ink: '#eef4fa',
+			dim: '#a9bfd2',
+			accent: '#9fd0f0',
+			font: SERIF
+		},
+		space: {
+			bg: '#16120c',
+			bg2: '#2a2116',
+			ink: '#f0e2c0',
+			dim: '#b8a07a',
+			accent: '#f0a830',
+			font: SERIF
+		},
+		office: {
+			bg: '#1f2326',
+			bg2: '#2c3236',
+			ink: '#f2f0ec',
+			dim: '#aab2b6',
+			accent: '#3cc4ad',
+			font: 'system-ui, sans-serif'
+		}
+	};
+	const skin = SKINS[THEME.id] ?? SKINS.victorian;
+	const skinVars = `--bg:${skin.bg};--bg2:${skin.bg2};--ink:${skin.ink};--dim:${skin.dim};--accent:${skin.accent};--font:${skin.font}`;
+
+	/** The page's query with some parameters changed (null removes one; flags like `clean` stay bare). */
+	const query = (patch: Record<string, string | null>): string =>
+		Object.entries({ ...Object.fromEntries(new URLSearchParams(location.search)), ...patch })
+			.filter((e): e is [string, string] => e[1] !== null)
+			.map(([k, v]) => (v === '' ? k : `${k}=${encodeURIComponent(v)}`))
+			.join('&');
+	/** Reloads the page with some URL parameters changed (a theme switch rebuilds the whole scene). */
+	const go = (patch: Record<string, string | null>): void => {
+		location.search = query(patch);
+	};
+	/** Switches day or night live, and remembers it in the URL for the next reload. */
+	const setMood = (m: Mood): void => {
+		applyMood(m);
+		history.replaceState(null, '', `?${query({ mood: m === 'cozy' ? 'cozy' : null })}`);
+	};
 
 	const byId = new Map(SUSPECTS.map((s) => [s.id, s]));
 	const hovered = $derived(cast.hover ? byId.get(cast.hover.id) : undefined);
@@ -214,39 +289,73 @@
 		</span>
 	{/each}
 </div>
-<div class="panel" bind:this={panel}></div>
-{#if !view.ready}
-	<div class="loading"><span>Opening the dollhouse…</span></div>
-{/if}
-
-{#if cast.hover && hovered}
-	<div
-		class="tooltip"
-		style="left: {cast.hover.x}px; top: {cast.hover.y}px; --tint: {hovered.color}"
-	>
-		<b>{hovered.name}</b>
-		<span class="role">{hovered.role}</span>
-		<span class="rule"></span>
-		<small>{where(hovered.id)} · click to pick up</small>
-	</div>
-{/if}
-<div class="toolbar">
-	{#each buttons as [action, label, key] (action)}
-		<button type="button" title="{label} ({key})" onclick={() => cameraActions[action]?.()}>
-			{label} <kbd>{key}</kbd>
+<div class="ui" style={skinVars}>
+	<nav class="themes" aria-label="Theme">
+		{#each THEMES as t (t.id)}
+			<button
+				type="button"
+				class={{ on: t.id === THEME.id }}
+				onclick={() => go({ theme: t.id === 'victorian' ? null : t.id })}
+			>
+				{t.name}
+			</button>
+		{/each}
+		<span class="sep"></span>
+		<button type="button" class={{ on: vibe.mood === 'cozy' }} onclick={() => setMood('cozy')}>
+			Day
 		</button>
-	{/each}
-	<span class="hint">
-		drag: orbit · right-drag: pan · wheel: zoom · click a doll, then a tile · right-click or Esc:
-		back to the shelf
-	</span>
-	<span class="cell">{view.hover}</span>
-	<span class="fps">{view.bench?.running ? 'benchmarking…' : fps}</span>
-	{#if view.bench && !view.bench.running}
-		<span class="bench" title={`${view.bench.gpu}\n${view.bench.settings}`}>
-			bench: {view.bench.avg} fps avg · {view.bench.low1} fps worst 1% · {view.bench.size}
-		</span>
+		<button
+			type="button"
+			class={{ on: vibe.mood === 'gaslight' }}
+			onclick={() => setMood('gaslight')}
+		>
+			Night
+		</button>
+		{#if THEME.effects?.snowfall}
+			<span class="sep"></span>
+			<button
+				type="button"
+				class={{ on: vibe.fx.snow }}
+				onclick={() => (vibe.fx.snow = !vibe.fx.snow)}
+			>
+				❄ Snow
+			</button>
+		{/if}
+	</nav>
+	<div class="panel" bind:this={panel}></div>
+	{#if !view.ready}
+		<div class="loading"><span>Opening the dollhouse…</span></div>
 	{/if}
+
+	{#if cast.hover && hovered}
+		<div
+			class="tooltip"
+			style="left: {cast.hover.x}px; top: {cast.hover.y}px; --tint: {hovered.color}"
+		>
+			<b>{hovered.name}</b>
+			<span class="role">{hovered.role}</span>
+			<span class="rule"></span>
+			<small>{where(hovered.id)} · click to pick up</small>
+		</div>
+	{/if}
+	<div class="toolbar">
+		{#each buttons as [action, label, key] (action)}
+			<button type="button" title="{label} ({key})" onclick={() => cameraActions[action]?.()}>
+				{label} <kbd>{key}</kbd>
+			</button>
+		{/each}
+		<span class="hint">
+			drag: orbit · right-drag: pan · wheel: zoom · click a doll, then a tile · right-click or Esc:
+			back to the shelf
+		</span>
+		<span class="cell">{view.hover}</span>
+		<span class="fps">{view.bench?.running ? 'benchmarking…' : fps}</span>
+		{#if view.bench && !view.bench.running}
+			<span class="bench" title={`${view.bench.gpu}\n${view.bench.settings}`}>
+				bench: {view.bench.avg} fps avg · {view.bench.low1} fps worst 1% · {view.bench.size}
+			</span>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -258,49 +367,83 @@
 	.stage :global(canvas) {
 		cursor: none !important;
 	}
-	.toolbar {
+	/* Round 4: the page chrome takes the theme's skin (--bg, --bg2, --ink, --dim, --accent, --font) */
+	.toolbar,
+	.themes {
 		position: fixed;
-		left: 8px;
-		bottom: 8px;
 		display: flex;
 		gap: 4px;
 		align-items: center;
+		padding: 5px 6px;
+		background: color-mix(in srgb, var(--bg) 88%, transparent);
+		border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+		border-radius: 6px;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+		backdrop-filter: blur(6px);
 		font:
-			12px system-ui,
+			13px system-ui,
 			sans-serif;
+		color: var(--ink);
 	}
-	.toolbar button {
-		background: #2b2f36;
-		color: #e6e6e6;
-		border: 1px solid #444a55;
+	.toolbar {
+		left: 10px;
+		bottom: 10px;
+		max-width: calc(100vw - 20px);
+		flex-wrap: wrap;
+	}
+	.themes {
+		top: 10px;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 30;
+	}
+	.toolbar button,
+	.themes button {
+		background: linear-gradient(var(--bg2), var(--bg));
+		color: var(--ink);
+		border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 		border-radius: 4px;
-		padding: 4px 8px;
+		padding: 5px 10px;
 		cursor: pointer;
+		font: 600 12.5px var(--font);
+		letter-spacing: 0.04em;
 	}
-	.toolbar button:hover {
-		background: #3a404a;
+	.toolbar button:hover,
+	.themes button:hover {
+		border-color: var(--accent);
+	}
+	.themes button.on {
+		background: var(--accent);
+		color: var(--bg);
+		border-color: var(--accent);
+	}
+	.themes .sep {
+		width: 1px;
+		height: 20px;
+		margin: 0 4px;
+		background: color-mix(in srgb, var(--accent) 40%, transparent);
 	}
 	.toolbar kbd {
 		opacity: 0.55;
 		font-size: 10px;
+		font-family: system-ui, sans-serif;
 	}
 	.hint {
-		color: #cdb9a0;
-		opacity: 0.7;
+		color: var(--dim);
 		margin-left: 6px;
 	}
 	.fps {
-		color: #cdb9a0;
+		color: var(--dim);
 		margin-left: 10px;
 		font-variant-numeric: tabular-nums;
 	}
 	.bench {
-		color: #fff2c8;
+		color: var(--accent);
 		margin-left: 10px;
 	}
 	.cell {
-		color: #fff2c8;
-		font-weight: 600;
+		color: var(--accent);
+		font-weight: 700;
 		margin-left: 10px;
 		text-transform: uppercase;
 	}
@@ -362,19 +505,58 @@
 			opacity: 1;
 		}
 	}
+	/* the knob panel: fully opaque, wider, larger type, in the theme's colours (Tweakpane CSS variables) */
 	.panel {
-		opacity: 0.35;
-		transition: opacity 0.2s;
 		position: fixed;
-		top: 8px;
-		left: 8px;
-		width: 280px;
-		max-height: calc(100vh - 56px);
+		top: 10px;
+		left: 10px;
+		width: 330px;
+		max-height: calc(100vh - 80px);
 		overflow-y: auto;
+		border-radius: 6px;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+		scrollbar-width: thin;
+		scrollbar-color: var(--accent) transparent;
 	}
-	.panel:hover,
-	.panel:focus-within {
-		opacity: 1;
+	.panel :global(.tp-dfwv) {
+		width: 100% !important;
+	}
+	.panel :global(.tp-rotv) {
+		--tp-base-background-color: var(--bg);
+		--tp-base-shadow-color: rgba(0, 0, 0, 0.4);
+		--tp-base-font-family: system-ui, sans-serif;
+		--tp-blade-value-width: 175px;
+		--tp-container-unit-size: 24px;
+		--tp-container-background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+		--tp-container-background-color-hover: color-mix(in srgb, var(--accent) 22%, transparent);
+		--tp-container-background-color-focus: color-mix(in srgb, var(--accent) 26%, transparent);
+		--tp-container-background-color-active: color-mix(in srgb, var(--accent) 30%, transparent);
+		--tp-container-foreground-color: var(--ink);
+		--tp-button-background-color: var(--accent);
+		--tp-button-foreground-color: var(--bg);
+		--tp-groove-foreground-color: color-mix(in srgb, var(--accent) 30%, transparent);
+		--tp-input-background-color: var(--bg2);
+		--tp-input-background-color-hover: color-mix(in srgb, var(--bg2) 80%, var(--accent));
+		--tp-input-background-color-focus: color-mix(in srgb, var(--bg2) 70%, var(--accent));
+		--tp-input-background-color-active: color-mix(in srgb, var(--bg2) 60%, var(--accent));
+		--tp-input-foreground-color: var(--ink);
+		--tp-label-foreground-color: var(--dim);
+		--tp-monitor-background-color: var(--bg2);
+		--tp-monitor-foreground-color: var(--ink);
+		font-size: 12.5px;
+		border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+		border-radius: 6px;
+	}
+	/* the panel's title bar and folder headings in the theme's type */
+	.panel :global(.tp-rotv_b),
+	.panel :global(.tp-fldv_b) {
+		font-family: var(--font);
+		font-weight: 600;
+		letter-spacing: 0.05em;
+	}
+	.panel :global(.tp-rotv_b) {
+		color: var(--accent);
+		height: 30px;
 	}
 	/* in-game tooltip: a dark lacquered card with a gold hairline frame, engraved capitals and an
 	   italic serif (strategy-game style, not a speech bubble) */
@@ -389,15 +571,15 @@
 		padding: 9px 18px 8px;
 		background:
 			radial-gradient(120% 90% at 50% 0%, rgba(92, 52, 24, 0.55), transparent 70%),
-			linear-gradient(#1d130c, #120b07);
-		border: 1px solid #b8893f;
+			linear-gradient(var(--bg2), var(--bg));
+		border: 1px solid var(--accent);
 		outline: 1px solid rgba(184, 137, 63, 0.35);
 		outline-offset: 3px;
 		box-shadow:
 			inset 0 0 0 1px rgba(0, 0, 0, 0.6),
 			inset 0 1px 0 rgba(255, 220, 160, 0.12),
 			0 10px 28px rgba(0, 0, 0, 0.55);
-		color: #eadbbd;
+		color: var(--ink);
 		white-space: nowrap;
 		text-align: center;
 	}
@@ -407,7 +589,7 @@
 			Georgia,
 			serif;
 		letter-spacing: 0.08em;
-		color: #f3d98f;
+		color: var(--accent);
 		text-shadow: 0 1px 0 #000;
 	}
 	.tooltip .role {
@@ -417,7 +599,7 @@
 			Georgia,
 			serif;
 		letter-spacing: 0.02em;
-		color: #eadbbd;
+		color: var(--ink);
 		margin-top: 2px;
 	}
 	.tooltip .rule {
@@ -433,6 +615,6 @@
 			serif;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: #c4ab84;
+		color: var(--dim);
 	}
 </style>
