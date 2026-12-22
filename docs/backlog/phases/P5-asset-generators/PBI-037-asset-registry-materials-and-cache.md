@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-014]
 plan_ref: "Phase 5 → 5.3 Category registry; 5.4 Materials; 5.7 Cache"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-037 — Add the asset registry, materials and cache
@@ -38,3 +38,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft.
+- 2026-12-22 — PBI-059 (spec-driven builder with theme kits) will likely reshape the registry and materials into material families and slots; refine together.

@@ -41,3 +41,4 @@ _Added at refinement._
 ## Log
 - 2026-12-21 — Created as draft.
 - 2026-12-22 — Owner: the theme also covers the map and HUD dressing (tooltip, plates, shelf, labels, fonts); noted in Scope for refinement.
+- 2026-12-22 — PBI-059 proposes three layers (game aesthetic, theme kit, kind spec); the theme kit here is its middle layer. Q-32 asks which themes prove it.

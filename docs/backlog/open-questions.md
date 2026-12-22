@@ -88,8 +88,8 @@ The rules sheet shows one example ("Someone in the kitchen stood exactly one row
 **Proposed:** only `relative` clues, as in the sheet; such a clue is shown on the named person's card.
 
 <a id="q-25"></a>
-### Q-25 — P5 now has 11 PBIs: keep it, or split the phase?
-Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
+### Q-25 — P5 now has 12 PBIs: keep it, or split the phase?
+Visual asset testing added three PBIs (PBI-054 to PBI-056) to P5, and PBI-059 a fourth, above the 3–8 per phase the backlog aims for. **Affects:** P5, PBI-054 to PBI-056.
 **Proposed:** keep them in P5, before the generators (they need PBI-037's registry, and every generator depends on them). Alternative: a separate "asset QA" phase between P4 and P5, which would renumber nothing but break the "phases match the plan" convention. **Owner to decide.**
 
 <a id="q-26"></a>
@@ -116,6 +116,11 @@ Hover, a click on the room or its name, zooming in, or the room the camera is ce
 ### Q-31 — Free camera orbit in the game, or only in the dev views?
 In SPIKE-002 the owner asked for free orbit (all the way round, limited tilt), zoom, and Top / Iso / Side presets. [PBI-008](phases/P1-look-development/PBI-008-lookdev-route-camera-and-room-shell.md) says isometric with 90° turns and "no free orbit". Free orbit also means the cutaway walls and the row and column labels must follow any angle, not just four. **Affects:** PBI-008, PBI-010, PBI-021, PBI-024 (tile picking at any angle).
 **Proposed:** free orbit everywhere, with the tilt limited between top-down and about 80°, eased Top / Iso / Side presets, and Q/E for 90° turns; walls nearest the camera fold down and labels follow the edges facing the camera.
+
+<a id="q-32"></a>
+### Q-32 — Which themes must the POC prove the asset layers with?
+[PBI-059](phases/P5-asset-generators/PBI-059-spec-driven-asset-builder-with-theme-kits.md) splits assets into a global game aesthetic, theme kits and kind specs. The plan has two close themes (manor, ski lodge); a theme in very different territory (a space station) would test whether the layers really hold. **Affects:** PBI-036, PBI-059, P5 size.
+**Proposed:** manor and ski lodge as planned; a third theme only as a contact-sheet proof for one or two kinds, not a full theme. **Owner to decide.**
 
 ## Answered
 

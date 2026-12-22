@@ -9,7 +9,7 @@ model: opus-medium     # opus-medium | opus-high | fable (backlog README → Mod
 depends_on: [PBI-014]
 plan_ref: "Owner request 2026-12-21 (SPIKE-002 round 2); Phase 1 → Lock the look; Phase 5 → Asset generators"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # PBI-058 — Write the asset-spec guide
@@ -47,3 +47,4 @@ _Added at refinement._
 
 ## Log
 - 2026-12-21 — Created as draft (owner request during SPIKE-002 round 2).
+- 2026-12-22 — PBI-059 makes specs plain data with a part grammar, silhouette invariants and theme slots; this guide becomes the guide for writing those kind specs.
