@@ -26,8 +26,13 @@
  * pillow burst; the gingerbread house caved in and a plate of biscuits dropped; a glass of wine
  * knocked over on the cloth and a chair knocked down.
  * Six point lights: the hearth, the tree, the nursery lantern, the stove, the candelabra, the lamp post.
+ * Ambient animations (round 5, `ambient.ts`, anchors in the pieces): the tree's fairy lights breathe out
+ * of step and its star twinkles, the lit firs outside breathe too; the hearth burns with live tongues,
+ * sparks up the flue and firelight flickering on the hearthstone and rug (the baked flames step aside);
+ * glühwein steams on the cookstove, the kettle puffs now and then, the firebox flickers; every candle
+ * and lantern flame wavers.
  */
-import type { Material } from 'three';
+import { type Material, MeshStandardMaterial } from 'three';
 import {
 	at,
 	boxFloor,
@@ -326,12 +331,12 @@ const house = (): HouseDressing => {
 		at(spiltWine(15), 1.3, 1.66, 0.4, F + 0.386),
 		at(lay(kitchenChair(), -pi / 2 + 0.12, 0.08), 1.42, 2.2, pi + 0.2),
 
-		// outside: snow on the base and drifts against the walls and the base
+		// outside: snow on the base, drifts against the walls (clear of the lettered rim) and the base
 		at(snowRim(), 0, 0, 0, 0),
-		at(bank(5.2, 0.26, 21), 0, -2.78, 0, 0.02),
-		at(bank(5.2, 0.26, 22), -2.78, 0, pi / 2, 0.02),
-		at(bank(4.8, 0.08, 23, 0.22), 0, 2.76, 0, 0.02),
-		at(bank(4.8, 0.08, 24, 0.22), 2.76, 0, pi / 2, 0.02),
+		at(bank(5.2, 0.24, 21, 0.12), 0, -2.59, 0, 0.02),
+		at(bank(5.2, 0.24, 22, 0.12), -2.59, 0, pi / 2, 0.02),
+		at(bank(4.8, 0.08, 23, 0.1), 0, 2.59, 0, 0.02),
+		at(bank(4.8, 0.08, 24, 0.1), 2.59, 0, pi / 2, 0.02),
 		at(bank(6.6, 0.3, 25, 0.5), 0, -3.3, 0, TABLE),
 		at(bank(6.6, 0.3, 26, 0.5), -3.3, 0, pi / 2, TABLE),
 		at(bank(6.6, 0.2, 27, 0.4), 0, 3.28, 0, TABLE),
@@ -411,7 +416,8 @@ const house = (): HouseDressing => {
 			cap: painted('#f2ede2', undefined, 0.5),
 			snowCap: snowMat()
 		},
-		table: fabric('#ffffff', tiled(snowField(71), 50, 50)),
+		// the table fills most of the screen: a plain standard material (no sheen), the glitter is in the map
+		table: new MeshStandardMaterial({ map: tiled(snowField(71), 50, 50), roughness: 0.9 }),
 		base: painted('#1f3a2a', undefined, 0.5),
 		baseTrim: painted('#8a1c18', undefined, 0.4),
 		furniture,
@@ -432,7 +438,7 @@ const mood: LookTheme['mood'] = (m, v) => {
 		v.env.intensity = 0.5;
 		Object.assign(v.rim, { intensity: 0.8, color: '#e2edff' });
 		Object.assign(v.lamp, { intensity: 2.4, color: '#ffb060' });
-		Object.assign(v.bloom, { intensity: 0.6, threshold: 0.85 });
+		Object.assign(v.bloom, { intensity: 0.5, threshold: 0.94 }); // only real highlights bloom, not the snow field
 		Object.assign(v.grade, { saturation: 0.16, contrast: 0.1, vignette: 0.36 });
 		Object.assign(v.film, {
 			floor: '#1e2430',
@@ -474,5 +480,6 @@ export const snow: LookTheme = {
 		bramble: { name: 'Mrs Bramble', role: 'the cook' }
 	},
 	mood,
-	effects: { snowfall: true, dropPuff: true }
+	// ambient: the anchors in the pieces do it all (tree lights, hearth, stove, candles, lanterns)
+	effects: { snowfall: true, dropPuff: true, ambient: { defaults: { glow: { day: 0.3 } } } }
 };

@@ -4,7 +4,9 @@
  * under `gd…` keys): the big decorated tree and snowy firs, a snowman, a lean-to glasshouse with
  * poinsettias, terracotta pots, a potting bench, a garden bench with skates, frozen reeds, lantern
  * poles, strings of warm lights, wreaths, gateposts, a bird table with a robin, holly bushes, a
- * wheelbarrow of presents, a sled, and the corner of the house beyond the garden.
+ * wheelbarrow of presents, a sled, and the corner of the house beyond the garden. Ambient anchors
+ * (round 5, `ambient.ts`): the tree's and the strings' lights breathe, the star twinkles, lantern
+ * flames waver and their light flickers on the snow and tiles.
  *
  * Story props (Nutshell Studies; all seeded, never `Math.random`): a hole broken in the pond ice
  * with a lost glove; a skate left on the ice; the snowman lawn's beheaded snowman; a trail of
@@ -41,6 +43,7 @@ import {
 	rod,
 	wood
 } from './kit.ts';
+import { anchor } from './ambient.ts';
 import { blob, lay, spill } from './story.ts';
 import { rng } from './textures.ts';
 import { hollowMat, iceMat, paneMat, snowMat, waterMat } from './theme-garden-tex.ts';
@@ -63,6 +66,21 @@ export const GARDEN = {
 	berry: '#c41e24',
 	gold: '#d4a64a'
 };
+
+/** The glow colours of `beads()`, in the same order (for the ambient layer's breathing halos). */
+const BEAD_GLOW = ['#ffcf7a', '#ffa040', '#ffcf7a', '#ff4a30'];
+
+/** Breathing halos over baked light beads at `pts` (bead `i` in colour `which[i]` of `beads()`), slow and out of step. */
+const breathing = (pts: V3[], which: number[], size: number, nudge: number): Object3D =>
+	anchor('lamps', {
+		points: pts,
+		colors: which.map((k) => BEAD_GLOW[k]),
+		pattern: 'breathe',
+		rate: 0.25,
+		size,
+		off: 0.15,
+		nudge
+	});
 
 /** Warm string-light colours: mostly warm white and amber, a few red. */
 const beads = (): Material[] => [
@@ -184,15 +202,21 @@ export const christmasTree = (h: number, seed: number): Group => {
 	const baubles = [ceramic('#b8141c'), ceramic(GARDEN.gold), ceramic('#d9dde2')];
 	const n = 110;
 	const lights = beads();
+	const lightPts = Array.from({ length: n }, (_, i) => {
+		const f = i / n;
+		return onTree(0.16 + f * (top - 0.26), f * TAU * 7, 0.97);
+	});
 	return group([
 		mesh(rod(0.05, 0.16, 8), wood(GARDEN.bark)),
 		...tiers.flatMap(({ rb, y0, th }, i) => tier(`xtree${h}/${i}`, rb, y0, th, fabric(GARDEN.fir))),
 		// the spiral of lights, seven turns from the foot to the top
-		...Array.from({ length: n }, (_, i) => {
-			const f = i / n;
-			const y = 0.16 + f * (top - 0.26);
-			return knop(0.022, lights[i % lights.length], onTree(y, f * TAU * 7, 0.97), 6);
-		}),
+		...lightPts.map((p, i) => knop(0.022, lights[i % lights.length], p, 6)),
+		breathing(
+			lightPts,
+			lightPts.map((_, i) => i % lights.length),
+			0.07,
+			0.026
+		),
 		...Array.from({ length: 34 }, () => {
 			const y = 0.18 + r() * (top - 0.36);
 			return knop(0.036, baubles[Math.floor(r() * 3)], onTree(y, r() * TAU, 0.92), 10);
@@ -202,6 +226,20 @@ export const christmasTree = (h: number, seed: number): Group => {
 			top + 0.06,
 			0
 		]),
+		// the star twinkles (ambient layer)
+		anchor(
+			'lamps',
+			{
+				points: [[0, 0, 0]],
+				colors: ['#fff0b8'],
+				pattern: 'twinkle',
+				rate: 0.6,
+				size: 0.13,
+				off: 0.25,
+				nudge: 0.025
+			},
+			[0, top + 0.06, 0]
+		),
 		mesh(puffy(h * 0.7, 0.05, h * 0.7, 0.1, 1), snowMat(), [0, 0.0, 0], 0, false)
 	]);
 };
@@ -403,7 +441,11 @@ export const lantern = (lit = true): Group => {
 			]),
 			tin
 		),
-		ring(0.03, 0.0025, iron(), [0, 0.16, 0], 10).rotateX(Math.PI / 2)
+		ring(0.03, 0.0025, iron(), [0, 0.16, 0], 10).rotateX(Math.PI / 2),
+		// a wick flame wavering inside the globe (ambient layer)
+		...(lit
+			? [anchor('flame', { width: 0.014, height: 0.034, speed: 0.7, nudge: 0.04 }, [0, 0.05, 0])]
+			: [])
 	]);
 };
 
@@ -416,7 +458,9 @@ export const lanternPole = (h: number): Group =>
 		knop(0.012, iron(), [0, h, 0], 6),
 		bar(0.002, 0.03, iron(), [0.09, h - 0.02, 0], 'y', 4),
 		group([lantern()], [0.09, h - 0.2, 0]),
-		snowCap(0.05, 0.03, [0.05, h + 0.002, 0], 0.012)
+		snowCap(0.05, 0.03, [0.05, h + 0.002, 0], 0.012),
+		// its light wavering on the snow below (ambient layer)
+		anchor('glow', { radius: 0.22, color: '#ffb050', strength: 0.18, lift: 0.006 }, [0.07, 0, 0])
 	]);
 
 /** Story: a lantern dropped on its side, its globe cracked, lamp oil spread in a dark glossy pool. */
@@ -446,6 +490,7 @@ export const stringLights = (len: number, swags: number, sag: number, seed: numb
 	const wire = painted('#1a2a1e', undefined, 0.5);
 	const n = Math.max(8, Math.round(len * 18));
 	const lights = beads();
+	const which = Array.from({ length: n }, () => Math.floor(r() * lights.length));
 	const pt = (f: number): V3 => [
 		-len / 2 + f * len,
 		-sag * Math.sin(Math.PI * ((f * swags) % 1)),
@@ -457,8 +502,17 @@ export const stringLights = (len: number, swags: number, sag: number, seed: numb
 		),
 		...Array.from({ length: n }, (_, i) => {
 			const [x, y, z] = pt((i + 0.5) / n);
-			return knop(0.01, lights[Math.floor(r() * lights.length)], [x, y - 0.012, z + 0.004], 6);
-		})
+			return knop(0.01, lights[which[i]], [x, y - 0.012, z + 0.004], 6);
+		}),
+		breathing(
+			Array.from({ length: n }, (_, i): V3 => {
+				const [x, y, z] = pt((i + 0.5) / n);
+				return [x, y - 0.012, z + 0.004];
+			}),
+			which,
+			0.035,
+			0.012
+		)
 	]);
 };
 
@@ -808,7 +862,7 @@ export const pottingBench = (len: number, seed: number): Group => {
 /**
  * A lean-to glasshouse against a wall (its back on z = 0, front toward +z): a low brick base, white
  * glazing bars, glass on the front, sides and sloping roof, snow lying along the roof's foot and
- * ridge, and staging inside crowded with poinsettias.
+ * ridge, staging inside crowded with poinsettias, and a lantern hung from the roof over them.
  */
 export const glasshouse = (w: number, d: number, hb: number, hf: number, seed: number): Group => {
 	const frame = painted(GARDEN.frame, undefined, 0.4);
@@ -894,7 +948,15 @@ export const glasshouse = (w: number, d: number, hb: number, hf: number, seed: n
 				[-w / 2 + 0.12 + i * 0.17, 0.252, d * 0.42 + (i % 2 ? -0.04 : 0.04)]
 			)
 		),
-		...[-0.3, 0.1, 0.4].map((x, i) => group([poinsettia(seed + 20 + i, 1.1)], [x * w, 0, d * 0.8]))
+		...[-0.3, 0.1, 0.4].map((x, i) => group([poinsettia(seed + 20 + i, 1.1)], [x * w, 0, d * 0.8])),
+		// a lantern hung from the roof on a chain over the staging; its light wavers on the tiles
+		mesh(rod(0.0022, (hb + hf) / 2 - 0.6, 4), iron(), [-0.085, 0.6, d * 0.5]),
+		group([lantern()], [-0.085, 0.43, d * 0.5]),
+		anchor('glow', { radius: 0.36, color: '#ffc070', strength: 0.14, lift: 0.006 }, [
+			-0.085,
+			0,
+			d * 0.78
+		])
 	]);
 };
 
