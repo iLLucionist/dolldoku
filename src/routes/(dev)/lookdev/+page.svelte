@@ -51,7 +51,12 @@
 	// Build the panel once: inside an $effect it would track every knob it reads and rebuild on each change.
 	onMount(() => {
 		Object.assign(window, { __vibe: vibe, __cast: cast }); // dev: lets the console and benchmarks change knobs
-		const pane = new Pane({ container: panel, title: 'Vibe (SPIKE-002)' });
+		// `?clean` starts with the panel folded away (for screenshots)
+		const pane = new Pane({
+			container: panel,
+			title: 'Vibe (SPIKE-002)',
+			expanded: !location.search.includes('clean')
+		});
 		const mood = pane.addFolder({ title: 'Mood' });
 		mood
 			.addBinding(vibe, 'mood', {

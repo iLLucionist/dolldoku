@@ -193,5 +193,9 @@ export const applyMood = (m: Mood): void => {
 	THEME.mood?.(m, vibe);
 };
 
-// The owner's pick: start in the gaslight mood.
-applyMood('gaslight');
+// The owner's pick: start in the gaslight mood (`?mood=cozy` starts in daylight).
+applyMood(
+	typeof location !== 'undefined' && new URLSearchParams(location.search).get('mood') === 'cozy'
+		? 'cozy'
+		: 'gaslight'
+);
