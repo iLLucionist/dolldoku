@@ -19,6 +19,7 @@ import {
 	Shape,
 	type Texture
 } from 'three';
+import { anchor as point, tagged } from './ambient.ts';
 import { limb } from './dolls.ts';
 import {
 	ball,
@@ -37,6 +38,7 @@ import {
 	painted,
 	plate,
 	puffy,
+	rbox,
 	rod,
 	turnedLeg,
 	wood
@@ -68,7 +70,7 @@ export const resetSpaceKit = (): void => {
 };
 
 /** Memoizes one of this theme's own materials (the kit has no emissive-map or metal-map maker). */
-const memo = (key: string, make: () => Material): Material =>
+export const memo = (key: string, make: () => Material): Material =>
 	own.get(key) ?? own.set(key, make()).get(key)!;
 
 /** Memoizes a texture for this build, so repeated fittings share one canvas. */
@@ -175,7 +177,7 @@ const tea = (): Material => ceramic('#5a2a10');
 
 const shapes = new Map<string, ExtrudeGeometry>();
 /** A flat outline with a round hole (square when `square`), `t` thick, centred on z = 0, facing +z. */
-const holed = (outer: number, r: number, t: number, square: boolean): ExtrudeGeometry => {
+export const holed = (outer: number, r: number, t: number, square: boolean): ExtrudeGeometry => {
 	const key = `${outer},${r},${t},${square}`;
 	const hit = shapes.get(key);
 	if (hit) return hit;
@@ -292,21 +294,31 @@ export const nameplate = (text: string, w = 0.3): Object3D =>
  * starfield set back in the wall, a lined round tube, a square mounting plate in `plateM` on both
  * faces, and a proud brass bezel ring with a circle of bolts and two hinge lugs.
  */
-export const porthole = (s: number, plateM: Material): Object3D => {
+export const porthole = (
+	s: number,
+	plateM: Material,
+	name = 'porthole',
+	sky?: Texture
+): Object3D => {
 	const r = s * 0.38;
 	const tube = new CylinderGeometry(r, r, 0.12, 24, 1, true);
 	tube.rotateX(pi / 2);
 	const c = s / 2;
+	const stars = tagged(
+		lit(sky ?? once('stars', () => starfield(7)), 2.6),
+		`space:${name}`,
+		'stars',
+		{
+			bg: '#08102a',
+			density: 0.6,
+			opacity: 0.7,
+			shoot: [9, 24]
+		}
+	);
 	return group([
-		block(
-			[s, s, 0.004],
-			lit(
-				once('stars', () => starfield(7)),
-				1.5
-			),
-			[0, 0, -0.05],
-			0.001
-		),
+		mesh(rbox(s + 0.3, s + 0.3, 0.004, 0.001), stars, [0, c, -0.076], 0, false),
+		// an iron cover over the starfield's back, so the outside of the hull shows plate, not stars
+		block([s + 0.34, s + 0.34, 0.006], iron(), [0, -0.17, -0.084], 0.002),
 		mesh(tube, oldBrass(), [0, c, 0], 0, false),
 		mesh(holed(s + 0.06, r, 0.02, true), plateM, [0, c, 0.06]),
 		mesh(holed(s + 0.06, r, 0.02, true), plateM, [0, c, -0.06]),
@@ -885,6 +897,22 @@ export const boilerStove = (seed: number): Object3D => {
 		block([w + 0.03, 0.025, 0.38], steel('#9aa0a6', 0.35), [0, 0.42, 0], 0.006),
 		// the firebox: a grate over glowing coals
 		block([0.22, 0.14, 0.01], embers(), [-0.17, 0.12, 0.178], 0.004),
+		// ambient: flames behind the grate, firelight flickering on the deck, the kettle steaming
+		point(
+			'flame',
+			{ tongues: 3, width: 0.025, height: 0.06, spread: 0.14, nudge: 0.02 },
+			[-0.17, 0.13, 0.17]
+		),
+		point(
+			'glow',
+			{ mode: 'flicker', color: '#ff7a2a', radius: 0.32, strength: 0.3 },
+			[-0.17, 0.005, 0.34]
+		),
+		point(
+			'steam',
+			{ count: 8, life: 2, rise: 0.16, spread: 0.012, size: [0.02, 0.07], opacity: 0.35 },
+			[0.0, 0.57, 0.08]
+		),
 		...[0, 1, 2, 3, 4].map((i) =>
 			bar(0.005, 0.15, brass(), [-0.25 + i * 0.04, 0.19, 0.188], 'y', 6)
 		),
@@ -1105,7 +1133,18 @@ export const teslaCoil = (seed: number): Object3D => {
 		mesh(ball(0.035, 12), brass(), ballAt),
 		...arc([-0.03, 0.66, 0.01], [ballAt[0] + 0.03, ballAt[1] + 0.02, ballAt[2]], seed),
 		...arc([0.05, 0.66, 0.05], [0.22, 0.8, 0.12], seed + 1),
-		...arc([0.0, 0.69, -0.04], [0.05, 0.92, -0.12], seed + 2)
+		...arc([0.0, 0.69, -0.04], [0.05, 0.92, -0.12], seed + 2),
+		// ambient: an occasional live arc from the toroid to the discharge ball
+		point(
+			'arc',
+			{
+				to: [ballAt[0] + 0.03, ballAt[1] - top[1] + 0.02, ballAt[2]],
+				color: '#d8c0ff',
+				gap: [2.5, 7],
+				length: 0.35
+			},
+			top
+		)
 	]);
 };
 
@@ -1144,7 +1183,22 @@ export const boiler = (seed: number, cracked: boolean): Object3D =>
 		group([gauge(0.065, seed, cracked)], [0.05, 0.46, 0.2]),
 		bar(0.024, 0.3, copper(), [0, 0.86, -0.08], 'y', 10),
 		strut([0, 1.0, -0.08], [0, 1.0, -0.25], 0.024, copper(), 10),
-		group([valveWheel(0.06)], [0.2, 0.5, 0], pi / 2)
+		group([valveWheel(0.06)], [0.2, 0.5, 0], pi / 2),
+		// ambient: the relief valve hisses a puff of steam now and then
+		point(
+			'steam',
+			{
+				burst: [5, 12],
+				count: 14,
+				life: 1.4,
+				rise: 0.22,
+				spread: 0.015,
+				size: [0.025, 0.09],
+				opacity: 0.55,
+				wind: [0.12, 0, 0]
+			},
+			[0.26, 0.52, 0]
+		)
 	]);
 
 /** An oak workbench: an iron vice, a hammer, spanners and an oil can, a tool board behind. */

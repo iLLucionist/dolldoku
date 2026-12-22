@@ -1,29 +1,49 @@
 /**
- * SPIKE-002 round 4 (throwaway): the dollhouse dressed as a Victorian aether-ship in orbit, a
- * retro-future imagined in 1890: mahogany and brass, riveted iron and copper, oxblood leather,
- * green glass lamps, amber valves, portholes onto a starfield with a ringed planet. The model
- * stands on a walnut instrument tray inlaid with an engraved brass star map, on midnight velvet.
+ * SPIKE-002 round 5 (throwaway): the dollhouse dressed as an aether station in orbit, a
+ * Wolfenstein II-style retro-futurist station built with Victorian craft: riveted enamel hull
+ * panels, bulkhead ribs and cable trays, riveted deck plates, airlock frames with hazard sills and
+ * round hatches with a wheel, brass, walnut and ivory enamel, gauges with needles, toggle banks
+ * and rows of indicator lamps, and viewports onto deep space. The module stands on a riveted
+ * docking platform with beacons, floating in a black starfield (the table).
  * Four rooms, dark ones diagonally opposite light ones, each its own hue (also from straight above):
- * - BRIDGE (dark, red-brown): mahogany panelling with brass inlay over a riveted brass dado, teak
- *   deck and a Turkey carpet; the great ship's wheel on its binnacle, an orrery, the captain's
- *   leather wingback, a chart table, a speaking tube. Story: the star chart torn in two (half on
- *   the table, half on the floor), a pocket watch dropped, its lid sprung open.
- * - CABINS (light, celadon): a stencilled paper of gilt pinstripes and stars over bottle-green
- *   buttoned leather, a cream floral carpet; a brass bedstead with an oxblood quilt, a sea chest,
- *   a washstand, a pressure suit with a round brass diving helmet. Story: tea frozen mid-air as
- *   it left its tumbling cup, a bundle of letters dropped.
- * - GALLEY (light, primrose): primrose enamelled plates with a copper rubbing strip over
- *   copper-sprigged tiles, a cream-and-oxblood chequered floor; a cast-iron range under a copper
- *   boiler, pneumatic food tubes, a refectory table. Story: a burst steam pipe with its plume
- *   frozen and soot on the wall, a copper pan dropped in a spill of flour.
- * - ENGINE ROOM (dark, gunmetal teal): riveted iron plates with a brass band over louvred iron,
- *   chequer tread-plate deck; the aether engine glowing in its brass cage, a Tesla coil arcing, an
- *   upright copper boiler, a workbench, a telescope, a rack of amber valves. Story: the boiler's
- *   gauge cracked with its needle in the red, a valve smashed on the deck below the rack.
- * Lights: six point lights (bridge lamp, the orrery's sun, the cabin sconce, the firebox, the
- * aether engine, the valve rack); every other glow is emissive.
+ * - CONTROL DECK (dark oxblood enamel, brass dado, gunmetal deck with brass seams): a great round
+ *   viewport with radial brass mullions onto deep space and a ringed planet; a curved bank of five
+ *   sloped console desks facing it; the captain's chair on a brass pedestal over a compass-rose
+ *   plate; three tape-reel mainframes on the left wall beside a porthole; a chart table and a
+ *   periscope. Story: the star chart torn in two, a pocket watch dropped by the chair.
+ * - QUARTERS (light celadon enamel, buttoned leather dado, pale deck plates): two berths in a
+ *   riveted niche, a porthole, a locker bank, the brass-helmeted pressure suit, a sea chest, a
+ *   washstand. Story: tea frozen mid-air leaving its cup, a bundle of letters dropped.
+ * - GALLEY (light primrose enamel, a tiled dado, a chequered floor): the range under its copper
+ *   boiler, pneumatic food tubes, the mess table, a porthole. Story: a burst steam pipe with soot on
+ *   the wall, a copper pan dropped in a spill of flour.
+ * - REACTOR ROOM (dark teal enamel, louvred dado, tread-plate deck): the aether core glowing in
+ *   its brass cage on a hazard ring, two mainframes and a console, a Tesla coil, the boiler, the
+ *   valve rack. Story: the boiler's gauge cracked in the red, a valve smashed on the deck.
+ * Lights: five shadowless point lights with a tight reach (over the console bank, the reading lamp,
+ * the firebox, the core, the valve rack); every other glow is emissive.
+ *
+ * Ambient animations (`ambient.ts`; `effects.ambient` in theme-space.ts), placed by the props:
+ * - point anchors: `lamps` over every bank of indicator lamps (consoles: chaser, random, counter or
+ *   breathe; mainframes: random; the chair's arm: status) and the platform beacons (slow status
+ *   blink, red to port, green to starboard), with the same spots and colours as the static lenses;
+ *   `glow` pulsing round the reactor core and flickering before the galley firebox; `flame` in the
+ *   firebox; `steam` from the galley kettle and in bursts from the reactor boiler's relief valve;
+ *   `arc` from the Tesla coil's toroid to its discharge ball now and then.
+ * - surface tags (`space:<name>`): `stars` on the starfield behind the great viewport
+ *   (`deck-viewport`, with shooting stars) and each porthole (`deck-porthole`, `quarters-porthole`,
+ *   `galley-porthole`); `screen` (mode scope) on the console scopes (`deck-console-N-scope`); `spin`
+ *   on each mainframe's reels (`…-reels`, stepping); `hide` on the static lamp lenses
+ *   (`lamp-glass`), which the running lamps replace.
  */
-import { type Material, MeshPhysicalMaterial, type Object3D } from 'three';
+import {
+	type Material,
+	MeshBasicMaterial,
+	MeshPhysicalMaterial,
+	MeshStandardMaterial,
+	type Object3D,
+	type Texture
+} from 'three';
 import {
 	at,
 	boxFloor,
@@ -31,117 +51,99 @@ import {
 	type Hang,
 	type HouseDressing,
 	type Lamp,
-	plankFloor,
 	type RoomDef,
 	rugAt
 } from './house.ts';
-import { block, brass, ceramic, copper, fabric, iron, leather, painted, wood } from './kit.ts';
+import { brass, ceramic, copper, iron, leather, painted } from './kit.ts';
 import { droppedPapers, fallenPan, jitter, spill } from './story.ts';
-import { checker, marble, metro, morris, persian, portrait, tiled } from './textures.ts';
+import { checker, marble, metro, persian, tiled } from './textures.ts';
 import {
-	aetherEngine,
+	captainChair,
+	consoleBank,
+	consoleDesk,
+	deckRose,
+	mainframe,
+	periscope,
+	viewport
+} from './theme-space-deck.ts';
+import {
+	airlock,
+	coaming,
+	bunks,
+	cableTray,
+	gunmetal,
+	hatch,
+	lockers,
+	platform,
+	reactor,
+	rib
+} from './theme-space-hull.ts';
+import {
 	boiler,
 	boilerStove,
-	brassBed,
 	burstPipe,
 	chartTable,
-	deskThings,
 	divingSuit,
 	floatingTea,
 	foodTubes,
 	longTable,
 	metalMap,
-	nameplate,
 	once,
-	orrery,
 	panRail,
 	pipeRun,
 	pocketWatch,
 	porthole,
 	resetSpaceKit,
-	sconce,
 	seaChest,
-	shipsWheel,
 	smashedTube,
-	speakingTube,
 	teslaCoil,
-	telescope,
-	TIMBER,
 	tornChart,
-	tubeRack,
-	workbench
+	tubeRack
 } from './theme-space-kit.ts';
-import {
-	buttoned,
-	engravedMap,
-	type Floor,
-	louvred,
-	panelling,
-	plating,
-	stencilled,
-	treadPlate,
-	velvetStars
-} from './theme-space-tex.ts';
-import { giltFrame, washstand, wingback } from './victorian.ts';
+import { deckPlates, deepSpace, hullPanels, vista } from './theme-space-panels.ts';
+import { buttoned, type Floor, louvred, plating, treadPlate } from './theme-space-tex.ts';
+import { washstand } from './victorian.ts';
 
 const pi = Math.PI;
 
-/** A metal deck: tread-plate map and bump on top, a plain iron edge. */
-const metalDeck = (f: Floor, w: number, d: number, tile: number): Material[] => {
+/** A metal deck: the plate map and bump on top (one repeat spans `tile` world units), a plain iron edge. */
+const metalDeck = (f: Floor, w: number, d: number, tile: number, metalness = 0.6): Material[] => {
 	const [map, bump] = [tiled(f.map, w / tile, d / tile), tiled(f.bump, w / tile, d / tile)];
 	const top = new MeshPhysicalMaterial({
 		map,
 		bumpMap: bump,
 		bumpScale: 1.4,
-		metalness: 0.6,
-		roughness: 0.48
+		metalness,
+		roughness: 0.5
 	});
 	return boxFloor(top, iron());
 };
 
-/** The four rooms: names for the tags, wall papers, dados, trims and decks. */
-const aetherRooms = (): RoomDef[] => [
+/** The four rooms: names for the tags, hull panels, dados, trims and decks. */
+const stationRooms = (): RoomDef[] => [
 	{
-		name: 'BRIDGE',
+		name: 'CONTROL DECK',
 		x: [-2.5, 0.5],
 		z: [-2.5, 0.5],
-		paper: panelling('#6a2616', '#d8b060', 11),
-		// dark teak deck planks: darker than the engine room's steel, warmer than everything
-		floor: () => plankFloor(3, 20, 24, 3, 3, 10),
+		paper: hullPanels('#6e2016', '#2a1410', 101),
+		floor: () => metalDeck(deckPlates('#4c545a', 102, '#c8a050'), 3, 3, 1),
 		style: {
 			dado: 0.42,
 			wains: metalMap(plating('#b8903e', '#5a4020', '#e8c878', 12), 0.75, 0.4),
 			trim: brass(),
-			pediment: true
+			pediment: false
 		}
 	},
 	{
-		name: 'CABINS',
+		name: 'QUARTERS',
 		x: [0.5, 2.5],
 		z: [-2.5, 0.5],
-		paper: stencilled('#d2e2cc', '#b8923e', '#7e9e86', 21),
-		floor: () =>
-			boxFloor(
-				fabric(
-					'#ffffff',
-					tiled(
-						morris(
-							'#ece0c6',
-							'#8a9a6a',
-							['#7a9a72', '#8aae84', '#5e8a68'],
-							['#c4505a', '#e08a7a', '#f4dcc0'],
-							35
-						),
-						4,
-						6
-					)
-				),
-				wood(TIMBER.walnut)
-			),
+		paper: hullPanels('#b8d0b8', '#56685a', 111),
+		floor: () => metalDeck(deckPlates('#b4bcae', 112), 2, 3, 1, 0.3),
 		style: {
 			dado: 0.3,
 			wains: leather('#ffffff', buttoned('#2c5a42')),
-			trim: wood(TIMBER.walnut),
+			trim: brass(),
 			pediment: false
 		}
 	},
@@ -149,7 +151,7 @@ const aetherRooms = (): RoomDef[] => [
 		name: 'GALLEY',
 		x: [-2.5, -0.5],
 		z: [0.5, 2.5],
-		paper: plating('#ead9a0', '#9a8458', '#c89a50', 31, '#c8784a'),
+		paper: hullPanels('#ecdc9e', '#8a7448', 121),
 		floor: () =>
 			boxFloor(
 				painted('#ffffff', tiled(checker(8, '#eee4ca', '#7a2a1c'), 2, 2), 0.45),
@@ -163,10 +165,10 @@ const aetherRooms = (): RoomDef[] => [
 		}
 	},
 	{
-		name: 'ENGINE ROOM',
+		name: 'REACTOR',
 		x: [-0.5, 2.5],
 		z: [0.5, 2.5],
-		paper: plating('#2e4a52', '#10181c', '#c8a050', 41, '#b8903e'),
+		paper: hullPanels('#2c4a52', '#10181c', 131),
 		floor: () => metalDeck(treadPlate('#55626a', 42), 3, 2, 0.5),
 		style: {
 			dado: 0.36,
@@ -177,156 +179,170 @@ const aetherRooms = (): RoomDef[] => [
 	}
 ];
 
-/** Wall hangs: portholes, sconces, pipes, the speaking tube, food tubes, the burst pipe, the valve rack, nameplates. */
-const hangs = (rs: RoomDef[]): Partial<Record<number, Hang[]>> => {
-	const mahogany = wood(TIMBER.mahogany, undefined, 1.2);
-	const ironPlate = iron();
-	const [, cabins] = rs;
+/** The interior walls' half thickness: airlock frames hang at the wall's centre. */
+const MID = -0.04;
+
+/** Wall hangs: viewports and portholes, ribs, cable trays, pipes, airlocks and hatches, lockers, the galley fittings, the burst pipe, the valve rack. */
+const hangs = (): Partial<Record<number, Hang[]>> => {
+	const sky = once('vista', () => vista(61));
+	const hullPlate = gunmetal();
 	return {
-		// back wall: the bridge's great porthole and speaking tube, the cabin porthole
+		// back wall: the great viewport, the quarters' porthole, ribs, a cable tray along the top
 		0: [
-			{ o: porthole(0.56, mahogany), along: -1.35, y: 0.66, out: -0.05 },
-			{ o: speakingTube(), along: -0.45, y: 0.5 },
-			{ o: nameplate('BRIDGE'), along: 0.05, y: 1.08 },
-			{ o: porthole(0.44, cabins.style.trim), along: 1.4, y: 0.7, out: -0.05 },
-			{ o: pipeRun(4.6, 81), along: 0, y: 1.33 }
+			{ o: viewport(1.1, hullPlate, 'deck-viewport', 61), along: -1.0, y: 0.2, out: -0.05 },
+			{
+				o: porthole(0.5, hullPlate, 'quarters-porthole', tiled(sky, 0.5, 0.5)),
+				along: 2.0,
+				y: 0.6,
+				out: -0.05
+			},
+			{ o: rib(1.42), along: -2.15, y: 0 },
+			{ o: rib(1.42), along: 0.1, y: 0 },
+			{ o: rib(1.42), along: 1.62, y: 0 },
+			{ o: cableTray(4.8), along: 0, y: 1.36 }
 		],
-		// left wall: the bridge porthole and lamp, the galley porthole
+		// left wall: the deck porthole, the galley porthole, ribs, a pipe run
 		1: [
-			{ o: porthole(0.5, mahogany), along: -1.35, y: 0.66, out: -0.05 },
-			{ o: sconce(), along: -0.4, y: 0.8 },
-			{ o: porthole(0.42, ironPlate), along: 2.0, y: 0.66, out: -0.05 },
-			{ o: pipeRun(4.6, 82), along: 0, y: 1.33 }
+			{
+				o: porthole(0.6, hullPlate, 'deck-porthole', tiled(sky, 0.6, 0.6)),
+				along: -0.45,
+				y: 0.45,
+				out: -0.05
+			},
+			{
+				o: porthole(0.42, hullPlate, 'galley-porthole', tiled(sky, 0.4, 0.4)),
+				along: 2.0,
+				y: 0.66,
+				out: -0.05
+			},
+			{ o: rib(1.42), along: -1.0, y: 0 },
+			{ o: rib(1.42), along: 1.55, y: 0 },
+			{ o: pipeRun(4.6, 82), along: 0, y: 1.3 }
 		],
-		// right wall (inside): a portrait over the bunk
-		3: [{ o: giltFrame(0.26, 0.32, portrait()), along: -0.55, y: 0.72 }],
-		// bridge | cabins: the cabin sconce and nameplate face the cabins
+		// front and right walls (lowered in the main view): ribs and a cable tray for the other views
+		2: [
+			{ o: rib(1.42), along: -1.5, y: 0 },
+			{ o: rib(1.42), along: 1.0, y: 0 },
+			{ o: cableTray(4.8), along: 0, y: 1.36 }
+		],
+		3: [
+			{ o: rib(1.42), along: -1.5, y: 0 },
+			{ o: rib(1.42), along: 1.5, y: 0 }
+		],
+		// deck | quarters: the airlock, its hatch swung open on the deck side, lockers in the quarters
 		4: [
-			{ o: sconce(), along: -0.95, y: 0.62, side: -1 },
-			{ o: nameplate('CABINS', 0.26), along: -1.65, y: 0.72, side: -1 }
+			{ o: airlock(), along: 0, y: 0, out: MID },
+			{ o: hatch(), along: -0.72, y: 0 },
+			{ o: lockers(3), along: -1.55, y: 0, side: -1 }
 		],
-		// bridge | galley: food tubes and the pan rail face the galley
+		// deck | galley: the airlock; food tubes and the pan rail face the galley
 		6: [
+			{ o: airlock(), along: -1.0, y: 0, out: MID },
 			{ o: foodTubes(), along: -2.2, y: 0.3, side: -1 },
-			{ o: panRail(0.55), along: -1.62, y: 0.86, side: -1 }
+			{ o: panRail(0.55), along: -1.68, y: 0.86, side: -1 }
 		],
-		// cabins | engine room: the valve rack and a pipe run face the engine room
+		// deck | reactor
+		7: [{ o: airlock(), along: 0, y: 0, out: MID }],
+		// quarters | reactor: the airlock, a hatch open on the quarters side
 		9: [
-			{ o: tubeRack(4, 83), along: 1.75, y: 0.3, side: -1 },
-			{ o: pipeRun(1.1, 84), along: 1.9, y: 0.84, side: -1 }
+			{ o: airlock(), along: 1.0, y: 0, out: MID },
+			{ o: hatch(), along: 1.95, y: 0 }
 		],
-		// galley | engine room: the burst pipe faces the galley, a nameplate the engine room
+		// galley | reactor: the airlock, the burst pipe in the galley, the valve rack in the reactor room
 		11: [
+			{ o: airlock(), along: 1.0, y: 0, out: MID },
 			{ o: burstPipe(0.9, 85), along: 1.9, y: 0.55 },
-			{ o: nameplate('ENGINE ROOM', 0.32), along: 1.55, y: 0.78, side: -1 }
+			{ o: tubeRack(4, 83), along: 1.95, y: 0.3, side: -1 }
 		]
 	};
 };
 
-/** What stands round the house: a walnut instrument tray inlaid with an engraved brass star map, a spyglass and dividers. */
-const tray = (): Object3D[] => [
-	block([8.4, 0.02, 8.0], wood(TIMBER.walnut, undefined, 1.3), [0, -0.3, 0], 0.01),
-	block(
-		[7.9, 0.004, 7.5],
-		metalMap(
-			tiled(
-				once('engraved', () => engravedMap(91)),
-				1,
-				1
-			),
-			0.8,
-			0.42
-		),
-		[0, -0.28, 0],
-		0.001
-	),
-	...[-1, 1].flatMap((s) => [
-		block([8.42, 0.03, 0.04], brass(), [0, -0.3, s * 4.0], 0.006),
-		block([0.04, 0.03, 8.02], brass(), [s * 4.2, -0.3, 0], 0.006)
-	]),
-	...deskThings().map((o) => o.translateY(0.024))
-];
+/**
+ * The black starfield the station floats in, unlit (`MeshBasicMaterial`): daylight can't grey it,
+ * and it is the cheapest surface there is, which matters for the plane that fills most of the screen.
+ */
+const space = (): Material => new MeshBasicMaterial({ map: tiled(deepSpace(97), 36, 36) });
+
+/** A plain metal surface with a map (standard, no clearcoat): for the big platform and base slabs. */
+const plainMetal = (map: Texture, metalness = 0.7, roughness = 0.45): Material =>
+	new MeshStandardMaterial({ map, metalness, roughness });
 
 /** The aether-station dressing of the house. */
 export const spaceHouse = (): HouseDressing => {
 	resetSpaceKit();
-	const rs = aetherRooms();
 	const furniture: Object3D[] = [
-		...tray(),
-		// bridge: the wheel facing the great porthole, the orrery, the captain's chair, the chart table
-		rugAt(
-			1.7,
-			1.25,
-			persian('#6a1418', '#1d2a4a', '#d8b060', '#b08a4a', '#1a0808', 13),
-			-1.3,
-			-1.45
+		...platform(),
+		// a riveted, hazard-striped coaming across every doorway (the airlock frames hide on lowered walls)
+		at(coaming(), 0.5, 0, pi / 2),
+		at(coaming(), -1.0, 0.5),
+		at(coaming(), 0, 0.5),
+		at(coaming(), 1.0, 0.5),
+		at(coaming(), -0.5, 1.0, pi / 2),
+		// control deck: the chair on its compass rose, the console bank round it facing the viewport
+		at(deckRose(0.3), -1.0, -0.95),
+		at(captainChair(), -1.0, -0.95, pi),
+		at(consoleBank(5, 0.85, (pi * 5) / 6, 71, 'deck-console'), -1.0, -0.95),
+		...[-2.12, -1.74, -1.36].map((z, i) =>
+			at(mainframe(77 + i, `deck-mainframe-${i + 1}`), -2.39, z, pi / 2)
 		),
-		at(shipsWheel(), -1.35, -1.75, pi),
-		at(orrery(5), 0.15, -2.12),
-		at(
-			wingback(leather('#6a1a14'), wood(TIMBER.mahogany)),
-			-2.12,
-			-0.55,
-			pi / 2 + 0.2 + jitter(-2.12, -0.55)
-		),
-		at(chartTable(7), -0.25, -0.75, -0.1),
-		// story: the chart's other half on the floor, a pocket watch dropped by the wheel
-		at(tornChart(0.36, 0.2, 8), -0.7, -0.25, 2.6),
-		at(pocketWatch(9), -1.85, -1.15, jitter(-1.85, -1.15, 1)),
-		// cabins: the brass bed against the right wall, the sea chest at its foot, washstand, the suit
-		at(brassBed(1.3, 0.62), 2.1, -1.8),
-		at(seaChest(), 2.1, -0.82, -pi / 2 + jitter(2.1, -0.82, 0.1)),
-		at(washstand(ceramic('#ffffff', marble('#ece4d8', '#8a7a68', 7))), 0.95, -2.33),
-		at(divingSuit(), 0.8, -1.35, pi / 2 + 0.3),
+		at(periscope(), 0.14, -2.14, -pi / 4),
+		at(chartTable(7), -1.85, -0.15, 0.1),
+		// story: the chart's other half on the floor, a pocket watch dropped by the chair
+		at(tornChart(0.36, 0.2, 8), -1.25, 0.1, 2.6),
+		at(pocketWatch(9), -0.45, -0.45, jitter(-0.45, -0.45, 1)),
+		// quarters: the bunks against the back wall, a sea chest under the porthole, the suit, the washstand
+		rugAt(0.8, 0.5, persian('#6a1418', '#1d2a4a', '#d8b060', '#b08a4a', '#1a0808', 13), 1.1, -1.75),
+		at(bunks(0.9), 1.05, -2.5),
+		at(seaChest(), 2.0, -2.3),
+		at(divingSuit(), 2.2, -1.25, -pi / 2 + 0.5),
+		at(washstand(ceramic('#ffffff', marble('#ece4d8', '#8a7a68', 7))), 2.33, -0.2, -pi / 2),
 		// story: tea frozen mid-air leaving its cup, a bundle of letters dropped
-		at(floatingTea(23), 1.35, -0.95, -0.4),
-		at(droppedPapers(27, '#2a3a5a'), 1.5, -0.3),
-		// galley: the range against the left wall, the refectory table
+		at(floatingTea(23), 1.35, -1.0, -0.4),
+		at(droppedPapers(27, '#2a3a5a'), 1.6, -0.35),
+		// galley: the range against the left wall, the mess table
 		at(boilerStove(51), -2.27, 1.0, pi / 2),
 		at(longTable(0.9), -1.45, 1.95),
 		// story: soot below the burst pipe, a copper pan dropped in a spill of flour
 		at(spill(0.14, 55, painted('#1a120c', undefined, 0.95)), -0.68, 1.9, 0, F + 0.001),
 		at(fallenPan(57), -1.55, 1.15),
-		// engine room: the aether engine, the Tesla coil, the boiler, the workbench, the telescope
-		at(aetherEngine(), 1.05, 1.85),
-		at(teslaCoil(61), 2.15, 2.15, -0.6),
-		at(boiler(63, true), 2.2, 0.95, -pi / 2),
-		at(workbench(0.8), -0.3, 1.95, pi / 2),
-		at(telescope(), 0.25, 0.85, 2.4),
+		// reactor room: the core, two mainframes and a console, the boiler, the Tesla coil
+		at(reactor(81), 1.0, 1.55),
+		...[1.72, 2.1].map((x, i) => at(mainframe(87 + i, `reactor-mainframe-${i + 1}`), x, 0.65)),
+		at(consoleDesk(0.4, 91, 'reactor-console', 2), 2.3, 1.55, -pi / 2),
+		at(boiler(63, true), 2.2, 2.22, -pi / 2),
+		at(teslaCoil(61), -0.18, 2.22, -0.6),
 		// story: a valve smashed on the deck under the rack
-		at(smashedTube(65), 1.55, 0.82)
+		at(smashedTube(65), -0.25, 1.65)
 	];
 	const lamps: Lamp[] = [
-		{ at: [-2.3, F + 0.85, -0.4], scale: 0.8, distance: 3.0 },
-		{ at: [0.15, F + 0.68, -2.12], scale: 0.45, color: '#ffb050', distance: 1.6 },
-		{ at: [0.72, F + 0.66, -0.95], scale: 0.55, color: '#ffd08a', distance: 2.1 },
+		{ at: [-1.0, F + 1.05, -1.45], scale: 0.6, color: '#ffd8a8', distance: 2.4 },
+		{ at: [0.75, F + 0.75, -2.15], scale: 0.5, color: '#ffd08a', distance: 1.8 },
 		{ at: [-2.0, F + 0.22, 1.0], scale: 0.7, color: '#ff7a2a', distance: 1.8 },
-		{ at: [1.05, F + 0.5, 1.85], scale: 1.0, color: '#5ae6ff', distance: 2.4 },
-		{ at: [1.75, F + 0.6, 0.72], scale: 0.45, color: '#ffa040', distance: 1.4 }
+		{ at: [1.0, F + 0.9, 1.55], scale: 0.8, color: '#5ae6ff', distance: 2.2 },
+		{ at: [-0.3, F + 0.6, 1.95], scale: 0.4, color: '#ffa040', distance: 1.2 }
 	];
-	const hull = metalMap(plating('#b07a46', '#4a2c16', '#e0b878', 92, '#d8b060'), 0.65, 0.42);
 	return {
-		rooms: rs,
-		hang: hangs(rs),
+		rooms: stationRooms(),
+		hang: hangs(),
 		holes: {
 			0: [
-				[-1.63, -1.07, 0.66, 1.22],
-				[1.18, 1.62, 0.7, 1.14]
+				[-1.55, -0.45, 0.2, 1.3],
+				[1.75, 2.25, 0.6, 1.1]
 			],
 			1: [
-				[-1.6, -1.1, 0.66, 1.16],
+				[-0.75, -0.15, 0.45, 1.05],
 				[1.79, 2.21, 0.66, 1.08]
 			]
 		},
 		exterior: {
-			brick: hull,
+			brick: metalMap(plating('#4a5258', '#1c2024', '#a08050', 92), 0.7, 0.45),
 			plinth: iron(),
-			shell: wood(TIMBER.mahogany, undefined, 1.2),
-			inner: wood(TIMBER.mahogany, undefined, 1.2),
+			shell: gunmetal(),
+			inner: gunmetal(),
 			cap: brass()
 		},
-		table: fabric('#ffffff', tiled(velvetStars(93), 100, 100)),
-		base: wood(TIMBER.walnut, undefined, 1.3),
+		table: space(),
+		base: plainMetal(plating('#3a4248', '#15191c', '#a08050', 93)),
 		baseTrim: brass(),
 		furniture,
 		lamps
