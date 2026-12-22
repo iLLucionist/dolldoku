@@ -11,6 +11,7 @@ import { SUSPECTS, type Suspect } from './dolls.ts';
 import { bisque, FIGURES, ROSTER_SCALE } from './figures.ts';
 import type { HouseDressing } from './house.ts';
 import { office } from './theme-office.ts';
+import type { AmbientSpec } from './ambient-core.ts';
 import { garden } from './theme-garden.ts';
 import { snow } from './theme-snow.ts';
 import { space } from './theme-space.ts';
@@ -29,11 +30,15 @@ export type LookTheme = {
 	people?: Partial<Record<string, { name: string; role: string }>>;
 	/** Called after a mood's knobs are set: adjust lights, grade and background for the theme. */
 	mood?: (m: Mood, v: Vibe) => void;
-	/** Theme-only effects (round 4, Christmas): snow falling over the board, a puff of snow where a doll lands. */
-	effects?: { snowfall?: boolean; dropPuff?: boolean };
+	/**
+	 * Theme-only effects. Round 4 (Christmas): snow falling over the board, a puff of snow where a doll
+	 * lands. Round 5: `ambient`, the theme's small ambient animations (`ambient.ts` has the guide).
+	 */
+	effects?: { snowfall?: boolean; dropPuff?: boolean; ambient?: AmbientSpec };
 };
 
-const VICTORIAN: LookTheme = { id: 'victorian', name: 'Victorian manor' };
+/** The Victorian manor: its props place their own anchors (fire, candles, kettle, canary). */
+const VICTORIAN: LookTheme = { id: 'victorian', name: 'Victorian manor', effects: { ambient: {} } };
 /** The themes in the switcher's order. */
 export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office];
 

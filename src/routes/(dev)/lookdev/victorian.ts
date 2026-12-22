@@ -5,7 +5,9 @@
  * button-back settee, wingback, fringed table, upright piano, aspidistra, birdcage, sash windows
  * with heavy drapes, gilt frames and fringed lamps. Each builder returns a group whose origin is
  * the floor point under the piece's center, front facing +z (wall pieces: back on z = 0).
- * Everything is static; the house merges it into a few meshes per material.
+ * Everything is static; the house merges it into a few meshes per material. Round 5: pieces with
+ * motion place ambient anchors (`ambient.ts`): candle flames, the parlour fire with embers and a
+ * flickering hearth glow, steam from the kitchen kettle, the canary hopping in its cage.
  */
 import type { Group, Material, Mesh, Object3D, Texture } from 'three';
 import { books, knob, legs } from './furniture.ts';
@@ -39,6 +41,7 @@ import {
 	wood
 } from './kit.ts';
 import { dial, glint, globeMap, metro, rng, tiled, willow } from './textures.ts';
+import { anchor, tagged } from './ambient.ts';
 
 type V3 = [number, number, number];
 type P = [number, number][];
@@ -366,6 +369,10 @@ export const oilLamp = (font: string): Group =>
 		)
 	]);
 
+/** A candle's flame for the ambient layer, standing on the wick at `at`. */
+const candleFlame = (at: V3): Object3D =>
+	anchor('flame', { width: 0.014, height: 0.038, nudge: 0.012, speed: 0.8 }, at);
+
 /** A pair of brass candlesticks with candles at ±x (mantels, pianos). */
 const candlesticks = (x: number, y: number, z: number): Object3D[] =>
 	[-1, 1].flatMap((s) => [
@@ -382,7 +389,8 @@ const candlesticks = (x: number, y: number, z: number): Object3D[] =>
 			[s * x, y, z]
 		),
 		bar(0.007, 0.06, painted('#fbf3e0'), [s * x, y + 0.11, z], 'y', 6),
-		knop(0.006, glow('#ffd27a', '#ffb347', 3), [s * x, y + 0.147, z], 6)
+		knop(0.006, glow('#ffd27a', '#ffb347', 3), [s * x, y + 0.147, z], 6),
+		candleFlame([s * x, y + 0.143, z])
 	]);
 
 /* ---------- library ---------- */
@@ -971,7 +979,14 @@ export const range = (): Group => {
 				[x as number, 0.765, -d / 2 + 0.06]
 			)
 		),
-		...candlesticks(0.4, 0.765, -d / 2 + 0.06).slice(3),
+		...candlesticks(0.4, 0.765, -d / 2 + 0.06).slice(4),
+		// ambient: steam curling from the kettle's spout, the firebox's glow flickering on the floor
+		anchor('steam', { wind: [0.05, 0, 0] }, [-0.075, 0.56, 0]),
+		anchor('glow', { radius: [0.22, 0.16], strength: 0.22, color: '#ff7a2a' }, [
+			0,
+			0,
+			d / 2 + 0.16
+		]),
 		bar(0.006, w + 0.1, brass(), [0, 0.715, -d / 2 + 0.05], 'x', 6),
 		...panAt(-0.24, 0.07, 0),
 		...panAt(-0.06, 0.055, 1),
@@ -1178,6 +1193,10 @@ export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Obje
 	const d = 0.2;
 	const im = iron();
 	const g = gilt();
+	// the baked flames hide while the animated fire runs
+	const bakedFire = tagged(glow('#ffb35c', '#ff8a2a', 3.2), 'victorian:fire', 'hide', {
+		for: 'flame'
+	});
 	const archTop = (wd: number, hh: number, n = 10): P => [
 		[-wd / 2, 0],
 		[wd / 2, 0],
@@ -1222,12 +1241,31 @@ export const marbleFireplace = (marbleM: Material, hearth: Material, over?: Obje
 					],
 					8
 				),
-				glow('#ffb35c', '#ff8a2a', 3.2),
+				bakedFire,
 				[x, 0.1, -0.01],
 				0,
 				false
 			)
 		),
+		// ambient: the fire licking up, embers rising up the flue, its light flickering on the hearth
+		// and the back of the grate
+		anchor(
+			'flame',
+			{
+				tongues: 8,
+				width: 0.075,
+				height: 0.2,
+				spread: 0.16,
+				depth: 0.05,
+				nudge: 0.02,
+				opacity: 0.65,
+				colors: ['#ffd77a', '#ff8a24', '#c4320a']
+			},
+			[0, 0.085, -0.005]
+		),
+		anchor('embers', { spread: 0.07, rise: 0.3, nudge: 0.01 }, [0, 0.12, -0.02]),
+		anchor('glow', { radius: [0.55, 0.38], strength: 0.22 }, [0, 0, 0.3]),
+		anchor('glow', { radius: [0.2, 0.18], strength: 0.25, wall: true }, [0, 0.16, -0.058]),
 		mesh(slab(w + 0.16, 0.26, 0.02, 0.01), hearth, [0, 0, 0.12]),
 		bar(0.008, w - 0.04, brass(), [0, 0.05, 0.22], 'x', 6),
 		...[-1, 1].map((s) => bar(0.008, 0.14, brass(), [s * (w / 2 - 0.02), 0.05, 0.15], 'z', 6)),
@@ -1367,7 +1405,8 @@ export const piano = (): Group => {
 		...[-1, 1].flatMap((s) => [
 			bar(0.005, 0.06, brass(), [s * (w / 2 - 0.09), 0.48, 0.08], 'z', 4),
 			bar(0.006, 0.05, painted('#fbf3e0'), [s * (w / 2 - 0.09), 0.515, 0.105], 'y', 6),
-			knop(0.005, glow('#ffd27a', '#ffb347', 3), [s * (w / 2 - 0.09), 0.545, 0.105], 6)
+			knop(0.005, glow('#ffd27a', '#ffb347', 3), [s * (w / 2 - 0.09), 0.545, 0.105], 6),
+			candleFlame([s * (w / 2 - 0.09), 0.541, 0.105])
 		]),
 		mesh(
 			lathe('pvase', [
@@ -1449,7 +1488,10 @@ export const aspidistra = (seed: number, pot: string): Group => {
 	]);
 };
 
-/** A brass birdcage on a stand: domed bars, two rings, a perch and a canary. */
+/**
+ * A brass birdcage on a stand: domed bars, two rings, a perch and a canary. The canary lives in the
+ * ambient layer (a `mover` anchor): it hops between the perch and the cage floor.
+ */
 export const birdcage = (): Group => {
 	const b = brass();
 	const y0 = 0.58;
@@ -1497,20 +1539,17 @@ export const birdcage = (): Group => {
 		}),
 		ring(0.015, 0.003, b, [0, y0 + ch + 0.13, 0], 8).rotateX(Math.PI / 2),
 		bar(0.003, rr * 1.6, wood('#8a5a32'), [0, y0 + 0.09, 0], 'x', 4),
-		knop(0.022, painted('#f2cf3a', undefined, 0.6), [0, y0 + 0.115, 0], 8),
-		knop(0.014, painted('#f2cf3a', undefined, 0.6), [0.018, y0 + 0.14, 0], 8),
-		mesh(
-			lathe(
-				'beak',
-				[
-					[0, 0],
-					[0.004, 0],
-					[0, 0.01]
-				],
-				4
-			),
-			painted('#e08a2a'),
-			[0.03, y0 + 0.14, 0]
-		).rotateZ(-Math.PI / 2)
+		anchor('mover', {
+			model: 'canary',
+			mode: 'perch',
+			points: [
+				[-0.042, y0 + 0.093, 0],
+				[0.038, y0 + 0.093, 0],
+				[0.01, y0 + 0.027, 0.04],
+				[-0.03, y0 + 0.027, -0.035]
+			],
+			pause: [1.8, 4.5],
+			hop: 0.035
+		})
 	]);
 };

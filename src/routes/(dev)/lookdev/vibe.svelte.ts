@@ -7,6 +7,10 @@ export type Mood = 'cozy' | 'gaslight';
 type AoQuality = 'Performance' | 'Low' | 'Medium' | 'High' | 'Ultra';
 /** world: painted rim and brass plaques; screen: crisp HTML text pinned to the board; badges: round 2's sprites. */
 export type LabelStyle = 'world' | 'screen' | 'badges';
+/** Round 5: the reader asked the system for less motion: snow and ambient animations start off. */
+const reducedMotion =
+	typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Widens a literal to its union type, so the panel can switch it. */
 const widen = <T>(v: T): T => v;
 
@@ -36,13 +40,33 @@ export const vibe = $state({
 	},
 	/** Antialiasing samples on the post buffers (0, 2 or 4); 4 costs a lot on integrated GPUs. */
 	msaa: 0,
-	/** Round 4: theme effects (Christmas): falling snow on or off. */
-	fx: { snow: true },
+	/**
+	 * Theme effects. Round 4 (Christmas): falling snow on or off. Round 5: the ambient animations
+	 * (`ambient.ts`) on or off, and a switch per kind. Both start off under prefers-reduced-motion.
+	 */
+	fx: {
+		snow: !reducedMotion,
+		ambient: !reducedMotion,
+		kinds: {
+			flame: true,
+			glow: true,
+			embers: true,
+			steam: true,
+			smoke: true,
+			lamps: true,
+			arc: true,
+			stars: true,
+			screen: true,
+			spin: true,
+			mover: true,
+			custom: true
+		}
+	},
 	/**
 	 * Round 4: the house picture's resolution. `budget`: at most this many megapixels (the canvas is
-	 * scaled down to fit, hi-DPI screens especially); `moving`: a further factor while the camera moves.
+	 * scaled down to fit, hi-DPI screens especially). Round 5: no lower resolution while moving.
 	 */
-	res: { budget: 2.1, moving: 0.6 },
+	res: { budget: 2.1 },
 	/** SMAA: screen-space antialiasing, the cheap alternative to MSAA. */
 	smaa: true,
 	bloom: { intensity: 0.7, threshold: 0.82 },

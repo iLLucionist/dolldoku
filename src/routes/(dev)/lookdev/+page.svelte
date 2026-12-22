@@ -66,6 +66,14 @@
 			dim: '#aab2b6',
 			accent: '#3cc4ad',
 			font: 'system-ui, sans-serif'
+		},
+		retro: {
+			bg: '#1d201c',
+			bg2: '#2b2f29',
+			ink: '#e8e0c8',
+			dim: '#a39c86',
+			accent: '#58e07a',
+			font: 'ui-monospace, "Courier New", monospace'
 		}
 	};
 	const skin = SKINS[THEME.id] ?? SKINS.victorian;
@@ -220,7 +228,6 @@
 		});
 		const ao = pane.addFolder({ title: 'Ambient occlusion and bloom', expanded: false });
 		ao.addBinding(vibe.res, 'budget', { label: 'house Mpx', min: 0.5, max: 8, step: 0.1 });
-		ao.addBinding(vibe.res, 'moving', { label: 'res. moving', min: 0.3, max: 1, step: 0.05 });
 		ao.addBinding(vibe.ao, 'mode', { options: { N8AO: 'n8ao', SSAO: 'ssao', off: 'off' } });
 		ao.addBinding(vibe.ao, 'intensity', { min: 0, max: 8, step: 0.1 });
 		ao.addBinding(vibe.ao, 'radius', { min: 0.02, max: 1.5, step: 0.01 });
@@ -256,6 +263,13 @@
 		grade.addBinding(vibe.film, 'split', { label: 'split tone', min: 0, max: 0.6, step: 0.01 });
 		grade.addBinding(vibe.film, 'shadows', { label: 'shadow tint' });
 		grade.addBinding(vibe.film, 'highlights', { label: 'highlight tint' });
+		if (THEME.effects?.ambient) {
+			// round 5: one switch per kind of ambient animation (the theme bar has the master switch)
+			const amb = pane.addFolder({ title: 'Ambient animations', expanded: false });
+			amb.addBinding(vibe.fx, 'ambient', { label: 'on' });
+			for (const k of Object.keys(vibe.fx.kinds) as (keyof typeof vibe.fx.kinds)[])
+				amb.addBinding(vibe.fx.kinds, k);
+		}
 		pane.addButton({ title: 'Copy settings as JSON' }).on('click', () => {
 			void navigator.clipboard.writeText(JSON.stringify(vibe, null, 2));
 		});
@@ -319,6 +333,17 @@
 				onclick={() => (vibe.fx.snow = !vibe.fx.snow)}
 			>
 				❄ Snow
+			</button>
+		{/if}
+		{#if THEME.effects?.ambient}
+			{#if !THEME.effects?.snowfall}<span class="sep"></span>{/if}
+			<button
+				type="button"
+				class={{ on: vibe.fx.ambient }}
+				title="Small animations: fire, steam, lamps, creatures"
+				onclick={() => (vibe.fx.ambient = !vibe.fx.ambient)}
+			>
+				✦ Ambient
 			</button>
 		{/if}
 	</nav>
