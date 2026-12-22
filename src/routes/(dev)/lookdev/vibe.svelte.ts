@@ -36,6 +36,11 @@ export const vibe = $state({
 	},
 	/** Antialiasing samples on the post buffers (0, 2 or 4); 4 costs a lot on integrated GPUs. */
 	msaa: 0,
+	/**
+	 * Round 4: the house picture's resolution. `budget`: at most this many megapixels (the canvas is
+	 * scaled down to fit, hi-DPI screens especially); `moving`: a further factor while the camera moves.
+	 */
+	res: { budget: 2.1, moving: 0.6 },
 	/** SMAA: screen-space antialiasing, the cheap alternative to MSAA. */
 	smaa: true,
 	bloom: { intensity: 0.7, threshold: 0.82 },
@@ -61,6 +66,9 @@ export const vibe = $state({
 		tagHeight: 0.26
 	}
 });
+
+// dev: lets a timing harness flip knobs from the console
+if (typeof window !== 'undefined') (window as unknown as { __vibe: unknown }).__vibe = vibe;
 
 /** Read-outs for the toolbar: the hovered cell and the last frame's render time. */
 export const view = $state({

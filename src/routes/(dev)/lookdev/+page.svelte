@@ -144,6 +144,8 @@
 			step: 0.01
 		});
 		const ao = pane.addFolder({ title: 'Ambient occlusion and bloom', expanded: false });
+		ao.addBinding(vibe.res, 'budget', { label: 'house Mpx', min: 0.5, max: 8, step: 0.1 });
+		ao.addBinding(vibe.res, 'moving', { label: 'res. moving', min: 0.3, max: 1, step: 0.05 });
 		ao.addBinding(vibe.ao, 'mode', { options: { N8AO: 'n8ao', SSAO: 'ssao', off: 'off' } });
 		ao.addBinding(vibe.ao, 'intensity', { min: 0, max: 8, step: 0.1 });
 		ao.addBinding(vibe.ao, 'radius', { min: 0.02, max: 1.5, step: 0.01 });
