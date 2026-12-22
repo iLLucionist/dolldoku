@@ -19,7 +19,7 @@
 		WebGLRenderer
 	} from 'three';
 	import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-	import { ROSTER as ALL } from '../figures.ts';
+	import { ROSTER as ALL } from '../themes.ts';
 
 	/** Rows: label, camera azimuth and elevation (degrees), silhouette or lit. */
 	const ALL_ROWS: [string, number, number, boolean][] = [

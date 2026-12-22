@@ -9,7 +9,7 @@
 	import { Pane } from 'tweakpane';
 	import { frame } from './frame.ts';
 	import Scene from './Scene.svelte';
-	import { ROSTER as SUSPECTS } from './figures.ts';
+	import { ROSTER as SUSPECTS } from './themes.ts';
 	import { applyMood, cameraActions, cast, view, vibe, type CameraAction } from './vibe.svelte.ts';
 
 	const byId = new Map(SUSPECTS.map((s) => [s.id, s]));
@@ -90,6 +90,11 @@
 		fill.addBinding(vibe.env, 'intensity', { label: 'environment', min: 0, max: 2, step: 0.05 });
 		fill.addBinding(vibe.lamp, 'intensity', { label: 'lamps', min: 0, max: 10, step: 0.1 });
 		fill.addBinding(vibe.lamp, 'color', { label: 'lamp color' });
+		fill.addBinding(vibe.lamp, 'reach', { label: 'lamp reach', min: 0.5, max: 2.5, step: 0.05 });
+		fill.addBinding(vibe.rim, 'intensity', { label: 'rim', min: 0, max: 3, step: 0.05 });
+		fill.addBinding(vibe.rim, 'color', { label: 'rim color' });
+		fill.addBinding(vibe.rim, 'azimuth', { label: 'rim azimuth', min: -180, max: 180, step: 1 });
+		fill.addBinding(vibe.rim, 'elevation', { label: 'rim elevation', min: 0, max: 90, step: 1 });
 		const board = pane.addFolder({ title: 'Board' });
 		board.addBinding(vibe.board, 'cutaway', {
 			options: { 'x-ray': 'xray', fold: 'fold', lower: 'lower', fade: 'fade', off: 'off' }
@@ -164,6 +169,11 @@
 		grade.addBinding(vibe.grade, 'brightness', { min: -0.5, max: 0.5, step: 0.01 });
 		grade.addBinding(vibe.grade, 'vignette', { min: 0, max: 1, step: 0.01 });
 		grade.addBinding(vibe.grade, 'grain', { min: 0, max: 0.3, step: 0.005 });
+		grade.addBinding(vibe.film, 'lift', { label: 'film lift', min: 0, max: 0.2, step: 0.005 });
+		grade.addBinding(vibe.film, 'floor', { label: 'black tint' });
+		grade.addBinding(vibe.film, 'split', { label: 'split tone', min: 0, max: 0.6, step: 0.01 });
+		grade.addBinding(vibe.film, 'shadows', { label: 'shadow tint' });
+		grade.addBinding(vibe.film, 'highlights', { label: 'highlight tint' });
 		pane.addButton({ title: 'Copy settings as JSON' }).on('click', () => {
 			void navigator.clipboard.writeText(JSON.stringify(vibe, null, 2));
 		});

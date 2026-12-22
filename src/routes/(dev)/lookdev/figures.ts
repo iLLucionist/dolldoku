@@ -53,32 +53,32 @@ import {
 	type Xf
 } from './dolls.ts';
 
-type Slot = 'face' | 'gloss' | 'matte' | 'wood' | 'metal';
-type Fab = { slot: Slot; color: string };
-type Part = { geo: BufferGeometry; slot: Slot };
+export type Slot = 'face' | 'gloss' | 'matte' | 'wood' | 'metal';
+export type Fab = { slot: Slot; color: string };
+export type Part = { geo: BufferGeometry; slot: Slot };
 
 const SLOTS: Slot[] = ['face', 'gloss', 'matte', 'wood', 'metal'];
 const TAU = Math.PI * 2;
 /** Height of the turned base. */
-const BASE_H = 0.03;
+export const BASE_H = 0.03;
 
-const gloss = (color: string): Fab => ({ slot: 'gloss', color });
-const matte = (color: string): Fab => ({ slot: 'matte', color });
-const metal = (color: string): Fab => ({ slot: 'metal', color });
-const WOOD: Fab = { slot: 'wood', color: '#ffffff' };
+export const gloss = (color: string): Fab => ({ slot: 'gloss', color });
+export const matte = (color: string): Fab => ({ slot: 'matte', color });
+export const metal = (color: string): Fab => ({ slot: 'metal', color });
+export const WOOD: Fab = { slot: 'wood', color: '#ffffff' };
 
-const BRASS = '#d4a64a';
-const SILVER = '#d9dde2';
-const WHITE = '#f3efe6';
-const BLACK = '#17141a';
-const SHOE = '#1a1310';
+export const BRASS = '#d4a64a';
+export const SILVER = '#d9dde2';
+export const WHITE = '#f3efe6';
+export const BLACK = '#17141a';
+export const SHOE = '#1a1310';
 
 // ---------------------------------------------------------------------------------------------
 // Geometry kit
 // ---------------------------------------------------------------------------------------------
 
 /** Places a geometry and readies it for merging: non-indexed, exactly position/normal/uv/color. */
-const piece = (src: BufferGeometry, f: Fab, xf: Xf = {}): Part => {
+export const piece = (src: BufferGeometry, f: Fab, xf: Xf = {}): Part => {
 	const g = src.index ? src.toNonIndexed() : src;
 	if (g !== src) src.dispose();
 	g.applyMatrix4(matrix(xf));
@@ -94,11 +94,11 @@ const piece = (src: BufferGeometry, f: Fab, xf: Xf = {}): Part => {
 	return { geo: g, slot: f.slot };
 };
 
-const box = (w: number, h: number, d: number, r = 0.006): RoundedBoxGeometry =>
+export const box = (w: number, h: number, d: number, r = 0.006): RoundedBoxGeometry =>
 	new RoundedBoxGeometry(w, h, d, 2, Math.min(r, Math.min(w, h, d) / 2 - 0.0005));
 
 /** A painted band round a turned body at height y (a torus laid flat, squashed to the body's depth). */
-const band = (pts: Profile, y: number, tube: number, f: Fab, depth = 1, out = 0): Part =>
+export const band = (pts: Profile, y: number, tube: number, f: Fab, depth = 1, out = 0): Part =>
 	piece(new TorusGeometry(rAt(pts, y) + out, tube, 6, 32), f, {
 		at: [0, y, 0],
 		rot: [Math.PI / 2, 0, 0],
@@ -106,11 +106,18 @@ const band = (pts: Profile, y: number, tube: number, f: Fab, depth = 1, out = 0)
 	});
 
 /** The turned body: a lathe profile, squashed front to back by `depth`. */
-const turned = (pts: Profile, f: Fab, depth = 0.9, segs = 28): Part =>
+export const turned = (pts: Profile, f: Fab, depth = 0.9, segs = 28): Part =>
 	piece(lathe(pts, segs), f, { scale: [1, 1, depth] });
 
 /** A panel hugging a profile (apron, shirt front, waistcoat): a sector `dr` further out, centred at the front. */
-const panel = (pts: Profile, ys: number[], half: number, f: Fab, depth = 0.9, dr = 0.003): Part =>
+export const panel = (
+	pts: Profile,
+	ys: number[],
+	half: number,
+	f: Fab,
+	depth = 0.9,
+	dr = 0.003
+): Part =>
 	piece(
 		lathe(
 			ys.map((y) => [rAt(pts, y) + dr, y]),
@@ -123,16 +130,16 @@ const panel = (pts: Profile, ys: number[], half: number, f: Fab, depth = 0.9, dr
 	);
 
 /** A point on the front of a profile at height y, x to the side. */
-const front = (pts: Profile, depth: number, y: number, x = 0, out = 0.003): V3 => {
+export const front = (pts: Profile, depth: number, y: number, x = 0, out = 0.003): V3 => {
 	const r = rAt(pts, y);
 	return [x, y, Math.sqrt(Math.max(0, r * r - x * x)) * depth + out];
 };
 
 /** A painted button or bead on the front. */
-const dot = (at: V3, r: number, f: Fab): Part => piece(sphere(r, 8, 6), f, { at });
+export const dot = (at: V3, r: number, f: Fab): Part => piece(sphere(r, 8, 6), f, { at });
 
 /** A turned arm: shoulder ball, upper arm, elbow, forearm, a mitten hand. */
-const arm = (
+export const arm = (
 	sh: V3,
 	el: V3,
 	wr: V3,
@@ -149,7 +156,7 @@ const arm = (
 ];
 
 /** A trousered leg with a shoe. */
-const leg = (x: number, top: number, r: number, f: Fab): Part[] => [
+export const leg = (x: number, top: number, r: number, f: Fab): Part[] => [
 	piece(limb([x, BASE_H + 0.03, 0], [x, top, 0], r, r * 1.05, 12), f),
 	piece(limb([x, BASE_H, 0.004], [x, BASE_H + 0.04, 0.004], r * 1.12, r * 1.08, 12), gloss(SHOE)),
 	piece(sphere(r * 1.1, 12, 8), gloss(SHOE), {
@@ -159,7 +166,7 @@ const leg = (x: number, top: number, r: number, f: Fab): Part[] => [
 ];
 
 /** The turned beech base with a painted band in the suspect's colour. */
-const base = (color: string, r: number): Part[] => {
+export const base = (color: string, r: number): Part[] => {
 	const pts: Profile = [
 		[0, 0],
 		[r - 0.006, 0],
@@ -172,7 +179,7 @@ const base = (color: string, r: number): Part[] => {
 };
 
 /** The head: a sphere with the painted face, a little nose. */
-const head = (hy: number, hr: number, skin: string, scale: V3 = [1, 1.04, 0.97]): Part[] => [
+export const head = (hy: number, hr: number, skin: string, scale: V3 = [1, 1.04, 0.97]): Part[] => [
 	piece(
 		new SphereGeometry(hr, 28, 18),
 		{ slot: 'face', color: '#ffffff' },
@@ -185,7 +192,7 @@ const head = (hy: number, hr: number, skin: string, scale: V3 = [1, 1.04, 0.97])
 ];
 
 /** A cap over the crown (hair, bonnets): a sphere cap tilted back by `tilt`, `grow` times the head. */
-const cap = (
+export const cap = (
 	hy: number,
 	hr: number,
 	f: Fab,
@@ -204,7 +211,7 @@ const cap = (
 // Painted faces and the lacquer
 // ---------------------------------------------------------------------------------------------
 
-type Face = {
+export type Face = {
 	skin: string;
 	cheek: string;
 	/** Cheek strength 0..1. */
@@ -224,7 +231,7 @@ type Face = {
  * A Wendt & Kühn face on an equirectangular map for the head (front at u = 0.25): two dark oval
  * eyes with a glint, a few brush strokes for brows and mouth, round rosy cheeks.
  */
-const faceTexture = (f: Face, seed: number): CanvasTexture => {
+export const faceTexture = (f: Face, seed: number): CanvasTexture => {
 	const W = 512;
 	const H = 256;
 	const [c, g] = canvas2d(W, H);
@@ -421,7 +428,7 @@ const disposeMaterial = (m: Material): void => {
 };
 
 /** Builds a figure: base plus body parts, merged into one mesh per used material. */
-const figure = (color: string, body: Part[], face: Face, baseR = 0.095): Group => {
+export const figure = (color: string, body: Part[], face: Face, baseR = 0.095): Group => {
 	const parts = [...base(color, baseR), ...body];
 	const mats = materials(face, parseInt(color.slice(1), 16));
 	const g = new Group();
@@ -449,7 +456,7 @@ const figure = (color: string, body: Part[], face: Face, baseR = 0.095): Group =
 // The six suspects
 // ---------------------------------------------------------------------------------------------
 
-const SKIN = '#f1c7a5';
+export const SKIN = '#f1c7a5';
 
 /** Colonel Ashby: stocky, red coat with gold, epaulettes, white walrus moustache, bicorne worn athwart, sabre. */
 const ashby = (): Group => {

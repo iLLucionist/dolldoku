@@ -24,7 +24,8 @@
 	import { buildCameos } from './cameo.ts';
 	import { aimHand, cursor, solids, topLayer, towardCamera } from './cursor.ts';
 	import { disposeDoll } from './dolls.ts';
-	import { bisque, disposeFigure, ROSTER as SUSPECTS, ROSTER_SCALE } from './figures.ts';
+	import { bisque, disposeFigure } from './figures.ts';
+	import { ROSTER as SUSPECTS, ROSTER_SCALE } from './themes.ts';
 	import { dirty } from './frame.ts';
 	import { buildHand } from './hand.ts';
 	import { F } from './house.ts';

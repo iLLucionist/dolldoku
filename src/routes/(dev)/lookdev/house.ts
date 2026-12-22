@@ -138,10 +138,17 @@ export type WallRig = {
 export type Lamp = { at: V3; scale: number; color?: string; distance: number };
 
 /** A box-floor's materials: the top carries the map (and bump), the sides a plain stain. */
-const boxFloor = (top: Material, side: Material): Material[] => [side, side, top, side, side, side];
+export const boxFloor = (top: Material, side: Material): Material[] => [
+	side,
+	side,
+	top,
+	side,
+	side,
+	side
+];
 
 /** Wood boards along one axis; `count` boards per texture repeat (fewer = wider boards). */
-const plankFloor = (
+export const plankFloor = (
 	seed: number,
 	hue: number,
 	light: number,
@@ -158,7 +165,7 @@ const plankFloor = (
 };
 
 /** Herringbone parquet; one texture repeat spans `tile` world units. */
-const parquet = (
+export const parquet = (
 	seed: number,
 	hue: number,
 	light: number,
@@ -272,7 +279,7 @@ export const roomAt = (rs: RoomDef[], x: number, z: number): RoomDef | undefined
 	rs.find((r) => x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z <= r.z[1]);
 
 /** Something hung on a wall: `along` is the world coordinate along the wall, `side` the face (1 = the face toward -n), `out` its offset from that face. */
-type Hang = { o: Object3D; along: number; y: number; side?: 1 | -1; out?: number };
+export type Hang = { o: Object3D; along: number; y: number; side?: 1 | -1; out?: number };
 
 type WallSpec = {
 	from: number;
@@ -512,14 +519,21 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: { brick: Material; plinth: Mater
 };
 
 /** Places a piece at floor point (x, z) with a y rotation. */
-const at = (o: Object3D, x: number, z: number, rotY = 0, y = F): Object3D => {
+export const at = (o: Object3D, x: number, z: number, rotY = 0, y = F): Object3D => {
 	o.position.set(x, y, z);
 	o.rotation.y = rotY;
 	return o;
 };
 
 /** A rug of `w` × `d` lying on the floor at (x, z). */
-const rugAt = (w: number, d: number, map: Texture, x: number, z: number, rotY = 0): Object3D =>
+export const rugAt = (
+	w: number,
+	d: number,
+	map: Texture,
+	x: number,
+	z: number,
+	rotY = 0
+): Object3D =>
 	at(
 		mesh(slab(w, d, 0.012, 0.015, 0.004), fabric('#ffffff', map), [0, 0, 0], 0, false),
 		x,
@@ -527,15 +541,48 @@ const rugAt = (w: number, d: number, map: Texture, x: number, z: number, rotY = 
 		rotY
 	);
 
-/** Builds the whole floor: base, floors, walls, furniture; returns lamp positions and wall rigs. */
-export const buildHouse = (): {
+/**
+ * A theme's dressing of the house (round 4's theme test: does one global aesthetic hold across
+ * themes?). The board, the four room footprints, the wall heights, positions and door gaps stay
+ * fixed; a theme supplies everything else. Walls are addressed by index (`hang`, `holes`):
+ * - 0: back, z = -2.5 (library x < 0.5, bedroom x > 0.5); 1: left, x = -2.5 (library z < 0.5, kitchen z > 0.5);
+ *   2: front, z = 2.5 (kitchen, parlour; lowered in the main view); 3: right, x = 2.5 (bedroom, parlour; lowered).
+ *   Outer walls are 1.5 high; `side` 1 (the default) is the inside face.
+ * - Interior walls, 0.95 high; `side` 1 is the face toward -x (along z) or -z (along x):
+ *   4: x = 0.5, z -2.5..-0.3 (library | bedroom); 6: z = 0.5, x -2.5..-1.3 (library | kitchen);
+ *   9: z = 0.5, x 1.3..2.5 (bedroom | parlour); 11: x = -0.5, z 1.3..2.5 (kitchen | parlour);
+ *   5, 7, 8, 10 are short stubs beside door gaps.
+ * - `holes` are window openings [from, to, sill, head] along an outer wall (world units); hang a window in each.
+ * Rooms: index 0 is the room at x -2.5..0.5, z -2.5..0.5 (Victorian: library), 1 x 0.5..2.5, z -2.5..0.5
+ * (bedroom), 2 x -2.5..-0.5, z 0.5..2.5 (kitchen), 3 x -0.5..2.5, z 0.5..2.5 (parlour). Floors sit at y = F.
+ */
+export type HouseDressing = {
+	rooms: RoomDef[];
+	hang?: Partial<Record<number, Hang[]>>;
+	holes?: Partial<Record<number, [number, number, number, number][]>>;
+	/** The outside of the outer walls and their plinth. */
+	exterior?: { brick: Material; plinth: Material };
+	/** The tabletop the house stands on, and the house's base slab. */
+	table?: Material;
+	base?: Material;
+	/** Furniture, props and story props, already placed (use `at` and `rugAt`). */
+	furniture: Object3D[];
+	/** Point lights for lamps, fires and screens. */
+	lamps: Lamp[];
+};
+
+/** Builds the whole floor: base, floors, walls, furniture; returns lamp positions and wall rigs. Without a theme: the Victorian house. */
+export const buildHouse = (
+	theme?: () => HouseDressing
+): {
 	root: Group;
 	walls: WallRig[];
 	lamps: Lamp[];
 	rooms: RoomDef[];
 } => {
 	resetVictorian();
-	const rs = rooms();
+	const dress = theme?.();
+	const rs = dress?.rooms ?? rooms();
 	const [library, bedroom, kitchen] = rs;
 	const root = new Group();
 	const { map: tableMap } = planks(41, 22, 22, 16);
@@ -543,12 +590,12 @@ export const buildHouse = (): {
 		mesh(
 			rbox(400, 0.2, 400, 0.01),
 			// matte: a glossy table mirrors the bright studio light at low angles and turns grey
-			painted('#ffffff', tiled(tableMap, 36, 18), 0.85),
+			dress?.table ?? painted('#ffffff', tiled(tableMap, 36, 18), 0.85),
 			[0, -0.4, 0],
 			0,
 			false
 		),
-		mesh(rbox(6.2, 0.24, 6.2, 0.06), wood('#4a2a18'), [0, -0.12, 0]),
+		mesh(rbox(6.2, 0.24, 6.2, 0.06), dress?.base ?? wood('#4a2a18'), [0, -0.12, 0]),
 		mesh(rbox(6.32, 0.06, 6.32, 0.03), wood('#2e1a10'), [0, -0.27, 0])
 	);
 	for (const r of rs) {
@@ -697,7 +744,12 @@ export const buildHouse = (): {
 			hang: [{ o: giltFrame(0.3, 0.2, landscape()), along: 1.95, y: 0.68, side: -1 }]
 		}
 	];
-	const ext = {
+	if (dress)
+		for (const [i, w] of walls.entries()) {
+			w.hang = dress.hang?.[i] ?? [];
+			w.holes = dress.holes?.[i] ?? [];
+		}
+	const ext = dress?.exterior ?? {
 		brick: painted('#ffffff', bricks(), 0.85),
 		plinth: painted('#b8ad98', undefined, 0.8)
 	};
@@ -705,111 +757,130 @@ export const buildHouse = (): {
 	for (const r of rigs) root.add(r.pivot);
 
 	const pi = Math.PI;
-	const furniture = group([
-		// library: Gothic Revival; bottle green, dark oak, oxblood leather, a Turkey-red carpet, brass
-		rugAt(1.7, 1.3, persian('#5a141a', '#1d3f2e', '#c39a45', '#8a6a3a', '#1a0a08', 11), -1.1, -1.0),
-		at(glazedBookcase(1.6, 1.3, 0.34, 3), -1.35, -2.33),
-		at(stoppedClock(), 0.02, -2.39),
-		at(chesterfield(0.82, '#5c1712'), -2.21, -1.15, pi / 2),
-		at(standardLamp('#e8d2a4', '#5e1616'), -2.22, -0.42),
-		at(globe(), -2.12, 0.15, jitter(-2.12, 0.15)),
-		at(pedestalDesk(), 0.22, -0.95, -pi / 2),
-		// story: the desk chair knocked over, a book and papers dropped, a rug corner kicked up
-		at(toppledChair(wood(WOOD.oak), '#5c1712'), -0.42, -0.95, pi / 2),
-		at(droppedPapers(7, '#5a1a14'), -0.55, -0.3),
-		at(dogEar(0.2), -0.25, -0.35, 0, F + 0.012),
-		at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8 + jitter(-1.45, -0.3)),
-		// bedroom: Aesthetic Movement; duck-egg and peacock teal, coral, satinwood, chintz, rose marble
-		at(
-			fourPoster(
-				0.86,
-				1.5,
-				bedDrape,
-				fabric('#ffffff', quilted('#f6eee2', '#7fb0a8', '#d9664e')),
-				fabric('#fbf7ef')
-			),
-			1.05,
-			-1.7
-		),
-		at(nightstand(), 1.65, -2.3),
-		at(fringedTableLamp('#2e6e6a', '#f6e6d2', '#d9664e'), 1.65, -2.3, 0, F + 0.36),
-		at(washstand(marbleRose), 2.12, -2.33),
-		at(dressingTable(), 2.33, -1.2, -pi / 2),
-		at(stool(fabric('#d9785e')), 2.0, -1.2, -pi / 2 + jitter(2.0, -1.2, 0.12)),
-		// story: a broken string of pearls by a smashed vase
-		at(brokenPearls(5), 1.75, -0.75),
-		at(
-			group([
-				block([0.5, 0.5, 0.3], wood(WOOD.satin), [0, 0.03, 0], 0.01),
-				...[0, 1, 2].map((i) =>
-					block(
-						[0.44, 0.13, 0.012],
-						wood(WOOD.satin2, undefined, 1.3),
-						[0, 0.065 + i * 0.155, 0.15],
-						0.004
-					)
+	const furniture = dress
+		? group(dress.furniture)
+		: group([
+				// library: Gothic Revival; bottle green, dark oak, oxblood leather, a Turkey-red carpet, brass
+				rugAt(
+					1.7,
+					1.3,
+					persian('#5a141a', '#1d3f2e', '#c39a45', '#8a6a3a', '#1a0a08', 11),
+					-1.1,
+					-1.0
 				),
-				mesh(slab(0.54, 0.33, 0.025, 0.01), wood(WOOD.satin), [0, 0.55, 0]),
-				mesh(rbox(0.2, 0.003, 0.14, 0.001), fabric('#fbf7ee'), [0, 0.577, 0], 0, false),
-				oilLamp('#2e6e6a').translateY(0.577).translateX(0.17)
-			]),
-			2.33,
-			-0.3,
-			-pi / 2
-		),
-		// kitchen: Arts and Crafts scullery; buttermilk, Prussian blue, scrubbed pine, quarry tiles, copper
-		rugAt(
-			0.7,
-			0.42,
-			ragRunner(['#24488a', '#f1dc98', '#a4442c', '#3a5d94', '#e9ddc0']),
-			-1.95,
-			2.0,
-			pi / 2
-		),
-		at(dresser(0.78), -1.9, 0.7),
-		at(range(), -2.27, 1.2, pi / 2),
-		at(sink(blueGingham), -2.33, 2.08, pi / 2),
-		at(pineTable(0.62, 0.38), -1.25, 1.72),
-		at(kitchenChair(), -1.25, 1.36, jitter(-1.25, 1.36, 0.1)),
-		// story: a dented copper pan fallen in a spill of flour
-		at(fallenPan(3), -1.6, 1.15),
-		at(kitchenChair(), -1.25, 2.1, pi + jitter(-1.25, 2.1, 0.1)),
-		// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
-		rugAt(1.8, 1.3, persian('#1a3296', '#b01830', '#f0c860', '#d0a850', '#0c1438', 14), 1.3, 1.55),
-		at(
-			marbleFireplace(
-				marbleWhite,
-				ceramic('#ffffff', tiled(encaustic(2, '#2a2228', '#7a2a3a', '#c9a24a', '#e8dcc4'), 3, 1)),
-				// story: the late master's portrait over the mantel, hanging crooked
-				crookedPortrait(0.3, 0.3)
-			),
-			1.9,
-			0.65
-		),
-		at(settee(0.95, fabric('#c08a2e'), wood(WOOD.rosewood)), 0.58, 1.25, pi / 2),
-		at(
-			wingback(fabric('#22387a'), wood(WOOD.rosewood)),
-			2.1,
-			1.35,
-			-pi / 2 - 0.5 + jitter(2.1, 1.35)
-		),
-		// story: spilt tea by the wingback
-		at(spiltTea(9), 1.62, 1.12, 0, F + 0.012),
-		at(clothTable(0.24, 0.4, fabric('#1f4a36'), fabric('#c9a24a')), 1.58, 2.15),
-		at(oilLamp('#c9a24a'), 1.58, 2.15, 0, F + 0.406),
-		at(piano(), -0.32, 1.95, pi / 2),
-		at(aspidistra(4, '#3f6e5a'), 2.25, 2.25),
-		at(birdcage(), 0.25, 2.28)
-	]);
+				at(glazedBookcase(1.6, 1.3, 0.34, 3), -1.35, -2.33),
+				at(stoppedClock(), 0.02, -2.39),
+				at(chesterfield(0.82, '#5c1712'), -2.21, -1.15, pi / 2),
+				at(standardLamp('#e8d2a4', '#5e1616'), -2.22, -0.42),
+				at(globe(), -2.12, 0.15, jitter(-2.12, 0.15)),
+				at(pedestalDesk(), 0.22, -0.95, -pi / 2),
+				// story: the desk chair knocked over, a book and papers dropped, a rug corner kicked up
+				at(toppledChair(wood(WOOD.oak), '#5c1712'), -0.42, -0.95, pi / 2),
+				at(droppedPapers(7, '#5a1a14'), -0.55, -0.3),
+				at(dogEar(0.2), -0.25, -0.35, 0, F + 0.012),
+				at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8 + jitter(-1.45, -0.3)),
+				// bedroom: Aesthetic Movement; duck-egg and peacock teal, coral, satinwood, chintz, rose marble
+				at(
+					fourPoster(
+						0.86,
+						1.5,
+						bedDrape,
+						fabric('#ffffff', quilted('#f6eee2', '#7fb0a8', '#d9664e')),
+						fabric('#fbf7ef')
+					),
+					1.05,
+					-1.7
+				),
+				at(nightstand(), 1.65, -2.3),
+				at(fringedTableLamp('#2e6e6a', '#f6e6d2', '#d9664e'), 1.65, -2.3, 0, F + 0.36),
+				at(washstand(marbleRose), 2.12, -2.33),
+				at(dressingTable(), 2.33, -1.2, -pi / 2),
+				at(stool(fabric('#d9785e')), 2.0, -1.2, -pi / 2 + jitter(2.0, -1.2, 0.12)),
+				// story: a broken string of pearls by a smashed vase
+				at(brokenPearls(5), 1.75, -0.75),
+				at(
+					group([
+						block([0.5, 0.5, 0.3], wood(WOOD.satin), [0, 0.03, 0], 0.01),
+						...[0, 1, 2].map((i) =>
+							block(
+								[0.44, 0.13, 0.012],
+								wood(WOOD.satin2, undefined, 1.3),
+								[0, 0.065 + i * 0.155, 0.15],
+								0.004
+							)
+						),
+						mesh(slab(0.54, 0.33, 0.025, 0.01), wood(WOOD.satin), [0, 0.55, 0]),
+						mesh(rbox(0.2, 0.003, 0.14, 0.001), fabric('#fbf7ee'), [0, 0.577, 0], 0, false),
+						oilLamp('#2e6e6a').translateY(0.577).translateX(0.17)
+					]),
+					2.33,
+					-0.3,
+					-pi / 2
+				),
+				// kitchen: Arts and Crafts scullery; buttermilk, Prussian blue, scrubbed pine, quarry tiles, copper
+				rugAt(
+					0.7,
+					0.42,
+					ragRunner(['#24488a', '#f1dc98', '#a4442c', '#3a5d94', '#e9ddc0']),
+					-1.95,
+					2.0,
+					pi / 2
+				),
+				at(dresser(0.78), -1.9, 0.7),
+				at(range(), -2.27, 1.2, pi / 2),
+				at(sink(blueGingham), -2.33, 2.08, pi / 2),
+				at(pineTable(0.62, 0.38), -1.25, 1.72),
+				at(kitchenChair(), -1.25, 1.36, jitter(-1.25, 1.36, 0.1)),
+				// story: a dented copper pan fallen in a spill of flour
+				at(fallenPan(3), -1.6, 1.15),
+				at(kitchenChair(), -1.25, 2.1, pi + jitter(-1.25, 2.1, 0.1)),
+				// parlour: High Victorian; crimson damask, gilt, rosewood, velvet, white marble, a sapphire carpet
+				rugAt(
+					1.8,
+					1.3,
+					persian('#1a3296', '#b01830', '#f0c860', '#d0a850', '#0c1438', 14),
+					1.3,
+					1.55
+				),
+				at(
+					marbleFireplace(
+						marbleWhite,
+						ceramic(
+							'#ffffff',
+							tiled(encaustic(2, '#2a2228', '#7a2a3a', '#c9a24a', '#e8dcc4'), 3, 1)
+						),
+						// story: the late master's portrait over the mantel, hanging crooked
+						crookedPortrait(0.3, 0.3)
+					),
+					1.9,
+					0.65
+				),
+				at(settee(0.95, fabric('#c08a2e'), wood(WOOD.rosewood)), 0.58, 1.25, pi / 2),
+				at(
+					wingback(fabric('#22387a'), wood(WOOD.rosewood)),
+					2.1,
+					1.35,
+					-pi / 2 - 0.5 + jitter(2.1, 1.35)
+				),
+				// story: spilt tea by the wingback
+				at(spiltTea(9), 1.62, 1.12, 0, F + 0.012),
+				at(clothTable(0.24, 0.4, fabric('#1f4a36'), fabric('#c9a24a')), 1.58, 2.15),
+				at(oilLamp('#c9a24a'), 1.58, 2.15, 0, F + 0.406),
+				at(piano(), -0.32, 1.95, pi / 2),
+				at(aspidistra(4, '#3f6e5a'), 2.25, 2.25),
+				at(birdcage(), 0.25, 2.28)
+			]);
 	root.add(merge(furniture));
 
-	const lamps: Lamp[] = [
-		{ at: [-2.22, F + 0.88, -0.42], scale: 1, distance: 2.8 },
-		{ at: [1.65, F + 0.62, -2.3], scale: 0.55, color: '#ffb08a', distance: 2.2 },
-		{ at: [-2.0, F + 0.2, 1.2], scale: 0.55, color: '#ff8a3a', distance: 1.6 },
-		{ at: [1.9, F + 0.2, 0.78], scale: 0.9, color: '#ff8a3a', distance: 2.2 },
-		{ at: [1.58, F + 0.62, 2.15], scale: 0.7, distance: 2.2 }
-	];
+	const lamps: Lamp[] = dress
+		? dress.lamps
+		: [
+				{ at: [-2.22, F + 0.88, -0.42], scale: 1, distance: 2.8 },
+				{ at: [1.65, F + 0.62, -2.3], scale: 0.55, color: '#ffb08a', distance: 2.2 },
+				{ at: [-2.0, F + 0.2, 1.2], scale: 0.55, color: '#ff8a3a', distance: 1.6 },
+				{ at: [1.9, F + 0.2, 0.78], scale: 0.9, color: '#ff8a3a', distance: 2.2 },
+				{ at: [1.58, F + 0.62, 2.15], scale: 0.7, distance: 2.2 }
+			];
 	return { root, walls: rigs, lamps, rooms: rs };
 };
 

@@ -26,6 +26,7 @@
 		updateCutaway
 	} from './board.ts';
 	import { buildHouse, disposeTree, F, roomAt } from './house.ts';
+	import { THEME } from './themes.ts';
 	import { disposeKit } from './kit.ts';
 	import { mergeStatic, unifyMaterials } from './merge.ts';
 	import { record, step } from './timing.ts';
@@ -37,7 +38,7 @@
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 	record('script start (ms since navigation)', performance.now());
-	const house = step('build house (geometry + canvas textures)', buildHouse);
+	const house = step('build house (geometry + canvas textures)', () => buildHouse(THEME.house));
 	// one mesh per material for everything static (walls stay separate: they fade one by one)
 	step('merge static meshes', () => {
 		mergeStatic(
@@ -309,7 +310,7 @@
 		position={l.at}
 		intensity={vibe.lamp.intensity * l.scale}
 		color={l.color ?? vibe.lamp.color}
-		distance={l.distance}
+		distance={l.distance * vibe.lamp.reach}
 		decay={2}
 	/>
 {/each}
