@@ -74,7 +74,7 @@ const bake = (parts: Object3D[], temp: BufferGeometry[], extra: Object3D[] = [])
 		if (m.isMesh) m.castShadow = false;
 	});
 	out.userData.owned = true;
-	out.add(...extra);
+	if (extra.length) out.add(...extra);
 	return out;
 };
 

@@ -10,6 +10,7 @@ import {
 	CircleGeometry,
 	Color,
 	DoubleSide,
+	FrontSide,
 	ExtrudeGeometry,
 	Group,
 	LatheGeometry,
@@ -77,7 +78,7 @@ export const fabric = (color: string, map?: Texture, twoSided = false): Material
 			sheen: look.sheen,
 			sheenRoughness: 0.55,
 			sheenColor: new Color(color).lerp(new Color('#ffffff'), 0.55),
-			side: twoSided ? DoubleSide : undefined
+			side: twoSided ? DoubleSide : FrontSide
 		})
 	);
 

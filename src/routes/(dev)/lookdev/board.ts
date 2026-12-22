@@ -241,6 +241,8 @@ export const updateCutaway = (
 		const low = (w.outer ? 0.22 : 0.14) / w.h;
 		w.content.scale.y =
 			mode === 'lower' || (mode === 'fold' && !w.outer) ? MathUtils.lerp(1, low, f) : 1;
+		// hung pieces (pictures, wreaths, windows) hide on a lowered wall instead of squashing flat
+		if (w.hung) w.hung.visible = w.content.scale.y > 0.85;
 		const xWall = mode === 'xray' ? MathUtils.lerp(1, xr.min, f) : 1;
 		patchWall(w).value = xWall;
 		const opacity = mode === 'fade' ? MathUtils.lerp(1, 0.15, f) : 1;
