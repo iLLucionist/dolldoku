@@ -619,18 +619,18 @@ const wren = (): Group => {
 			cap(HY, HR, gloss('#3a2416'), 0.3, 0.55, 1.05),
 			dot([0, HY + 0.015, -0.065], 0.032, gloss('#3a2416')),
 			// the picture hat: the widest disc on the board
-			piece(new CylinderGeometry(0.19, 0.186, 0.008, 44), gloss(BLACK), {
-				at: [0, hat, -0.008],
-				rot: [-0.12, 0, 0.08]
+			piece(new CylinderGeometry(0.175, 0.171, 0.008, 44), gloss(BLACK), {
+				at: [0, hat + 0.004, -0.03],
+				rot: [-0.6, 0, 0.08]
 			}),
 			piece(new SphereGeometry(0.055, 20, 8, 0, TAU, 0, Math.PI / 2), gloss(BLACK), {
-				at: [0, hat + 0.002, -0.01],
-				rot: [-0.12, 0, 0.08],
+				at: [0, hat + 0.006, -0.032],
+				rot: [-0.6, 0, 0.08],
 				scale: [1, 0.8, 1]
 			}),
 			piece(new TorusGeometry(0.054, 0.008, 6, 28), gloss(PURPLE), {
-				at: [0, hat + 0.006, -0.01],
-				rot: [Math.PI / 2 - 0.12, 0, 0.08]
+				at: [0, hat + 0.01, -0.032],
+				rot: [Math.PI / 2 - 0.6, 0, 0.08]
 			}),
 			piece(sphere(0.03, 12, 8), matte('#ece6f2'), {
 				at: [0.06, hat + 0.04, -0.06],
