@@ -2,7 +2,8 @@
  * SPIKE-002 round 4 (throwaway): the snow theme's canvas textures, all seeded (`rng`, never
  * `Math.random`): round logs with chinking, painted tongue-and-groove boards, tartan, flagstones,
  * fieldstone, a folk-art wallpaper with hearts and snowflakes, cotton-wool snow felt for the table,
- * a striped wool blanket, end grain, and a little snowy landscape for the walls.
+ * a striped wool blanket, end grain, a little snowy landscape for the walls, a glittering snow
+ * field for the table and the knit of the Christmas stockings.
  */
 import type { Texture } from 'three';
 import { paint, rng } from './textures.ts';
@@ -376,4 +377,92 @@ export const winterScene = (seed: number): Texture =>
 		g.fill();
 		g.fillStyle = '#ffd070';
 		g.fillRect(w * 0.56 + 10, h * 0.7 + 6, 7, 6);
+	});
+
+/**
+ * Fresh snow for the table: a bright blue-white field with soft drifts (blue in the hollows, white
+ * on the crests), wind ripples and a scatter of glitter specks that catch the light.
+ */
+export const snowField = (seed: number): Texture =>
+	paint(512, 512, (g, w, h) => {
+		const r = rng(seed);
+		g.fillStyle = '#eef3f9';
+		g.fillRect(0, 0, w, h);
+		// drifts: big soft blue hollows, then white crests over them
+		for (const [n, shade, a0, a1] of [
+			[40, '150,174,214', 0.16, 0.2],
+			[90, '255,255,255', 0.25, 0.3]
+		] as [number, string, number, number][])
+			for (let i = 0; i < n; i++) {
+				const rad = 24 + r() * 60;
+				const a = a0 + r() * a1;
+				wrapped(
+					w,
+					h,
+					(x, y) => {
+						const s = g.createRadialGradient(x, y, 0, x, y, rad);
+						s.addColorStop(0, `rgba(${shade},${a})`);
+						s.addColorStop(1, `rgba(${shade},0)`);
+						g.fillStyle = s;
+						g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+					},
+					r() * w,
+					r() * h
+				);
+			}
+		// wind ripples: faint long blue arcs
+		g.strokeStyle = 'rgba(140,165,210,0.14)';
+		g.lineWidth = 1.2;
+		for (let i = 0; i < 30; i++) {
+			const y0 = r() * h;
+			const ph = r() * TAU;
+			g.beginPath();
+			for (let x = 0; x <= w; x += 8) g.lineTo(x, y0 + Math.sin((x / w) * TAU * 2 + ph) * 6);
+			g.stroke();
+		}
+		// glitter: white and pale gold specks, a few with a soft halo
+		for (let i = 0; i < 700; i++) {
+			const x = r() * w;
+			const y = r() * h;
+			const t = r();
+			g.fillStyle = t < 0.75 ? '#ffffff' : t < 0.9 ? '#dbe8ff' : '#fff2c4';
+			g.fillRect(x, y, 1.4, 1.4);
+			if (t > 0.97) {
+				g.fillStyle = 'rgba(255,255,255,0.35)';
+				g.fillRect(x - 2, y + 0.2, 5.4, 1);
+				g.fillRect(x + 0.2, y - 2, 1, 5.4);
+			}
+		}
+	});
+
+/** A knitted stocking's fabric: a stocking-stitch V pattern in `ground` with bands of `stripe`. */
+export const knit = (ground: string, stripe: string): Texture =>
+	paint(64, 128, (g, w, h) => {
+		g.fillStyle = ground;
+		g.fillRect(0, 0, w, h);
+		for (const y of [18, 30, 92, 104]) {
+			g.fillStyle = stripe;
+			g.fillRect(0, y, w, 8);
+		}
+		// a row of little diamonds between the stripes
+		g.fillStyle = stripe;
+		for (let x = 4; x < w; x += 12) {
+			g.beginPath();
+			g.moveTo(x + 4, 56);
+			g.lineTo(x + 8, 64);
+			g.lineTo(x + 4, 72);
+			g.lineTo(x, 64);
+			g.fill();
+		}
+		// the stitches: rows of small Vs
+		g.strokeStyle = 'rgba(0,0,0,0.12)';
+		g.lineWidth = 1;
+		for (let y = 2; y < h; y += 4)
+			for (let x = 0; x < w; x += 4) {
+				g.beginPath();
+				g.moveTo(x, y);
+				g.lineTo(x + 2, y + 3);
+				g.lineTo(x + 4, y);
+				g.stroke();
+			}
 	});

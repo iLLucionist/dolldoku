@@ -1,9 +1,11 @@
 /**
- * SPIKE-002 round 4 (throwaway): canvas textures for the space-station theme, painted like a
- * model kit's decals and weathering: riveted wall panels with grime streaks, kick plates with
- * hazard stripes, quilted vinyl and vent grilles, deck floors (coin rubber, grating, carpet
- * tiles), glowing screens, a star chart and the starfield behind the portholes. All seeded
- * (`rng`), never `Math.random`.
+ * SPIKE-002 round 4 (throwaway): canvas textures for the aether-station theme (Victorian
+ * retro-futurism): riveted iron and brass hull plates, mahogany panelling with brass inlay, a
+ * stencilled cabin paper with gilt pinstripes, buttoned leather and louvred iron dados, a chequered
+ * tread-plate deck, enamel pressure-gauge faces (one cracked), a parchment star chart, engraved
+ * brass plaques, the starfield with its ringed planet behind the portholes, and the table: midnight
+ * velvet embroidered with stars under an engraved brass star map. All seeded (`rng`), never
+ * `Math.random`.
  */
 import type { Texture } from 'three';
 import { paint, rng } from './textures.ts';
@@ -19,195 +21,269 @@ export const shade = (hex: string, k: number): string => {
 	return `rgb(${r},${g},${b})`;
 };
 
-/** Soft grime blotches and a few light scuffs: the model-maker's weathering wash. */
-const weather = (g: Ctx, w: number, h: number, r: () => number, amount = 1): void => {
-	for (let i = 0; i < 10 * amount; i++) {
+/** Soft tarnish blotches: a well-kept ship, lightly worn. */
+const tarnish = (g: Ctx, w: number, h: number, r: () => number, amount = 1): void => {
+	for (let i = 0; i < 8 * amount; i++) {
 		const x = r() * w;
 		const y = r() * h;
-		const rad = 10 + r() * 40;
+		const rad = 12 + r() * 36;
 		const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-		grad.addColorStop(0, `rgba(20,16,12,${0.05 + r() * 0.07})`);
-		grad.addColorStop(1, 'rgba(20,16,12,0)');
+		grad.addColorStop(0, `rgba(30,20,10,${0.04 + r() * 0.06})`);
+		grad.addColorStop(1, 'rgba(30,20,10,0)');
 		g.fillStyle = grad;
 		g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
 	}
-	g.lineWidth = 0.8;
-	for (let i = 0; i < 6 * amount; i++) {
-		const x = r() * w;
-		const y = r() * h;
-		g.strokeStyle = `rgba(255,255,255,${0.08 + r() * 0.1})`;
-		g.beginPath();
-		g.moveTo(x, y);
-		g.lineTo(x + 6 + r() * 16, y + (r() - 0.5) * 5);
-		g.stroke();
-	}
 };
 
-/** A raised rivet with a highlight and a short grime streak running down from it. */
-const rivet = (g: Ctx, x: number, y: number, base: string, streak = true): void => {
-	if (streak) {
-		const grad = g.createLinearGradient(x, y, x, y + 18);
-		grad.addColorStop(0, 'rgba(60,40,24,0.22)');
-		grad.addColorStop(1, 'rgba(60,40,24,0)');
-		g.fillStyle = grad;
-		g.fillRect(x - 1.5, y, 3, 18);
-	}
-	g.fillStyle = shade(base, -0.45);
+/** A domed rivet head with a highlight. */
+const rivet = (g: Ctx, x: number, y: number, base: string, rad = 2.6): void => {
+	g.fillStyle = shade(base, -0.5);
 	g.beginPath();
-	g.arc(x + 0.8, y + 0.8, 2.6, 0, TAU);
+	g.arc(x + 0.8, y + 0.9, rad, 0, TAU);
 	g.fill();
-	g.fillStyle = shade(base, 0.25);
+	g.fillStyle = shade(base, 0.2);
 	g.beginPath();
-	g.arc(x, y, 2.3, 0, TAU);
+	g.arc(x, y, rad * 0.9, 0, TAU);
 	g.fill();
-	g.fillStyle = 'rgba(255,255,255,0.55)';
+	g.fillStyle = 'rgba(255,255,255,0.6)';
 	g.beginPath();
-	g.arc(x - 0.7, y - 0.7, 0.9, 0, TAU);
+	g.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.35, 0, TAU);
 	g.fill();
 };
 
-/** Diagonal hazard stripes in a rectangle. */
-const hazard = (
+/** A row of rivets from (x0, y0) to (x1, y1), `n` of them. */
+const rivets = (
+	g: Ctx,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	n: number,
+	base: string,
+	rad?: number
+): void => {
+	for (let i = 0; i < n; i++) {
+		const t = (i + 0.5) / n;
+		rivet(g, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, base, rad);
+	}
+};
+
+/**
+ * Riveted hull plates (one repeat = 0.5 world): two courses of plates with staggered butt joints,
+ * each plate catching the light a little differently, rivet rows along every seam, light tarnish.
+ * `band` paints a polished brass rubbing strip across the middle (continues round the room).
+ */
+export const plating = (
+	base: string,
+	seam: string,
+	rivetC: string,
+	seed: number,
+	band?: string
+): Texture =>
+	paint(256, 256, (g, w, h) => {
+		const r = rng(seed);
+		g.fillStyle = seam;
+		g.fillRect(0, 0, w, h);
+		for (let row = 0; row < 2; row++) {
+			const y = row * 128;
+			const off = row ? 64 : 0;
+			for (let c = -1; c < 2; c++) {
+				const x = c * 128 + off;
+				const grad = g.createLinearGradient(x, y, x + 128, y + 128);
+				const v = (r() - 0.5) * 0.14;
+				grad.addColorStop(0, shade(base, 0.08 + v));
+				grad.addColorStop(1, shade(base, -0.1 + v));
+				g.fillStyle = grad;
+				g.fillRect(x + 2, y + 2, 124, 124);
+				g.fillStyle = 'rgba(255,255,255,0.14)';
+				g.fillRect(x + 2, y + 2, 124, 1.5);
+				g.fillStyle = 'rgba(0,0,0,0.2)';
+				g.fillRect(x + 2, y + 124, 124, 2);
+				rivets(g, x + 2, y + 9, x + 126, y + 9, 8, rivetC);
+				rivets(g, x + 9, y + 18, x + 9, y + 118, 6, rivetC);
+			}
+		}
+		if (band) {
+			const grad = g.createLinearGradient(0, 104, 0, 124);
+			grad.addColorStop(0, shade(band, 0.35));
+			grad.addColorStop(0.5, band);
+			grad.addColorStop(1, shade(band, -0.4));
+			g.fillStyle = grad;
+			g.fillRect(0, 106, w, 16);
+			for (let x = 8; x < w; x += 32) rivet(g, x, 114, band, 2.2);
+		}
+		tarnish(g, w, h, r, 1);
+	});
+
+/** Wood grain streaks over a rectangle. */
+const grain = (
 	g: Ctx,
 	x: number,
 	y: number,
 	w: number,
 	h: number,
-	a = '#e8b020',
-	b = '#1c1a18'
+	dark: string,
+	r: () => number
 ): void => {
 	g.save();
 	g.beginPath();
 	g.rect(x, y, w, h);
 	g.clip();
-	g.fillStyle = a;
-	g.fillRect(x, y, w, h);
-	g.fillStyle = b;
-	const s = h * 0.9;
-	for (let k = -h; k < w + h; k += s * 2) {
+	g.strokeStyle = dark;
+	for (let i = 0; i < w / 4; i++) {
+		const gx = x + r() * w;
+		g.globalAlpha = 0.08 + r() * 0.16;
+		g.lineWidth = 0.6 + r() * 1.4;
 		g.beginPath();
-		g.moveTo(x + k, y + h);
-		g.lineTo(x + k + s, y + h);
-		g.lineTo(x + k + s + h, y);
-		g.lineTo(x + k + h, y);
-		g.fill();
+		for (let yy = y; yy <= y + h; yy += 8) g.lineTo(gx + Math.sin(yy * 0.03 + i) * 2.5, yy);
+		g.stroke();
 	}
 	g.restore();
-};
-
-/** A bevelled seam round a panel: light on the top-left edge, dark on the bottom-right. */
-const bevel = (g: Ctx, x: number, y: number, w: number, h: number, seam: string): void => {
-	g.fillStyle = seam;
-	g.fillRect(x, y, w, 3);
-	g.fillRect(x, y, 3, h);
-	g.fillStyle = 'rgba(255,255,255,0.16)';
-	g.fillRect(x + 3, y + 3, w - 3, 1.5);
-	g.fillRect(x + 3, y + 3, 1.5, h - 3);
-	g.fillStyle = 'rgba(0,0,0,0.18)';
-	g.fillRect(x + 3, y + h - 2, w - 3, 2);
-	g.fillRect(x + w - 2, y + 3, 2, h - 3);
+	g.globalAlpha = 1;
 };
 
 /**
- * Painted wall panels (one repeat = 0.5 world): a 2 × 2 grid of riveted plates, an accent stripe
- * running right across (so it continues round the room), a vent on one plate, grime and scuffs.
+ * Mahogany panelling (one repeat = 0.5 world): two raised panels side by side in a stile-and-rail
+ * frame, each panel ringed by a fine brass inlay line with a brass compass star at its centre.
  */
-export const hullPanels = (base: string, seam: string, accent: string, seed: number): Texture =>
+export const panelling = (woodC: string, inlay: string, seed: number): Texture =>
 	paint(256, 256, (g, w, h) => {
 		const r = rng(seed);
-		g.fillStyle = base;
+		g.fillStyle = shade(woodC, -0.15);
 		g.fillRect(0, 0, w, h);
-		const vent = Math.floor(r() * 4);
-		for (let i = 0; i < 2; i++)
-			for (let j = 0; j < 2; j++) {
-				const x = i * 128;
-				const y = j * 128;
-				g.fillStyle = shade(base, (r() - 0.5) * 0.12);
-				g.fillRect(x + 3, y + 3, 125, 125);
-				bevel(g, x, y, 128, 128, seam);
-				if (i * 2 + j === vent) {
-					// a louvred vent
-					for (let k = 0; k < 5; k++) {
-						g.fillStyle = shade(base, -0.55);
-						g.fillRect(x + 34, y + 70 + k * 9, 60, 4);
-						g.fillStyle = 'rgba(255,255,255,0.18)';
-						g.fillRect(x + 34, y + 74 + k * 9, 60, 1.2);
-					}
-				}
-				for (const [rx, ry] of [
-					[10, 10],
-					[118, 10],
-					[10, 118],
-					[118, 118],
-					[64, 10],
-					[64, 118]
-				])
-					rivet(g, x + rx, y + ry, base, ry < 64);
+		grain(g, 0, 0, w, h, shade(woodC, -0.6), r);
+		for (let i = 0; i < 2; i++) {
+			const x = i * 128 + 16;
+			const y = 16;
+			const pw = 96;
+			const ph = h - 32;
+			// the raised field: lit on its top-left bevel, shadowed bottom-right
+			g.fillStyle = 'rgba(0,0,0,0.35)';
+			g.fillRect(x + 2, y + 2, pw, ph);
+			g.fillStyle = woodC;
+			g.fillRect(x, y, pw, ph);
+			grain(g, x, y, pw, ph, shade(woodC, -0.55), r);
+			g.fillStyle = 'rgba(255,230,200,0.12)';
+			g.fillRect(x, y, pw, 3);
+			g.fillRect(x, y, 3, ph);
+			// the inlay line and its corner squares
+			g.strokeStyle = inlay;
+			g.lineWidth = 2;
+			g.strokeRect(x + 10, y + 10, pw - 20, ph - 20);
+			g.fillStyle = inlay;
+			for (const [cx, cy] of [
+				[x + 10, y + 10],
+				[x + pw - 10, y + 10],
+				[x + 10, y + ph - 10],
+				[x + pw - 10, y + ph - 10]
+			])
+				g.fillRect(cx - 3, cy - 3, 6, 6);
+			// an eight-point compass star
+			const [sx, sy] = [x + pw / 2, y + ph / 2];
+			g.beginPath();
+			for (let k = 0; k < 16; k++) {
+				const a = (k / 16) * TAU - Math.PI / 2;
+				const rad = k % 2 ? 4 : k % 4 ? 9 : 15;
+				g.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad);
 			}
-		// the accent stripe with a thin pinline
-		g.fillStyle = accent;
-		g.fillRect(0, 100, w, 14);
-		g.fillStyle = shade(accent, -0.35);
-		g.fillRect(0, 117, w, 2.5);
-		weather(g, w, h, r, 1);
+			g.closePath();
+			g.fill();
+		}
+		tarnish(g, w, h, r, 0.5);
 	});
 
-/** Kick-plate kinds for the dado band (one repeat = 0.3 world, the dado height). */
-export type Kick = 'hazard' | 'quilt' | 'grille';
-
 /**
- * The lower wall band, one repeat square and exactly the dado's height: a dark plate with a
- * hazard stripe above the skirting, padded quilted vinyl with buttons, or a ventilation grille.
+ * A stencilled cabin paper (one repeat = 0.5 world): pale enamel with paired gilt pinstripes and a
+ * powdering of small stencilled stars and crescent moons between them.
  */
-export const kickPlate = (kind: Kick, base: string, seed: number): Texture =>
+export const stencilled = (base: string, stripe: string, motif: string, seed: number): Texture =>
 	paint(256, 256, (g, w, h) => {
 		const r = rng(seed);
 		g.fillStyle = base;
 		g.fillRect(0, 0, w, h);
-		if (kind === 'hazard') {
-			bevel(g, 0, 0, w, 128, shade(base, -0.5));
-			bevel(g, 0, 128, w, 128, shade(base, -0.5));
-			hazard(g, 0, 132, w, 44);
-			for (const x of [16, 128, 240]) rivet(g, x, 16, base);
-		} else if (kind === 'quilt') {
-			// tufted vinyl: diamonds shaded toward their button
-			const s = 64;
-			for (let i = -1; i <= w / s; i++)
-				for (let j = -1; j <= h / s; j++) {
-					const cx = i * s + (j % 2 ? s / 2 : 0);
-					const cy = j * s * 0.5 + s / 2;
-					const grad = g.createRadialGradient(cx, cy - 8, 4, cx, cy, s * 0.6);
-					grad.addColorStop(0, shade(base, 0.22));
-					grad.addColorStop(1, shade(base, -0.25));
-					g.fillStyle = grad;
+		g.fillStyle = stripe;
+		for (const x of [0, 128]) {
+			g.fillRect(x + 4, 0, 2, h);
+			g.fillRect(x + 10, 0, 1, h);
+		}
+		g.fillStyle = motif;
+		for (let row = 0; row < 4; row++)
+			for (let c = 0; c < 2; c++) {
+				const x = c * 128 + 66;
+				const y = row * 64 + 32;
+				if ((row + c) % 2) {
 					g.beginPath();
-					g.moveTo(cx, cy - s / 2);
-					g.lineTo(cx + s / 2, cy);
-					g.lineTo(cx, cy + s / 2);
-					g.lineTo(cx - s / 2, cy);
+					g.arc(x, y, 9, 0, TAU);
 					g.fill();
-					g.fillStyle = shade(base, -0.5);
+					g.fillStyle = base;
 					g.beginPath();
-					g.arc(cx, cy + s / 2, 3, 0, TAU);
+					g.arc(x + 4, y - 3, 8, 0, TAU);
+					g.fill();
+					g.fillStyle = motif;
+				} else {
+					g.beginPath();
+					for (let k = 0; k < 10; k++) {
+						const a = (k / 10) * TAU - Math.PI / 2;
+						const rad = k % 2 ? 4 : 10;
+						g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+					}
 					g.fill();
 				}
-		} else {
-			bevel(g, 0, 0, w, h, shade(base, -0.5));
-			for (let k = 0; k < 11; k++) {
-				g.fillStyle = shade(base, -0.6);
-				g.fillRect(24, 20 + k * 20, w - 48, 9);
-				g.fillStyle = 'rgba(255,255,255,0.2)';
-				g.fillRect(24, 29 + k * 20, w - 48, 1.5);
 			}
-			for (const [x, y] of [
-				[12, 12],
-				[244, 12],
-				[12, 244],
-				[244, 244]
-			])
-				rivet(g, x, y, base, false);
+		// a few tiny dots of stars
+		for (let i = 0; i < 24; i++) {
+			g.globalAlpha = 0.6;
+			g.beginPath();
+			g.arc(r() * w, r() * h, 1.2, 0, TAU);
+			g.fill();
 		}
-		weather(g, w, h, r, 0.6);
+		g.globalAlpha = 1;
+	});
+
+/** Deep-buttoned leather for a padded dado (one repeat square, the dado's height). */
+export const buttoned = (base: string): Texture =>
+	paint(256, 256, (g, w, h) => {
+		g.fillStyle = base;
+		g.fillRect(0, 0, w, h);
+		const s = 64;
+		for (let i = -1; i <= w / s; i++)
+			for (let j = -1; j <= (h / s) * 2; j++) {
+				const cx = i * s + (j % 2 ? s / 2 : 0);
+				const cy = j * s * 0.5 + s / 2;
+				const grad = g.createRadialGradient(cx, cy - 6, 4, cx, cy, s * 0.6);
+				grad.addColorStop(0, shade(base, 0.25));
+				grad.addColorStop(1, shade(base, -0.3));
+				g.fillStyle = grad;
+				g.beginPath();
+				g.moveTo(cx, cy - s / 2);
+				g.lineTo(cx + s / 2, cy);
+				g.lineTo(cx, cy + s / 2);
+				g.lineTo(cx - s / 2, cy);
+				g.fill();
+				g.fillStyle = shade(base, -0.55);
+				g.beginPath();
+				g.arc(cx, cy + s / 2, 3.2, 0, TAU);
+				g.fill();
+			}
+	});
+
+/** A riveted iron dado (one repeat square, the dado's height): a plate with louvred vents. */
+export const louvred = (base: string, rivetC: string, seed: number): Texture =>
+	paint(256, 256, (g, w, h) => {
+		const r = rng(seed);
+		g.fillStyle = shade(base, -0.4);
+		g.fillRect(0, 0, w, h);
+		g.fillStyle = base;
+		g.fillRect(3, 3, w - 6, h - 6);
+		for (let k = 0; k < 8; k++) {
+			g.fillStyle = shade(base, -0.65);
+			g.fillRect(40, 54 + k * 20, w - 80, 9);
+			g.fillStyle = 'rgba(255,240,210,0.22)';
+			g.fillRect(40, 63 + k * 20, w - 80, 1.5);
+		}
+		rivets(g, 0, 18, w, 18, 8, rivetC, 3);
+		rivets(g, 0, h - 14, w, h - 14, 8, rivetC, 3);
+		tarnish(g, w, h, r, 0.8);
 	});
 
 /** A floor's colour map and greyscale bump map. */
@@ -219,8 +295,8 @@ const floor = (draw: (g: Ctx, w: number, bump: boolean) => void): Floor => ({
 	bump: paint(256, 256, (g, w) => draw(g, w, true), false)
 });
 
-/** Raised-coin rubber tiles, 2 × 2 per repeat, with worn seams. */
-export const coinRubber = (base: string, seed: number): Floor =>
+/** Chequer tread plate (raised lozenges in a herringbone), 2 × 2 plates a repeat with riveted seams. */
+export const treadPlate = (base: string, seed: number): Floor =>
 	floor((g, w, bump) => {
 		const r = rng(seed);
 		g.fillStyle = bump ? '#808080' : base;
@@ -232,309 +308,348 @@ export const coinRubber = (base: string, seed: number): Floor =>
 					g.fillStyle = shade(base, v);
 					g.fillRect(i * 128 + 2, j * 128 + 2, 124, 124);
 				}
-				for (let a = 0; a < 4; a++)
-					for (let b = 0; b < 4; b++) {
-						const x = i * 128 + 16 + a * 32;
-						const y = j * 128 + 16 + b * 32;
-						if (bump) {
-							g.fillStyle = '#d0d0d0';
-							g.beginPath();
-							g.arc(x, y, 8, 0, TAU);
-							g.fill();
-							continue;
-						}
-						g.fillStyle = shade(base, -0.35);
+				for (let a = 0; a < 8; a++)
+					for (let b = 0; b < 8; b++) {
+						const x = i * 128 + 8 + a * 16;
+						const y = j * 128 + 8 + b * 16;
+						const ang = (a + b) % 2 ? 0.8 : -0.8;
+						g.save();
+						g.translate(x, y);
+						g.rotate(ang);
+						g.fillStyle = bump ? '#e0e0e0' : shade(base, 0.22 + v);
 						g.beginPath();
-						g.arc(x + 1, y + 1.5, 8, 0, TAU);
+						g.ellipse(0, 0, 6, 1.6, 0, 0, TAU);
 						g.fill();
-						g.fillStyle = shade(base, 0.12 + v);
-						g.beginPath();
-						g.arc(x, y, 7.5, 0, TAU);
-						g.fill();
+						g.restore();
 					}
 				g.fillStyle = bump ? '#303030' : shade(base, -0.55);
 				g.fillRect(i * 128, j * 128, 128, 2);
 				g.fillRect(i * 128, j * 128, 2, 128);
-			}
-		if (!bump) weather(g, w, w, r, 0.8);
-	});
-
-/** A bar grating over a dark sump, with a drain spot. */
-export const grating = (base: string, seed: number): Floor =>
-	floor((g, w, bump) => {
-		const r = rng(seed);
-		g.fillStyle = bump ? '#202020' : '#0f1410';
-		g.fillRect(0, 0, w, w);
-		for (let k = 0; k < w; k += 16) {
-			g.fillStyle = bump ? '#e0e0e0' : base;
-			g.fillRect(k, 0, 5, w);
-			if (!bump) {
-				g.fillStyle = shade(base, 0.25);
-				g.fillRect(k, 0, 1.5, w);
-			}
-		}
-		for (let k = 0; k < w; k += 64) {
-			g.fillStyle = bump ? '#f0f0f0' : shade(base, -0.15);
-			g.fillRect(0, k, w, 6);
-		}
-		if (!bump) weather(g, w, w, r, 1);
-	});
-
-/** Carpet tiles, 4 × 4 per repeat, the pile turned a quarter on every other tile. */
-export const carpetTiles = (a: string, b: string, seed: number): Floor =>
-	floor((g, w, bump) => {
-		const r = rng(seed);
-		const s = w / 4;
-		for (let i = 0; i < 4; i++)
-			for (let j = 0; j < 4; j++) {
-				const turn = (i + j) % 2;
-				g.fillStyle = bump ? '#808080' : turn ? a : b;
-				g.fillRect(i * s, j * s, s, s);
-				for (let k = 0; k < s; k += 4) {
-					g.fillStyle = bump ? `rgba(255,255,255,0.25)` : 'rgba(0,0,0,0.08)';
-					if (turn) g.fillRect(i * s + k, j * s, 1.5, s);
-					else g.fillRect(i * s, j * s + k, s, 1.5);
+				if (!bump) {
+					rivets(g, i * 128 + 2, j * 128 + 6, i * 128 + 126, j * 128 + 6, 6, '#b08a4a', 2);
 				}
-				g.fillStyle = bump ? '#404040' : 'rgba(0,0,0,0.25)';
-				g.fillRect(i * s, j * s, s, 1);
-				g.fillRect(i * s, j * s, 1, s);
 			}
-		if (!bump) weather(g, w, w, r, 0.7);
+		if (!bump) tarnish(g, w, w, r, 1.2);
 	});
 
-/** Deep space for the portholes: nebula haze, a few hundred stars, a ringed planet's crescent. */
+/** Deep space for the portholes: nebula haze, a few hundred stars, a ringed planet. */
 export const starfield = (seed: number): Texture =>
 	paint(256, 256, (g, w, h) => {
 		const r = rng(seed);
-		g.fillStyle = '#03040b';
+		g.fillStyle = '#04050f';
 		g.fillRect(0, 0, w, h);
-		for (const c of ['90,60,160', '40,120,150', '150,50,110']) {
+		for (const c of ['70,60,160', '40,100,150', '160,90,60']) {
 			const x = r() * w;
 			const y = r() * h;
 			const rad = 60 + r() * 80;
 			const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-			grad.addColorStop(0, `rgba(${c},0.32)`);
+			grad.addColorStop(0, `rgba(${c},0.3)`);
 			grad.addColorStop(1, `rgba(${c},0)`);
 			g.fillStyle = grad;
 			g.fillRect(0, 0, w, h);
 		}
 		for (let i = 0; i < 260; i++) {
 			const t = r();
-			g.fillStyle = t < 0.15 ? '#ffd9a0' : t < 0.35 ? '#a8c8ff' : '#ffffff';
+			g.fillStyle = t < 0.2 ? '#ffd9a0' : t < 0.35 ? '#a8c8ff' : '#ffffff';
 			g.globalAlpha = 0.35 + r() * 0.65;
 			g.beginPath();
 			g.arc(r() * w, r() * h, 0.4 + r() * r() * 1.6, 0, TAU);
 			g.fill();
 		}
 		g.globalAlpha = 1;
-		g.strokeStyle = 'rgba(255,255,255,0.7)';
-		g.lineWidth = 1;
-		for (let i = 0; i < 5; i++) {
-			const x = r() * w;
-			const y = r() * h;
+		// the ringed planet, banded like Saturn, its ring passing in front
+		const [px, py] = [w * 0.6, h * 0.58];
+		const ringPath = (front: boolean): void => {
+			g.strokeStyle = 'rgba(240,215,170,0.85)';
+			g.lineWidth = 5;
 			g.beginPath();
-			g.moveTo(x - 5, y);
-			g.lineTo(x + 5, y);
-			g.moveTo(x, y - 5);
-			g.lineTo(x, y + 5);
+			g.ellipse(px, py, 78, 17, -0.3, front ? 0 : Math.PI, front ? Math.PI : TAU);
 			g.stroke();
-		}
-		// a ringed planet low in one corner
-		const px = w * 0.78;
-		const py = h * 0.8;
-		const grad = g.createRadialGradient(px - 14, py - 14, 4, px, py, 40);
-		grad.addColorStop(0, '#f0b070');
-		grad.addColorStop(0.7, '#a0502a');
+			g.strokeStyle = 'rgba(180,140,100,0.6)';
+			g.lineWidth = 2;
+			g.beginPath();
+			g.ellipse(px, py, 88, 20, -0.3, front ? 0 : Math.PI, front ? Math.PI : TAU);
+			g.stroke();
+		};
+		ringPath(false);
+		g.save();
+		g.beginPath();
+		g.arc(px, py, 44, 0, TAU);
+		g.clip();
+		const grad = g.createRadialGradient(px - 18, py - 18, 4, px, py, 48);
+		grad.addColorStop(0, '#f6d29a');
+		grad.addColorStop(0.65, '#b0703a');
 		grad.addColorStop(1, '#1a0c08');
 		g.fillStyle = grad;
-		g.beginPath();
-		g.arc(px, py, 34, 0, TAU);
-		g.fill();
-		g.strokeStyle = 'rgba(240,210,160,0.7)';
-		g.lineWidth = 3;
-		g.beginPath();
-		g.ellipse(px, py, 60, 12, -0.35, 0, TAU);
-		g.stroke();
+		g.fillRect(px - 50, py - 50, 100, 100);
+		g.globalAlpha = 0.25;
+		g.fillStyle = '#5a2a14';
+		for (const dy of [-18, -6, 10, 22]) g.fillRect(px - 50, py + dy, 100, 4);
+		g.restore();
+		g.globalAlpha = 1;
+		ringPath(true);
 	});
 
-/** What a screen shows. */
-export type Screen = 'radar' | 'bars' | 'text' | 'wave' | 'menu' | 'error';
-
-/** A small CRT screen (emissive): dark glass, phosphor content in `color`, scanlines. */
-export const screen = (kind: Screen, color: string, seed: number): Texture =>
-	paint(128, 96, (g, w, h) => {
+/**
+ * An enamel pressure-gauge face: ivory dial, black ticks and numerals, a red zone; `cracked`
+ * puts the needle hard into the red and a starburst crack across the glass.
+ */
+export const gaugeFace = (seed: number, cracked = false): Texture =>
+	paint(128, 128, (g, w) => {
 		const r = rng(seed);
-		g.fillStyle = kind === 'error' ? '#2a0606' : '#040a08';
-		g.fillRect(0, 0, w, h);
-		g.strokeStyle = color;
-		g.fillStyle = color;
-		g.lineWidth = 1.5;
-		if (kind === 'radar') {
-			for (const rad of [12, 24, 36, 46]) {
-				g.globalAlpha = 0.6;
-				g.beginPath();
-				g.arc(w / 2, h / 2, rad, 0, TAU);
-				g.stroke();
-			}
-			g.globalAlpha = 0.35;
+		const c = w / 2;
+		g.fillStyle = '#2a1a0c';
+		g.fillRect(0, 0, w, w);
+		g.fillStyle = '#f4ead2';
+		g.beginPath();
+		g.arc(c, c, 60, 0, TAU);
+		g.fill();
+		const a0 = Math.PI * 0.75;
+		const span = Math.PI * 1.5;
+		g.strokeStyle = '#c42a1a';
+		g.lineWidth = 9;
+		g.beginPath();
+		g.arc(c, c, 46, a0 + span * 0.75, a0 + span);
+		g.stroke();
+		g.strokeStyle = '#1a1410';
+		for (let k = 0; k <= 20; k++) {
+			const a = a0 + (k / 20) * span;
+			const long = k % 5 === 0;
+			g.lineWidth = long ? 2.5 : 1.2;
 			g.beginPath();
-			g.moveTo(w / 2, h / 2);
-			g.arc(w / 2, h / 2, 46, -0.9, -0.2);
-			g.fill();
-			g.globalAlpha = 1;
-			for (let i = 0; i < 5; i++) {
-				g.beginPath();
-				g.arc(w / 2 + (r() - 0.5) * 80, h / 2 + (r() - 0.5) * 80, 2.2, 0, TAU);
-				g.fill();
-			}
-		} else if (kind === 'bars') {
-			for (let i = 0; i < 9; i++) {
-				const bh = 10 + r() * 60;
-				g.globalAlpha = 0.85;
-				g.fillRect(10 + i * 12, h - 10 - bh, 8, bh);
-			}
-		} else if (kind === 'wave') {
-			g.beginPath();
-			for (let x = 0; x < w; x += 2)
-				g.lineTo(x, h / 2 + Math.sin(x * 0.12 + seed) * 18 * Math.sin(x * 0.02));
+			g.moveTo(c + Math.cos(a) * (long ? 38 : 43), c + Math.sin(a) * (long ? 38 : 43));
+			g.lineTo(c + Math.cos(a) * 52, c + Math.sin(a) * 52);
 			g.stroke();
-			g.globalAlpha = 0.3;
-			for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h);
-		} else if (kind === 'error') {
-			g.fillStyle = '#ff4a3a';
-			g.font = 'bold 20px monospace';
-			g.fillText('!! ERR', 20, 40);
-			g.fillRect(14, 54, 100, 6);
-			// the crack: jagged white lines from a strike point
-			g.strokeStyle = 'rgba(255,255,255,0.85)';
-			g.lineWidth = 1.2;
-			for (let k = 0; k < 7; k++) {
-				let [x, y] = [84, 30];
+		}
+		const v = cracked ? 0.97 : 0.3 + r() * 0.35;
+		const na = a0 + v * span;
+		g.strokeStyle = '#111';
+		g.lineWidth = 3;
+		g.beginPath();
+		g.moveTo(c - Math.cos(na) * 8, c - Math.sin(na) * 8);
+		g.lineTo(c + Math.cos(na) * 46, c + Math.sin(na) * 46);
+		g.stroke();
+		g.fillStyle = '#b08a3a';
+		g.beginPath();
+		g.arc(c, c, 5, 0, TAU);
+		g.fill();
+		if (cracked) {
+			g.strokeStyle = 'rgba(255,255,255,0.9)';
+			g.lineWidth = 1.3;
+			const [sx, sy] = [c - 16, c - 20];
+			for (let k = 0; k < 9; k++) {
+				let [x, y] = [sx, sy];
+				const a = (k / 9) * TAU + r() * 0.5;
 				g.beginPath();
 				g.moveTo(x, y);
-				const a = (k / 7) * TAU + r();
-				for (let s = 0; s < 4; s++) {
-					x += Math.cos(a + (r() - 0.5)) * 14;
-					y += Math.sin(a + (r() - 0.5)) * 14;
+				for (let s = 0; s < 5; s++) {
+					x += Math.cos(a + (r() - 0.5) * 0.8) * 11;
+					y += Math.sin(a + (r() - 0.5) * 0.8) * 11;
 					g.lineTo(x, y);
 				}
 				g.stroke();
 			}
-		} else {
-			// text or a menu: rows of glyph blocks
-			const rows = kind === 'menu' ? 5 : 8;
-			for (let row = 0; row < rows; row++) {
-				let x = 8;
-				const y = 10 + row * ((h - 16) / rows);
-				g.globalAlpha = row === 1 && kind === 'menu' ? 1 : 0.75;
-				while (x < w - 12) {
-					const lw = 4 + r() * 18;
-					g.fillRect(x, y, lw, kind === 'menu' ? 7 : 4);
-					x += lw + 4;
-				}
-				if (kind === 'menu') {
-					g.fillStyle = '#ffd060';
-					g.fillRect(w - 26, y, 18, 7);
-					g.fillStyle = color;
-				}
+		}
+	});
+
+/** A parchment star chart: foxed paper, a coordinate grid, constellations joined up, a compass rose. */
+export const starChart = (seed: number): Texture =>
+	paint(256, 192, (g, w, h) => {
+		const r = rng(seed);
+		g.fillStyle = '#e8d6aa';
+		g.fillRect(0, 0, w, h);
+		for (let i = 0; i < 14; i++) {
+			const x = r() * w;
+			const y = r() * h;
+			const rad = 8 + r() * 30;
+			const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+			grad.addColorStop(0, 'rgba(140,90,40,0.16)');
+			grad.addColorStop(1, 'rgba(140,90,40,0)');
+			g.fillStyle = grad;
+			g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+		}
+		g.strokeStyle = 'rgba(80,50,30,0.35)';
+		g.lineWidth = 1;
+		for (const rad of [30, 60, 90, 120]) {
+			g.beginPath();
+			g.arc(w * 0.45, h * 0.55, rad, 0, TAU);
+			g.stroke();
+		}
+		for (let k = 0; k < 12; k++) {
+			const a = (k / 12) * TAU;
+			g.beginPath();
+			g.moveTo(w * 0.45, h * 0.55);
+			g.lineTo(w * 0.45 + Math.cos(a) * 140, h * 0.55 + Math.sin(a) * 140);
+			g.stroke();
+		}
+		// constellations: stars joined by fine ink lines
+		for (let c = 0; c < 5; c++) {
+			const pts: [number, number][] = [];
+			let [x, y] = [20 + r() * (w - 40), 20 + r() * (h - 40)];
+			for (let s = 0; s < 4 + Math.floor(r() * 3); s++) {
+				pts.push([x, y]);
+				x += (r() - 0.5) * 50;
+				y += (r() - 0.5) * 40;
+			}
+			g.strokeStyle = 'rgba(40,40,90,0.7)';
+			g.beginPath();
+			for (const p of pts) g.lineTo(...p);
+			g.stroke();
+			g.fillStyle = '#1e2a5a';
+			for (const [px, py] of pts) {
+				g.beginPath();
+				g.arc(px, py, 1.8 + r() * 2, 0, TAU);
+				g.fill();
 			}
 		}
-		g.globalAlpha = 1;
-		// scanlines and a curved-glass sheen
-		g.fillStyle = 'rgba(0,0,0,0.3)';
-		for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
-		const grad = g.createLinearGradient(0, 0, w, h);
-		grad.addColorStop(0, 'rgba(255,255,255,0.1)');
-		grad.addColorStop(0.4, 'rgba(255,255,255,0)');
-		g.fillStyle = grad;
-		g.fillRect(0, 0, w, h);
-	});
-
-/** A glowing star chart: a grid, orbit rings round a sun, planets, a plotted course. */
-export const starChart = (seed: number): Texture =>
-	paint(256, 160, (g, w, h) => {
-		const r = rng(seed);
-		g.fillStyle = '#06122a';
-		g.fillRect(0, 0, w, h);
-		g.strokeStyle = 'rgba(90,160,255,0.25)';
-		g.lineWidth = 1;
-		for (let x = 0; x < w; x += 16) g.strokeRect(x, 0, 0.5, h);
-		for (let y = 0; y < h; y += 16) g.strokeRect(0, y, w, 0.5);
-		const [cx, cy] = [w * 0.38, h * 0.55];
-		g.strokeStyle = 'rgba(140,210,255,0.7)';
-		for (const rad of [22, 40, 58, 80, 104]) {
-			g.beginPath();
-			g.ellipse(cx, cy, rad, rad * 0.55, -0.2, 0, TAU);
-			g.stroke();
-		}
-		g.fillStyle = '#ffd070';
+		// a red plotted course and a little compass rose
+		g.strokeStyle = '#a02a1a';
+		g.setLineDash([4, 3]);
+		g.lineWidth = 1.5;
 		g.beginPath();
-		g.arc(cx, cy, 6, 0, TAU);
-		g.fill();
-		const planets: [number, number][] = [];
-		for (const rad of [22, 40, 58, 80, 104]) {
-			const a = r() * TAU;
-			const p: [number, number] = [
-				cx + Math.cos(a) * rad * Math.cos(-0.2) - Math.sin(a) * rad * 0.55 * Math.sin(-0.2),
-				cy + Math.cos(a) * rad * Math.sin(-0.2) + Math.sin(a) * rad * 0.55 * Math.cos(-0.2)
-			];
-			planets.push(p);
-			g.fillStyle = ['#7ad0ff', '#ff9a6a', '#9aff9a', '#e0a0ff', '#ffe08a'][planets.length - 1];
-			g.beginPath();
-			g.arc(p[0], p[1], 2.5 + r() * 2.5, 0, TAU);
-			g.fill();
-		}
-		// the course: a dashed line between two planets and out to a far marker
-		g.strokeStyle = '#ff6a4a';
-		g.setLineDash([5, 4]);
-		g.lineWidth = 1.6;
-		g.beginPath();
-		g.moveTo(...planets[1]);
-		g.lineTo(...planets[3]);
-		g.lineTo(w * 0.9, h * 0.2);
+		g.moveTo(w * 0.1, h * 0.8);
+		g.quadraticCurveTo(w * 0.5, h * 0.2, w * 0.9, h * 0.35);
 		g.stroke();
 		g.setLineDash([]);
-		g.strokeRect(w * 0.9 - 5, h * 0.2 - 5, 10, 10);
-		g.fillStyle = 'rgba(140,210,255,0.8)';
-		for (let i = 0; i < 6; i++) g.fillRect(w * 0.72, h * 0.62 + i * 8, 24 + r() * 30, 3);
+		g.fillStyle = '#5a3a1a';
+		const [cx, cy] = [w * 0.86, h * 0.8];
+		g.beginPath();
+		for (let k = 0; k < 16; k++) {
+			const a = (k / 16) * TAU - Math.PI / 2;
+			const rad = k % 2 ? 3 : k % 4 ? 8 : 16;
+			g.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+		}
+		g.fill();
 	});
 
-/** A cutting mat: the green self-healing kind with a fine grid, every fifth line heavier. */
-export const cuttingMat = (): Texture =>
-	paint(256, 256, (g, w) => {
-		g.fillStyle = '#2f5a48';
-		g.fillRect(0, 0, w, w);
-		for (let i = 0; i <= 20; i++) {
-			const x = (i / 20) * w;
-			g.fillStyle = i % 5 ? 'rgba(220,240,230,0.28)' : 'rgba(240,250,240,0.6)';
-			const lw = i % 5 ? 0.8 : 1.6;
-			g.fillRect(x, 0, lw, w);
-			g.fillRect(0, x, w, lw);
+/** Midnight velvet embroidered with small gold stars and the odd constellation (the table). */
+export const velvetStars = (seed: number): Texture =>
+	paint(256, 256, (g, w, h) => {
+		const r = rng(seed);
+		g.fillStyle = '#141a3a';
+		g.fillRect(0, 0, w, h);
+		for (let i = 0; i < 1800; i++) {
+			g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(120,130,200,0.06)';
+			g.fillRect(r() * w, r() * h, 2, 2);
 		}
-		// a few healed knife scores
-		const r = rng(808);
-		g.strokeStyle = 'rgba(255,255,255,0.12)';
-		for (let i = 0; i < 8; i++) {
-			const x = r() * w;
-			const y = r() * w;
+		g.fillStyle = '#d8b25a';
+		for (let i = 0; i < 9; i++) {
+			const [x, y] = [r() * w, r() * h];
+			const big = r() < 0.4;
 			g.beginPath();
-			g.moveTo(x, y);
-			g.lineTo(x + (r() - 0.5) * 120, y + (r() - 0.5) * 120);
+			for (let k = 0; k < 10; k++) {
+				const a = (k / 10) * TAU - Math.PI / 2;
+				const rad = k % 2 ? (big ? 2.5 : 1.5) : big ? 6 : 3.5;
+				g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+			}
+			g.fill();
+		}
+		g.fillStyle = 'rgba(230,210,160,0.7)';
+		for (let i = 0; i < 40; i++) {
+			g.beginPath();
+			g.arc(r() * w, r() * h, 0.8, 0, TAU);
+			g.fill();
+		}
+	});
+
+/**
+ * An engraved brass star map (the instrument tray the house stands on): concentric declination
+ * circles, hour lines, a zodiac band of ticks, constellations, all cut in dark lines on brass.
+ */
+export const engravedMap = (seed: number): Texture =>
+	paint(512, 512, (g, w, h) => {
+		const r = rng(seed);
+		const grad = g.createRadialGradient(w * 0.4, h * 0.4, 20, w / 2, h / 2, w * 0.7);
+		grad.addColorStop(0, '#e2bd6a');
+		grad.addColorStop(1, '#9a7230');
+		g.fillStyle = grad;
+		g.fillRect(0, 0, w, h);
+		const [cx, cy] = [w / 2, h / 2];
+		g.strokeStyle = 'rgba(50,30,10,0.75)';
+		g.lineWidth = 1.5;
+		for (const rad of [60, 120, 180, 230, 244]) {
+			g.beginPath();
+			g.arc(cx, cy, rad, 0, TAU);
 			g.stroke();
 		}
+		g.lineWidth = 1;
+		for (let k = 0; k < 24; k++) {
+			const a = (k / 24) * TAU;
+			g.beginPath();
+			g.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60);
+			g.lineTo(cx + Math.cos(a) * 230, cy + Math.sin(a) * 230);
+			g.stroke();
+		}
+		for (let k = 0; k < 120; k++) {
+			const a = (k / 120) * TAU;
+			const l = k % 10 ? 6 : 14;
+			g.beginPath();
+			g.moveTo(cx + Math.cos(a) * 230, cy + Math.sin(a) * 230);
+			g.lineTo(cx + Math.cos(a) * (230 + l), cy + Math.sin(a) * (230 + l));
+			g.stroke();
+		}
+		g.fillStyle = 'rgba(50,30,10,0.85)';
+		for (let c = 0; c < 14; c++) {
+			let [x, y] = [40 + r() * (w - 80), 40 + r() * (h - 80)];
+			g.beginPath();
+			for (let s = 0; s < 4; s++) {
+				g.lineTo(x, y);
+				g.fillRect(x - 2.5, y - 2.5, 5, 5);
+				x += (r() - 0.5) * 70;
+				y += (r() - 0.5) * 70;
+			}
+			g.stroke();
+		}
+		// the bright engraved edges catch the light
+		g.strokeStyle = 'rgba(255,240,200,0.3)';
+		g.beginPath();
+		g.arc(cx + 1, cy + 1, 180, 0, TAU);
+		g.stroke();
 	});
 
-/** A small enamel sign: white lettering on a coloured plate with a border. */
-export const sign = (text: string, bg: string, fg = '#f4efe2'): Texture =>
+/** An engraved brass nameplate: dark serif lettering on brass, a double border and four screws. */
+export const plaque = (text: string): Texture =>
 	paint(256, 64, (g, w, h) => {
-		g.fillStyle = bg;
+		const grad = g.createLinearGradient(0, 0, 0, h);
+		grad.addColorStop(0, '#f0d08a');
+		grad.addColorStop(0.5, '#c9a04a');
+		grad.addColorStop(1, '#8a6a2a');
+		g.fillStyle = grad;
 		g.fillRect(0, 0, w, h);
-		g.strokeStyle = fg;
-		g.lineWidth = 3;
-		g.strokeRect(5, 5, w - 10, h - 10);
-		g.fillStyle = fg;
-		g.font = 'bold 30px sans-serif';
+		g.strokeStyle = '#3a2410';
+		g.lineWidth = 2;
+		g.strokeRect(6, 6, w - 12, h - 12);
+		g.lineWidth = 1;
+		g.strokeRect(10, 10, w - 20, h - 20);
+		g.fillStyle = '#2a1808';
+		for (const [x, y] of [
+			[16, 16],
+			[w - 16, 16],
+			[16, h - 16],
+			[w - 16, h - 16]
+		]) {
+			g.beginPath();
+			g.arc(x, y, 3, 0, TAU);
+			g.fill();
+		}
+		g.font = 'bold 26px Georgia, serif';
 		g.textAlign = 'center';
 		g.textBaseline = 'middle';
 		g.fillText(text, w / 2, h / 2 + 1);
+	});
+
+/** A soot scorch: black at the centre fading out (alpha), for a burst pipe's blast mark. */
+export const scorch = (seed: number): Texture =>
+	paint(128, 128, (g, w) => {
+		const r = rng(seed);
+		for (let i = 0; i < 7; i++) {
+			const x = w / 2 + (r() - 0.5) * 30;
+			const y = w / 2 + (r() - 0.5) * 30;
+			const rad = 20 + r() * 40;
+			const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+			grad.addColorStop(0, 'rgba(20,12,8,0.55)');
+			grad.addColorStop(1, 'rgba(20,12,8,0)');
+			g.fillStyle = grad;
+			g.fillRect(0, 0, w, w);
+		}
 	});

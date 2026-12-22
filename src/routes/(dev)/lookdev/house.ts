@@ -131,6 +131,8 @@ export type RoomDef = {
 export type WallRig = {
 	pivot: Group;
 	content: Group;
+	/** What hangs on the wall; hidden while the wall is lowered. */
+	hung?: Group;
 	mats: Material[];
 	n: V2;
 	outer: boolean;
@@ -323,8 +325,9 @@ export type Exterior = {
 	cap?: Material;
 	/** Wall heights (outer 1.5, interior 0.95 by default); a garden uses low hedges or fences. */
 	heights?: { outer: number; inner: number };
-	/** Snow lying on top of every wall, as a soft mound in this material. */
+	/** Snow lying on top of the outer walls, as a soft mound in this material (interior walls too with `snowCapInner`, e.g. a garden). */
 	snowCap?: Material;
+	snowCapInner?: boolean;
 };
 
 const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
@@ -415,7 +418,7 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 			content.add(
 				block([b - a + 0.02, 0.03, t + 0.04], cap, [(a + b) / 2, h - 0.012, t / 2], 0.01)
 			);
-		if (v1 === h && ext?.snowCap)
+		if (v1 === h && ext?.snowCap && (s.outer || ext.snowCapInner))
 			content.add(
 				mesh(
 					puffy(b - a + 0.03, 0.05, t + 0.07, 0.02, 0.8),
@@ -521,13 +524,18 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 		);
 	}
 
+	// Hangings (pictures, windows, wreaths) go in their own group: when the wall lowers in the
+	// cutaway they hide instead of being squashed flat with it.
+	const hung = new Group();
 	for (const { o, along, y, side = 1, out = 0 } of s.hang ?? []) {
 		o.position.set(u(along), y, side > 0 ? t + out : -out);
 		o.rotation.y = side > 0 ? 0 : Math.PI;
-		content.add(o);
+		hung.add(o);
 	}
 	const baked = merge(content);
 	pivot.add(baked);
+	const hungBaked = hung.children.length ? merge(hung) : undefined;
+	if (hungBaked) pivot.add(hungBaked);
 	// own materials per wall so fading one doesn't fade the others
 	const mats: Material[] = [];
 	pivot.traverse((o) => {
@@ -540,7 +548,7 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 		const m = o.material as Material | Material[];
 		o.material = Array.isArray(m) ? m.map(own) : own(m);
 	});
-	return { pivot, content: baked, mats, n: s.n, outer: s.outer, h };
+	return { pivot, content: baked, hung: hungBaked, mats, n: s.n, outer: s.outer, h };
 };
 
 /** Places a piece at floor point (x, z) with a y rotation. */

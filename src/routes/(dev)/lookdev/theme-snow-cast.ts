@@ -1,17 +1,26 @@
 /**
- * SPIKE-002 round 4 (throwaway): the six suspects dressed for a Christmas ski lodge, on the same
+ * SPIKE-002 round 4 (throwaway): the six suspects dressed for Christmas at the lodge, on the same
  * turned-figure prototype as the Victorian set (figures.ts: base, turned body, big painted head,
  * two arms, one hand-held prop). Same ids, names and signature colours; only the dressing changes.
  *
  * The silhouette rule carries over, outline for outline, so each still reads from the front and
- * from straight above: Ashby's fur ushanka with its ear flaps tied out is a bar across his
- * shoulders and a snow shovel trails behind his hip; Wren's felt picture hat with a fur crown is the
- * widest disc and she holds a present up by her face; Pell is bare-headed (only earmuffs) and tall,
- * holding a tray of cocoa out in front; Hartley is small in a bobble hat with a lantern raised on a
- * pole; Finch's striped stocking cap is the tallest point with a first-aid bag at his side; Bramble
- * is the roundest, in a puffer and a fur hat, with a candy cane held across her front.
+ * from straight above: Ashby's fur ushanka (holly in the flap) with its ear flaps tied out is a bar
+ * across his shoulders and a snow shovel trails behind his hip; Wren's felt picture hat with a fur
+ * crown is the widest disc and she holds a present up by her face; Pell is bare-headed (only
+ * earmuffs) and tall, holding a tray of cocoa out in front; Hartley is small in a bobble hat with
+ * the carol singers' gold star raised on a pole; Finch's striped stocking cap is the tallest point
+ * with a first-aid bag at his side; Bramble is the roundest, in a puffer and a fur hat, with a candy
+ * cane held across her front.
  */
-import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
+import {
+	CylinderGeometry,
+	ExtrudeGeometry,
+	type Group,
+	Shape,
+	SphereGeometry,
+	TorusGeometry,
+	Vector2
+} from 'three';
 import { lathe, limb, type Profile, sphere, type V3 } from './dolls.ts';
 import {
 	arm,
@@ -55,6 +64,20 @@ const stripes = (a: V3, b: V3, r: number, n: number, c1: string, c2: string): Pa
 		];
 		return piece(limb(p(i / n), p((i + 1) / n), r, r, 12), gloss(i % 2 ? c2 : c1));
 	});
+
+/** A five-pointed star `t` thick in the xy plane (outer radius `R`, inner `r`), centred on the origin. */
+const starGeometry = (R: number, r: number, t: number): ExtrudeGeometry => {
+	const s = new Shape(
+		Array.from({ length: 10 }, (_, i) => {
+			const a = Math.PI / 2 + (i / 10) * TAU;
+			const k = i % 2 ? r : R;
+			return new Vector2(Math.cos(a) * k, Math.sin(a) * k);
+		})
+	);
+	const g = new ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+	g.translate(0, 0, -t / 2);
+	return g;
+};
 
 /** A cocoa mug with a dollop of cream, standing on `at`. */
 const mug = (at: V3, color: string): Part[] => [
@@ -171,7 +194,18 @@ const ashby = (): Group => {
 			piece(box(0.022, 0.022, 0.006, 0.002), metal(BRASS), {
 				at: [0, HY + 0.075, 0.092],
 				rot: [-0.35, 0, Math.PI / 4]
-			})
+			}),
+			// a sprig of holly tucked into the flap
+			...[0, 1].map((i) =>
+				piece(sphere(0.022, 10, 6), gloss(HOLLY), {
+					at: [0.035 + i * 0.016, HY + 0.08, 0.086],
+					rot: [0.3, 0, 0.5 - i * 1.1],
+					scale: [1.5, 0.55, 0.25]
+				})
+			),
+			...[0, 1, 2].map((i) =>
+				dot([0.03 + (i % 2) * 0.01, HY + 0.07 + i * 0.006, 0.096], 0.008, gloss(BERRY))
+			)
 		],
 		{
 			skin: SKIN,
@@ -387,7 +421,7 @@ const pell = (): Group => {
 	);
 };
 
-/** Miss Hartley: small and young, a teal knitted coat dress flecked with snowflakes, white mittens, auburn plaits, a bobble hat, a lantern raised on a pole. */
+/** Miss Hartley: small and young, a teal knitted coat dress flecked with snowflakes, white mittens, auburn plaits, a bobble hat, the carol singers' gold star raised on a pole. */
 const hartley = (): Group => {
 	const TEAL = '#1f8f86';
 	const AUBURN = '#9a3f1c';
@@ -412,7 +446,6 @@ const hartley = (): Group => {
 	const HY = 0.405;
 	const HR = 0.07;
 	const tip: V3 = [0.16, 0.6, 0.07];
-	const lamp: V3 = [tip[0] + 0.012, tip[1] - 0.07, tip[2]];
 	return figure(
 		TEAL,
 		[
@@ -444,7 +477,7 @@ const hartley = (): Group => {
 				gloss(TEAL),
 				matte(FUR)
 			),
-			// right arm raised with the lantern on its pole
+			// right arm raised with the carol singers' star on its pole
 			...arm(
 				[0.068, 0.322, 0],
 				[0.112, 0.37, 0.03],
@@ -454,30 +487,20 @@ const hartley = (): Group => {
 				matte(FUR)
 			),
 			piece(limb([0.115, 0.41, 0.048], tip, 0.0065, 0.0055, 8), gloss('#3a2014')),
-			piece(new TorusGeometry(0.012, 0.0025, 4, 10), metal(BRASS), {
-				at: [tip[0] + 0.006, tip[1] - 0.008, tip[2]]
+			// a big gold star tilted back a little (so it shows from above too), red and white ribbons
+			piece(starGeometry(0.058, 0.025, 0.012), metal(BRASS), {
+				at: [tip[0], tip[1] + 0.045, tip[2]],
+				rot: [-0.5, 0, 0]
 			}),
-			piece(
-				lathe(
-					[
-						[0, 0],
-						[0.026, 0],
-						[0.026, 0.008],
-						[0.022, 0.01],
-						[0.024, 0.05],
-						[0.028, 0.052],
-						[0.012, 0.068],
-						[0, 0.07]
-					],
-					12
-				),
-				metal(BRASS),
-				{ at: [lamp[0], lamp[1] - 0.035, lamp[2]] }
+			piece(sphere(0.014, 10, 8), gloss('#ffd27a'), {
+				at: [tip[0], tip[1] + 0.045, tip[2] + 0.01]
+			}),
+			...[-1, 1].map((s) =>
+				piece(box(0.008, 0.07, 0.003, 0.001), gloss(s < 0 ? BERRY : WHITE), {
+					at: [tip[0] + s * 0.01, tip[1] - 0.03, tip[2] + 0.004],
+					rot: [0, 0, s * 0.25]
+				})
 			),
-			piece(sphere(0.022, 12, 8), gloss('#ffd27a'), {
-				at: [lamp[0], lamp[1] - 0.006, lamp[2]],
-				scale: [1, 1.15, 1]
-			}),
 			...head(HY, HR, '#f1c7a5'),
 			cap(HY, HR, gloss(AUBURN), 0.35, 0.55, 1.06),
 			// plaits with ribbon ends

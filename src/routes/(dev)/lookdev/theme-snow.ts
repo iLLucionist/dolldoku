@@ -1,22 +1,31 @@
 /**
- * SPIKE-002 round 4 (throwaway): the snow theme, a Christmas ski lodge. Same house, same board,
- * same figure prototype and the same photographed-miniature light as the Victorian manor; only the
- * dressing changes. The four rooms alternate dark and light on the diagonal, and each has its own
- * hue, so neighbours differ in hue and value even from straight above:
- * - GREAT HALL (dark, warm): honey log walls over a fieldstone dado, wide dark pine boards, a red
- *   tartan rug, a fieldstone hearth with a fire, stockings and antlers, a decorated tree, leather
- *   club chairs, a polar-bear rug.
- * - BUNKROOM (light, cool): powder-blue boards over a natural pine dado, pale birch boards, a blue
- *   braided rug, a log bunk bed and a cot under patchwork quilts, a steamer trunk, wool blankets.
- * - KITCHEN (light, warm): cream folk paper with red hearts and snowflakes over a falu-red board
- *   dado, pale flagstones, a black cookstove, a painted dresser, a pine table with a gingerbread house.
- * - SKI ROOM (dark, cool): bottle-green tartan over dark stained boards, slate flagstones, skis and
- *   poles on the wall, parkas on pegs, boots under a bench, a toboggan, a woodpile.
- * The house stands on a table under cotton-wool snow felt with snowy firs around it.
- * Story props (two per room, after the Nutshell Studies): spilt cocoa by a club chair and a smashed
- * bauble with a present torn open under the tree; a burst pillow and an overturned milking stool;
- * the gingerbread house caved in and a dropped plate of biscuits; a snapped ski pole and meltwater
- * with wet boot prints leading to the kitchen.
+ * SPIKE-002 round 4 (throwaway): the snow theme, a Christmas lodge, the launch showpiece. Same
+ * house, board, figure prototype and photographed-miniature light as the Victorian manor; only the
+ * dressing changes. It is built to read as Christmas in one glance from the high main view: the
+ * back and left walls (the two that stand in the main view) carry a lit fir swag with red bows
+ * along the top and a wreath in every window, and the two hero pieces stand against them.
+ * Rooms alternate dark and light on the diagonal, each in its own hue, so neighbours differ in hue
+ * and value from straight above too:
+ * - GREAT HALL (dark, green): holly-green damask with gold, dark oak boards, a green tartan rug; a
+ *   big tiered tree with chunky baubles, fairy lights, a gold star and presents on a red skirt; a
+ *   roaring fieldstone hearth with a lit swag, candles, a wreath and red-and-white knitted
+ *   stockings; a polar-bear rug, oxblood club chairs, a stump table with cocoa and mince pies.
+ * - NURSERY (light, blue): powder-blue folk paper with red hearts and white snowflakes, white
+ *   boards, pale birch, a braided rug; log bunks and a cot under patchwork, a white rocking horse,
+ *   a tall nutcracker, a lantern on a crate.
+ * - KITCHEN (light, cream and red): cream folk paper over a falu-red dado, pale flagstones, a black
+ *   cookstove, a painted dresser, a pine table with a gingerbread house, candy canes and mince pies.
+ * - DINING ROOM (dark, crimson): crimson damask, walnut parquet, a crimson Persian carpet; the table
+ *   laid for Christmas dinner (roast goose, pudding with holly, crackers, a candelabra), a sideboard
+ *   with nutcrackers, poinsettias.
+ * Outside: a falu-red lodge with white trim under snow: snow on every wall top and window sill,
+ * icicles under the eaves, snow on the base and deep drifts against it, a snowy table with lit firs
+ * behind the house, a snowman, a lamp post, a sled of presents and footprints to the house.
+ * Story props (two per room, after the Nutshell Studies): a stocking pulled down with its sweets
+ * spilt (one hook bare) and a present torn open; a nutcracker broken among walnut shells and a
+ * pillow burst; the gingerbread house caved in and a plate of biscuits dropped; a glass of wine
+ * knocked over on the cloth and a chair knocked down.
+ * Six point lights: the hearth, the tree, the nursery lantern, the stove, the candelabra, the lamp post.
  */
 import type { Material } from 'three';
 import {
@@ -26,69 +35,71 @@ import {
 	type Hang,
 	type HouseDressing,
 	type Lamp,
+	parquet,
 	plankFloor,
 	type RoomDef,
 	rugAt
 } from './house.ts';
 import { fabric, painted, wood } from './kit.ts';
 import { jitter, lay } from './story.ts';
-import { braided, gingham, ragRunner, tiled } from './textures.ts';
+import { braided, damask, gingham, persian, ragRunner, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
 import { snowCast } from './theme-snow-cast.ts';
 import {
 	bearRug,
-	bench,
-	boots,
 	bunkBed,
 	burstPillow,
-	christmasTree,
-	coatPegs,
 	cookstove,
 	cot,
 	crate,
-	drift,
 	droppedCookies,
 	drySink,
-	garland,
 	gingerbreadHouse,
 	harvestTable,
 	lantern,
-	logBasket,
 	lodgeWindow,
-	meltwater,
-	milkStool,
+	logBasket,
 	mug,
 	patchwork,
-	present,
-	rusticFrame,
-	skiPair,
-	skiPole,
-	sled,
-	smashedBauble,
-	snappedPole,
-	snowshoes,
+	snowMat,
 	snowyFir,
-	spiltCocoa,
-	stoneHearth,
 	stumpTable,
-	tornPresent,
-	trunk,
-	woodpile,
-	wreath
+	tornPresent
 } from './theme-snow-kit.ts';
 import {
-	boards,
-	fieldstone,
-	flagstone,
-	folkPaper,
-	logs,
-	snowFelt,
-	tartan,
-	winterScene
-} from './theme-snow-tex.ts';
-import { chesterfield, dresser, kitchenChair, oilLamp } from './victorian.ts';
+	bank,
+	footprints,
+	giftSled,
+	icicles,
+	lampPost,
+	litFir,
+	snowman,
+	snowRim
+} from './theme-snow-out.ts';
+import { boards, fieldstone, flagstone, folkPaper, snowField, tartan } from './theme-snow-tex.ts';
+import {
+	bigWreath,
+	brokenNutcracker,
+	caneJar,
+	christmasTable,
+	fallenStocking,
+	grandHearth,
+	grandTree,
+	mincePies,
+	nutcracker,
+	poinsettia,
+	rockingHorse,
+	sideboard,
+	spiltWine,
+	swag
+} from './theme-snow-xmas.ts';
+import { chesterfield, dresser, kitchenChair } from './victorian.ts';
 
 const pi = Math.PI;
+/** The tabletop around the house (the base stands on it). */
+const TABLE = -0.3;
+/** Height of the swags under the cornice of the outer walls. */
+const SWAG_Y = 1.4;
 
 /** A flagstone floor `w` × `d` in one stone colour, one texture repeat per world unit. */
 const stoneFloor = (base: string, grout: string, seed: number, w: number, d: number): Material[] =>
@@ -103,25 +114,25 @@ const lodgeRooms = (): RoomDef[] => [
 		name: 'GREAT HALL',
 		x: [-2.5, 0.5],
 		z: [-2.5, 0.5],
-		paper: logs('#9a6232', '#d8c8a8', 11),
+		paper: damask('#1b4a30', '#24603e', '#d4a74e'),
 		floor: () => plankFloor(5, 24, 26, 3, 3, 6),
 		style: {
-			dado: 0.3,
-			wains: painted('#ffffff', fieldstone(3), 0.85),
-			trim: wood('#3a2414', undefined, 0.6),
+			dado: 0.34,
+			wains: wood('#ffffff', boards('#4a2a16', 3, 4), 0.7),
+			trim: wood('#3a2010', undefined, 0.8),
 			pediment: false
 		}
 	},
 	{
-		name: 'BUNKROOM',
+		name: 'NURSERY',
 		x: [0.5, 2.5],
 		z: [-2.5, 0.5],
-		paper: boards('#b6cde0', 21, 5),
+		paper: folkPaper('#bcd4ec', '#d0352c', '#ffffff'),
 		floor: () => plankFloor(17, 38, 68, 2, 3, 9),
 		style: {
 			dado: 0.36,
-			wains: wood('#ffffff', boards('#d8b884', 22, 5), 0.5),
-			trim: painted('#f3efe6', undefined, 0.45),
+			wains: painted('#ffffff', boards('#f3efe6', 22, 5), 0.5),
+			trim: painted('#f6f2ea', undefined, 0.45),
 			pediment: false
 		}
 	},
@@ -129,61 +140,91 @@ const lodgeRooms = (): RoomDef[] => [
 		name: 'KITCHEN',
 		x: [-2.5, -0.5],
 		z: [0.5, 2.5],
-		paper: folkPaper('#f3e6c4', '#b8322a', '#5a8a6a'),
-		floor: () => stoneFloor('#d6cdb8', '#9c9282', 31, 2, 2),
+		paper: folkPaper('#f5e8c6', '#c42a22', '#3a7a4a'),
+		floor: () => stoneFloor('#ddd3be', '#a09684', 31, 2, 2),
 		style: {
 			dado: 0.4,
-			wains: painted('#ffffff', boards('#a8342a', 33, 5), 0.5),
-			trim: painted('#efe4c8', undefined, 0.45),
+			wains: painted('#ffffff', boards('#b02a22', 33, 5), 0.5),
+			trim: painted('#f2e8cc', undefined, 0.45),
 			pediment: false
 		}
 	},
 	{
-		name: 'SKI ROOM',
+		name: 'DINING ROOM',
 		x: [-0.5, 2.5],
 		z: [0.5, 2.5],
-		paper: tartan('#1f3d2c', '#13261c', '#2a3a6a', '#c4201c'),
-		floor: () => stoneFloor('#4a5058', '#24272c', 41, 3, 2),
+		paper: damask('#7a1218', '#901a20', '#d4a74e'),
+		floor: () => parquet(43, 20, 30, 3, 2, 1.2),
 		style: {
-			dado: 0.45,
-			wains: wood('#ffffff', boards('#5a3a24', 43, 4), 0.6),
-			trim: wood('#24160c', undefined, 0.6),
+			dado: 0.38,
+			wains: wood('#ffffff', boards('#3e1a0e', 43, 4), 0.8),
+			trim: wood('#2a120a', undefined, 0.8),
 			pediment: false
 		}
 	}
 ];
 
-/** The lodge: rooms, windows, wall dressing, furniture and story props, and six lamps. */
+/** Interior wall hangings: a wreath over every door, lit swags; walls 4..11 (see `HouseDressing`). */
+const interiorHang = (): Partial<Record<number, Hang[]>> => ({
+	4: [
+		{ o: swag(1.9, 3, 0.06, 41), along: -1.4, y: 0.9, side: -1 },
+		{ o: bigWreath(0.08, 42), along: 0, y: 0.71, side: -1 }
+	],
+	6: [
+		{ o: bigWreath(0.08, 43), along: -1.0, y: 0.71, side: -1 },
+		{ o: bigWreath(0.08, 44), along: -1.0, y: 0.71 }
+	],
+	7: [{ o: bigWreath(0.08, 45), along: 0, y: 0.71, side: -1 }],
+	9: [
+		{ o: bigWreath(0.08, 46), along: 1.0, y: 0.71, side: -1 },
+		{ o: swag(1.1, 2, 0.05, 47), along: 1.9, y: 0.9, side: -1 }
+	],
+	11: [{ o: bigWreath(0.08, 48), along: 1.0, y: 0.71 }]
+});
+
+/** The lodge: rooms, windows, wall dressing, furniture, story props, the snowy outside, and six lamps. */
 const house = (): HouseDressing => {
 	const rs = lodgeRooms();
-	const [hall, bunk, kitchen] = rs;
+	const [hall, nursery, kitchen] = rs;
 	const plaid = fabric('#ffffff', tartan('#9a1c1c', '#5a0e10', '#1f3d2c', '#e0c060'), true);
 	const blueCheck = fabric('#ffffff', gingham('#2a4a8a'), true);
 	const redCheck = fabric('#ffffff', gingham('#b8322a'), true);
-	const picture = (seed: number): Material => painted('#ffffff', winterScene(seed), 0.5);
 	const quilts = {
-		a: patchwork(['#b8322a', '#efe6d2', '#2a4a8a', '#e0b030', '#2f6a3a']),
-		b: patchwork(['#2a4a8a', '#b6cde0', '#efe6d2', '#b8322a']),
-		c: patchwork(['#2f6a3a', '#efe6d2', '#b8322a', '#9a6232'])
+		a: patchwork(['#c81c1c', '#f6f2ea', '#2a4a8a', '#e0b030', '#1f5a34']),
+		b: patchwork(['#2a4a8a', '#bcd4ec', '#f6f2ea', '#c81c1c']),
+		c: patchwork(['#1f5a34', '#f6f2ea', '#c81c1c', '#e0b030'])
 	};
+	/** Icicles under the eaves on the outside of an outer wall. */
+	const eaves = (seed: number): Hang => ({
+		o: icicles(5.15, seed),
+		along: 0,
+		y: 1.47,
+		side: -1,
+		out: 0.02
+	});
 
 	const hang: Partial<Record<number, Hang[]>> = {
-		// back wall: the bunkroom window
+		// back wall: swags either side of the chimney breast, the nursery window with a wreath in it
 		0: [
+			{ o: swag(0.36, 1, 0.05, 1), along: -2.28, y: SWAG_Y },
+			{ o: swag(3.44, 5, 0.08, 2), along: 0.72, y: SWAG_Y },
 			{
 				o: lodgeWindow(0.5, 0.6, {
 					frame: painted('#2a4a6a', undefined, 0.4),
-					trim: bunk.style.trim,
+					trim: nursery.style.trim,
 					curtain: blueCheck,
 					sill: 0.55
 				}),
 				along: 2.05,
 				y: 0.55,
 				out: -0.05
-			}
+			},
+			{ o: bigWreath(0.1, 3), along: 2.05, y: 0.66, out: 0.03 },
+			eaves(4)
 		],
-		// left wall: the hall window, snowshoes, the kitchen window over the dry sink
+		// left wall: one long swag, the hall and kitchen windows with wreaths in them
 		1: [
+			{ o: swag(4.9, 7, 0.08, 5), along: 0, y: SWAG_Y },
 			{
 				o: lodgeWindow(0.6, 0.6, {
 					frame: painted('#5a1a14', undefined, 0.4),
@@ -195,7 +236,7 @@ const house = (): HouseDressing => {
 				y: 0.55,
 				out: -0.05
 			},
-			{ o: snowshoes(), along: 0.0, y: 0.42 },
+			{ o: bigWreath(0.12, 6), along: -1.15, y: 0.64, out: 0.03 },
 			{
 				o: lodgeWindow(0.5, 0.53, {
 					frame: painted('#2f6a3a', undefined, 0.4),
@@ -207,72 +248,49 @@ const house = (): HouseDressing => {
 				along: 2.0,
 				y: 0.62,
 				out: -0.05
-			}
+			},
+			{ o: bigWreath(0.08, 7), along: 2.0, y: 0.86, out: 0.03 },
+			eaves(8)
 		],
-		// interior: a winter view in the hall, a picture by the bunks, a wreath in the kitchen,
-		// parkas on pegs in the ski room, a rail for the ski tips
-		4: [
-			{ o: rusticFrame(0.32, 0.24, picture(61)), along: -1.2, y: 0.5 },
-			{ o: rusticFrame(0.26, 0.2, picture(62)), along: -1.2, y: 0.5, side: -1 }
-		],
-		6: [{ o: rusticFrame(0.36, 0.26, picture(63)), along: -1.9, y: 0.46 }],
-		9: [{ o: garland(1.1, 0.05, 13), along: 1.9, y: 0.88, side: -1 }],
-		11: [
-			{ o: wreath(17), along: 1.95, y: 0.42 },
-			{
-				o: coatPegs(0.96, [
-					['#b8322a', '#efe6d2'],
-					['#4a6a3a', '#3a2418'],
-					['#1d2440', '#e0b030']
-				]),
-				along: 1.9,
-				y: 0.7,
-				side: -1
-			}
-		]
+		2: [eaves(9)],
+		3: [eaves(10)],
+		...interiorHang()
 	};
 
 	const furniture = [
-		// GREAT HALL: honey logs, fieldstone, dark pine, red tartan, oxblood leather, fir and gold
-		rugAt(1.5, 1.1, tartan('#8a1c1c', '#4a0c0e', '#1f3d2c', '#e0c060'), -1.0, -1.15),
-		at(stoneHearth(painted('#ffffff', fieldstone(5), 0.85)), -1.0, -2.37),
-		at(bearRug(7), -1.0, -1.5, 0, F + 0.012),
-		at(logBasket(3), -1.82, -2.2),
-		at(chesterfield(0.62, '#6a2e16', 0.52), -1.85, -1.2, 2.35 + jitter(-1.85, -1.2)),
-		at(chesterfield(0.62, '#5a2412', 0.52), -0.2, -1.05, -2.25 + jitter(-0.2, -1.05)),
-		at(stumpTable(), -1.0, -0.75),
-		at(mug('#b8322a'), -1.05, -0.74, 0.4, F + 0.28),
-		at(christmasTree(1.05, 19), 0.12, -2.1),
-		at(present(0.14, 0.1, 0.12, '#b8322a', '#e0c060'), -0.12, -1.82, 0.3),
-		at(present(0.1, 0.14, 0.1, '#2a4a8a', '#f2ede2'), 0.32, -1.78, -0.2),
-		at(present(0.18, 0.07, 0.14, '#e0c060', '#b8322a'), 0.1, -1.72, 0.1),
-		// story: cocoa spilt by the club chair; a bauble smashed and a present torn open under the tree
-		at(spiltCocoa(9), -0.55, -0.55, 0, F + 0.012),
-		at(smashedBauble(4), 0.0, -1.56),
-		at(tornPresent(6), 0.3, -1.4, -0.4),
+		// GREAT HALL: holly-green damask, dark oak, a green tartan rug, oxblood leather, gold and fir
+		rugAt(1.7, 1.25, tartan('#1f4a32', '#12301f', '#9a1c1c', '#e0c060'), -1.3, -0.95),
+		at(grandHearth(painted('#ffffff', fieldstone(5), 0.85), 11, 3), -1.55, -2.37),
+		at(bearRug(7), -1.55, -1.4, 0, F + 0.014),
+		at(logBasket(3), -2.32, -1.65),
+		at(chesterfield(0.62, '#6a1a12', 0.52), -2.12, -1.1, 2.2 + jitter(-2.12, -1.1)),
+		at(chesterfield(0.62, '#5a1610', 0.52), -1.0, -0.3, pi - 0.25 + jitter(-1.0, -0.3)),
+		at(stumpTable(), -1.75, -0.45),
+		at(mug('#c81c1c'), -1.8, -0.4, 0.4, F + 0.28),
+		at(mincePies(), -1.7, -0.5, 0, F + 0.28),
+		at(grandTree(1.42, 0.52, 19), -0.15, -1.88),
+		at(poinsettia(1), -2.25, 0.22),
+		// story: a stocking pulled off the mantel, its sweets spilt; a present torn open, empty
+		at(fallenStocking(9), -1.05, -1.62, 0, F + 0.012),
+		at(tornPresent(6), -0.75, -1.0, -0.4),
 
-		// BUNKROOM: powder blue, birch, patchwork, a red-and-cream point blanket
-		rugAt(
-			0.85,
-			0.85,
-			braided(['#2a4a8a', '#efe6d2', '#b6cde0', '#b8322a', '#2a4a8a']),
-			1.45,
-			-1.05
-		),
+		// NURSERY: powder blue, white boards, birch, patchwork, a white rocking horse
+		rugAt(0.9, 0.9, braided(['#2a4a8a', '#f6f2ea', '#bcd4ec', '#c81c1c', '#2a4a8a']), 1.55, -0.95),
 		at(bunkBed(0.95, [quilts.a, quilts.b]), 1.05, -2.2),
-		at(trunk(), 1.05, -1.72, jitter(1.05, -1.72)),
-		at(crate(), 2.32, -1.92),
-		at(lantern(), 2.32, -1.92, 0, F + 0.28),
-		at(cot(0.9, quilts.c), 2.2, -0.95),
-		// story: an overturned milking stool; a pillow burst, feathers everywhere
-		at(lay(milkStool(), pi / 2 - 0.15, 0.2), 0.9, -0.62, 0.6),
-		at(burstPillow(12), 1.5, -0.55),
+		at(crate(), 1.8, -2.28),
+		at(lantern(), 1.8, -2.28, 0, F + 0.28),
+		at(nutcracker(0.55), 2.3, -1.7, -pi / 2),
+		at(rockingHorse(), 1.2, -1.35, pi - 0.3),
+		at(cot(0.9, quilts.c), 2.2, -0.62),
+		// story: the nutcracker broken among walnut shells; a pillow burst, feathers everywhere
+		at(brokenNutcracker(12), 1.62, -0.85, 0.3, F + 0.012),
+		at(burstPillow(12), 0.95, -0.55),
 
-		// KITCHEN: cream, falu red, pale flagstones, black iron, copper, a painted dresser
+		// KITCHEN: cream and falu red, pale flagstones, black iron, copper, a painted dresser
 		rugAt(
 			0.62,
 			0.36,
-			ragRunner(['#b8322a', '#efe6d2', '#2f6a3a', '#8a1c1c', '#e9ddc0']),
+			ragRunner(['#c81c1c', '#f6f2ea', '#1f5a34', '#8a1c1c', '#e9ddc0']),
 			-1.85,
 			1.2,
 			pi / 2
@@ -281,58 +299,98 @@ const house = (): HouseDressing => {
 		at(dresser(0.7), -1.95, 0.7),
 		at(drySink(), -2.35, 2.0, pi / 2),
 		at(harvestTable(0.66, 0.42, redCheck), -1.3, 1.68),
-		at(oilLamp('#b8322a'), -1.5, 1.62, 0, F + 0.385),
+		at(caneJar(), -1.52, 1.58, 0, F + 0.385),
+		at(mincePies(), -1.48, 1.8, 0, F + 0.385),
 		at(kitchenChair(), -1.3, 1.32, jitter(-1.3, 1.32, 0.1)),
 		at(kitchenChair(), -1.3, 2.06, pi + jitter(-1.3, 2.06, 0.1)),
 		// story: the gingerbread house caved in on the table; a plate of biscuits dropped
-		at(gingerbreadHouse(8), -1.15, 1.7, 0.3, F + 0.385),
+		at(gingerbreadHouse(8), -1.12, 1.7, 0.3, F + 0.385),
 		at(droppedCookies(14), -0.85, 2.18),
 
-		// SKI ROOM: bottle-green tartan, dark boards, slate, red and blue skis, a toboggan
-		...[
-			['#b8322a', 1.5],
-			['#c9a46a', 1.82],
-			['#2a4a8a', 2.14]
-		].map(([c, x]) => at(skiPair(c as string), x as number, 0.72, jitter(x as number, 0.72, 0.04))),
-		...[1.36, 1.4, 2.32, 2.37].map((x, i) =>
-			at(skiPole(0.78 - (i % 2) * 0.03), x, 0.66 + (i % 2) * 0.02)
-		),
-		at(bench(0.86), -0.32, 1.9, pi / 2),
-		at(boots('#5a3420'), -0.12, 1.62, pi / 2 + jitter(-0.12, 1.62, 0.2)),
-		at(boots('#2a2a30'), -0.3, 2.0, pi / 2 + jitter(-0.3, 2.0, 0.2)),
-		at(lantern(), -0.32, 2.25, 0, F + 0.255),
-		at(sled(), 1.25, 2.12, pi / 2 + 0.15),
-		at(woodpile(23), 2.2, 2.2, pi / 2),
-		// story: a ski pole snapped in two; meltwater with wet boot prints going to the kitchen door
-		at(snappedPole(), 0.55, 1.3, 0.3),
-		at(meltwater(5, 6), 0.55, 1.95, -0.6),
-
-		// outside: snowy firs on the table, drifts along the walls
+		// DINING ROOM: crimson damask, walnut, a crimson carpet, white damask, gold, holly
+		rugAt(2.2, 1.3, persian('#8a1420', '#1f4a32', '#e0c060', '#e8d6b0', '#2a0808', 19), 1.05, 1.55),
+		at(christmasTable(1.3, 0.62, 23), 1.05, 1.55),
 		...(
 			[
-				[-3.7, -2.3, 1.1],
-				[-2.1, -3.7, 0.9],
-				[-3.6, 0.9, 0.75],
-				[1.1, -3.7, 0.95],
-				[3.7, -3.0, 0.7],
-				[3.8, 3.4, 0.5],
-				[-3.4, 3.8, 0.55]
+				[0.72, 1.13, 0],
+				[1.38, 1.13, 0],
+				[0.72, 1.97, pi],
+				[0.18, 1.55, pi / 2],
+				[1.92, 1.55, -pi / 2]
 			] as [number, number, number][]
-		).map(([x, z, h]) => at(snowyFir(h), x, z, jitter(x, z, 3), -0.3)),
-		at(drift(4.6, 3), 0, -2.82, 0, 0),
-		at(drift(4.6, 4), -2.82, 0, pi / 2, 0),
-		at(drift(1.2, 5), 2.82, -1.6, pi / 2, 0),
-		at(drift(1.4, 6), 1.2, 2.82, 0, 0)
+		).map(([x, z, r]) => at(kitchenChair(), x, z, r + jitter(x, z, 0.08))),
+		at(sideboard(0.7), 1.95, 0.7),
+		at(poinsettia(2), 2.28, 2.28),
+		at(poinsettia(3), -0.28, 2.28),
+		// story: a glass of wine knocked over on the cloth; a chair knocked down
+		at(spiltWine(15), 1.3, 1.66, 0.4, F + 0.386),
+		at(lay(kitchenChair(), -pi / 2 + 0.12, 0.08), 1.42, 2.2, pi + 0.2),
+
+		// outside: snow on the base and drifts against the walls and the base
+		at(snowRim(), 0, 0, 0, 0),
+		at(bank(5.2, 0.26, 21), 0, -2.78, 0, 0.02),
+		at(bank(5.2, 0.26, 22), -2.78, 0, pi / 2, 0.02),
+		at(bank(4.8, 0.08, 23, 0.22), 0, 2.76, 0, 0.02),
+		at(bank(4.8, 0.08, 24, 0.22), 2.76, 0, pi / 2, 0.02),
+		at(bank(6.6, 0.3, 25, 0.5), 0, -3.3, 0, TABLE),
+		at(bank(6.6, 0.3, 26, 0.5), -3.3, 0, pi / 2, TABLE),
+		at(bank(6.6, 0.2, 27, 0.4), 0, 3.28, 0, TABLE),
+		at(bank(6.6, 0.2, 28, 0.4), 3.28, 0, pi / 2, TABLE),
+		// tall firs only behind the house (x or z below -3.2), three strung with lights
+		...(
+			[
+				[-3.95, -2.4, 1.15, true],
+				[-2.2, -3.95, 0.95, false],
+				[-3.85, 0.8, 0.8, false],
+				[0.9, -3.9, 1.05, true],
+				[2.9, -3.95, 0.75, false],
+				[-3.75, 3.1, 0.6, false],
+				[-4.0, -4.0, 0.9, true]
+			] as [number, number, number, boolean][]
+		).map(([x, z, h, lit], i) =>
+			at(lit ? litFir(h, 50 + i) : snowyFir(h), x, z, jitter(x, z, 3), TABLE)
+		),
+		at(snowman(), 3.85, -0.6, pi / 4, TABLE),
+		at(lampPost(1.0), 3.75, -2.35, 0, TABLE),
+		at(giftSled(), 3.9, 0.95, 0.3, TABLE),
+		at(
+			footprints(
+				[
+					[5.4, 2.8],
+					[4.5, 1.8],
+					[3.5, 1.25]
+				],
+				61
+			),
+			0,
+			0,
+			0,
+			TABLE
+		),
+		at(
+			footprints(
+				[
+					[2.2, 5.4],
+					[1.5, 4.3],
+					[1.0, 3.55]
+				],
+				62
+			),
+			0,
+			0,
+			0,
+			TABLE
+		)
 	];
 
-	// at most six point lights: the hearth, the tree, a lantern per dark corner, the stove, the table lamp
+	// six point lights: hearth, tree, nursery lantern, stove, candelabra, lamp post
 	const lamps: Lamp[] = [
-		{ at: [-1.0, F + 0.22, -2.0], scale: 1.15, color: '#ff8a3a', distance: 2.8 },
-		{ at: [0.12, F + 0.62, -1.9], scale: 0.45, color: '#ffc878', distance: 1.5 },
-		{ at: [2.32, F + 0.42, -1.92], scale: 0.6, distance: 2.1 },
-		{ at: [-2.0, F + 0.2, 1.07], scale: 0.6, color: '#ff7a2a', distance: 1.7 },
-		{ at: [-1.5, F + 0.6, 1.62], scale: 0.6, distance: 2.0 },
-		{ at: [-0.32, F + 0.37, 2.25], scale: 0.6, distance: 2.1 }
+		{ at: [-1.55, F + 0.28, -1.95], scale: 1.4, color: '#ff8a3a', distance: 3.2 },
+		{ at: [-0.15, F + 0.75, -1.6], scale: 0.85, color: '#ffbe6a', distance: 2.3 },
+		{ at: [1.8, F + 0.42, -2.28], scale: 0.6, distance: 2.0 },
+		{ at: [-2.0, F + 0.2, 1.07], scale: 0.6, color: '#ff7a2a', distance: 1.8 },
+		{ at: [1.05, F + 0.72, 1.55], scale: 0.8, color: '#ffc070', distance: 2.4 },
+		{ at: [3.75, TABLE + 0.8, -2.35], scale: 0.8, color: '#ffc878', distance: 2.4 }
 	];
 
 	return {
@@ -346,56 +404,58 @@ const house = (): HouseDressing => {
 			]
 		},
 		exterior: {
-			brick: painted('#ffffff', logs('#7a4a26', '#cfc2a8', 51, 5), 0.85),
+			brick: painted('#ffffff', boards('#9a2420', 51, 5), 0.8),
 			plinth: painted('#ffffff', fieldstone(9, '#6a655c'), 0.85),
-			shell: wood('#6a4426', undefined, 0.4),
+			shell: painted('#f2ede2', undefined, 0.5),
 			inner: wood('#b08a5c', undefined, 0.4),
-			cap: wood('#3a2414', undefined, 0.6)
+			cap: painted('#f2ede2', undefined, 0.5),
+			snowCap: snowMat()
 		},
-		table: fabric('#ffffff', tiled(snowFelt(71), 60, 60)),
-		base: painted('#2f4234', undefined, 0.6),
-		baseTrim: painted('#7a1c18', undefined, 0.45),
+		table: fabric('#ffffff', tiled(snowField(71), 50, 50)),
+		base: painted('#1f3a2a', undefined, 0.5),
+		baseTrim: painted('#8a1c18', undefined, 0.4),
 		furniture,
 		lamps
 	};
 };
 
 /**
- * Snow light. Day: a low, cold, bright winter sun and a blue-white sky through the windows, light
- * bounced up off the snow, a warm interior from fires and lanterns. Night: deep blue moonlight,
- * the hearth and lanterns as the main light, a cool ink floor to the blacks.
+ * Christmas light. Day: a low, cold, bright winter sun, blue-white skylight, light bounced up off the
+ * snow, saturated reds and greens, warm fire and candles inside. Night: deep blue moonlight, the
+ * hearth, tree, candles and lamp post as the main light, a strong bloom so the fairy lights sparkle,
+ * a cool ink floor to the blacks.
  */
 const mood: LookTheme['mood'] = (m, v) => {
 	if (m === 'cozy') {
-		Object.assign(v.key, { intensity: 3.0, elevation: 30, color: '#eef3ff', softness: 4 });
-		Object.assign(v.fill, { intensity: 0.32, sky: '#d6e4f7', ground: '#9aa3b2' });
-		v.env.intensity = 0.48;
-		Object.assign(v.rim, { intensity: 0.7, color: '#e2edff' });
-		Object.assign(v.lamp, { intensity: 1.9, color: '#ffb060' });
-		Object.assign(v.bloom, { intensity: 0.5, threshold: 0.88 });
-		Object.assign(v.grade, { saturation: 0.06, contrast: 0.1, vignette: 0.38 });
+		Object.assign(v.key, { intensity: 3.0, elevation: 32, color: '#f2f6ff', softness: 4 });
+		Object.assign(v.fill, { intensity: 0.36, sky: '#dbe7f8', ground: '#b8c2d4' });
+		v.env.intensity = 0.5;
+		Object.assign(v.rim, { intensity: 0.8, color: '#e2edff' });
+		Object.assign(v.lamp, { intensity: 2.4, color: '#ffb060' });
+		Object.assign(v.bloom, { intensity: 0.6, threshold: 0.85 });
+		Object.assign(v.grade, { saturation: 0.16, contrast: 0.1, vignette: 0.36 });
 		Object.assign(v.film, {
 			floor: '#1e2430',
 			shadows: '#6a8ac0',
 			highlights: '#ffd8a8',
-			split: 0.15
+			split: 0.16
 		});
-		v.background = '#243042';
+		v.background = '#2a3a52';
 	} else {
-		Object.assign(v.key, { intensity: 0.7, azimuth: -60, elevation: 40, color: '#8fb0ff' });
-		Object.assign(v.fill, { intensity: 0.16, sky: '#34467a', ground: '#1a1c28' });
-		v.env.intensity = 0.18;
-		Object.assign(v.rim, { intensity: 0.75, color: '#9fbaff' });
-		Object.assign(v.lamp, { intensity: 4.4, color: '#ff9440' });
-		Object.assign(v.bloom, { intensity: 0.85, threshold: 0.76 });
-		Object.assign(v.grade, { saturation: 0, contrast: 0.12, vignette: 0.6 });
+		Object.assign(v.key, { intensity: 0.75, azimuth: -60, elevation: 40, color: '#8fb0ff' });
+		Object.assign(v.fill, { intensity: 0.18, sky: '#34467a', ground: '#1a1c28' });
+		v.env.intensity = 0.2;
+		Object.assign(v.rim, { intensity: 0.85, color: '#9fbaff' });
+		Object.assign(v.lamp, { intensity: 5.2, color: '#ff9440' });
+		Object.assign(v.bloom, { intensity: 1.0, threshold: 0.7 });
+		Object.assign(v.grade, { saturation: 0.08, contrast: 0.12, vignette: 0.55 });
 		Object.assign(v.film, {
 			floor: '#121a2c',
 			shadows: '#3a5aa8',
 			highlights: '#ffae66',
 			split: 0.26
 		});
-		v.background = '#060a14';
+		v.background = '#070c1a';
 	}
 };
 
@@ -406,12 +466,13 @@ export const snow: LookTheme = {
 	house,
 	cast: snowCast,
 	people: {
-		ashby: { name: 'Colonel Ashby', role: 'the retired guide' },
-		wren: { name: 'Lady Wren', role: 'the lodge owner' },
+		ashby: { name: 'Colonel Ashby', role: 'the old soldier who carves the goose' },
+		wren: { name: 'Lady Wren', role: 'the hostess' },
 		pell: { name: 'Mr Pell', role: 'the butler' },
-		hartley: { name: 'Miss Hartley', role: 'the chalet maid' },
-		finch: { name: 'Dr Finch', role: 'the ski doctor' },
+		hartley: { name: 'Miss Hartley', role: 'the maid who leads the carols' },
+		finch: { name: 'Dr Finch', role: 'the family doctor' },
 		bramble: { name: 'Mrs Bramble', role: 'the cook' }
 	},
-	mood
+	mood,
+	effects: { snowfall: true, dropPuff: true }
 };
