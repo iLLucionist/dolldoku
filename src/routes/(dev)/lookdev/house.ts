@@ -35,6 +35,7 @@ import {
 	group,
 	merge,
 	mesh,
+	puffy,
 	painted,
 	plate,
 	rbox,
@@ -320,11 +321,15 @@ export type Exterior = {
 	shell?: Material;
 	inner?: Material;
 	cap?: Material;
+	/** Wall heights (outer 1.5, interior 0.95 by default); a garden uses low hedges or fences. */
+	heights?: { outer: number; inner: number };
+	/** Snow lying on top of every wall, as a soft mound in this material. */
+	snowCap?: Material;
 };
 
 const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 	const t = s.outer ? 0.1 : 0.08;
-	const h = s.outer ? OUTER_H : INNER_H;
+	const h = s.outer ? (ext?.heights?.outer ?? OUTER_H) : (ext?.heights?.inner ?? INNER_H);
 	const L = s.to - s.from;
 	const mid = (s.from + s.to) / 2;
 	const theta = Math.atan2(-s.n[0], -s.n[1]);
@@ -358,7 +363,8 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 	}
 	rects.push([cur, u1, 0, h]);
 	const doors = (s.doors ?? []).map(([a, b]): V2 => [Math.min(u(a), u(b)), Math.max(u(a), u(b))]);
-	for (const [lo, hi] of doors) rects.push([lo, hi, DOOR_H, h]);
+	// (walls lower than a door, such as garden hedges, leave the whole gap open)
+	if (h > DOOR_H) for (const [lo, hi] of doors) rects.push([lo, hi, DOOR_H, h]);
 	const cuts = SPLITS[s.along].map(u).sort((p, q) => p - q);
 
 	const content = new Group();
@@ -408,6 +414,16 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 		if (v1 === h)
 			content.add(
 				block([b - a + 0.02, 0.03, t + 0.04], cap, [(a + b) / 2, h - 0.012, t / 2], 0.01)
+			);
+		if (v1 === h && ext?.snowCap)
+			content.add(
+				mesh(
+					puffy(b - a + 0.03, 0.05, t + 0.07, 0.02, 0.8),
+					ext.snowCap,
+					[(a + b) / 2, h + 0.012, t / 2],
+					0,
+					false
+				)
 			);
 		// split at room boundaries so each room dresses its own stretch
 		const edges = [a, ...cuts.filter((c) => c > a + 1e-6 && c < b - 1e-6), b];
@@ -464,7 +480,7 @@ const wall = (s: WallSpec, rs: RoomDef[], ext?: Exterior): WallRig => {
 	}
 
 	// door architraves: casings, a head with a cornice (and a pediment in the grand rooms), linings
-	for (const [lo, hi] of doors) {
+	for (const [lo, hi] of h > DOOR_H ? doors : []) {
 		const cw = 0.05;
 		const midU = (lo + hi) / 2;
 		for (const side of sides) {
