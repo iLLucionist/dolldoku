@@ -38,6 +38,7 @@ import {
 	slab,
 	wood
 } from './kit.ts';
+import { anchor, tagged } from './ambient.ts';
 import { lay, spill } from './story.ts';
 import { rng } from './textures.ts';
 import { barkMat, firMat, present } from './theme-snow-kit.ts';
@@ -80,6 +81,28 @@ const BULBS = {
 	amber: ['#ffe0a0', '#ff9a1a']
 } as const;
 export type Bulb = keyof typeof BULBS;
+
+/** The glow colour of a bulb kind (for the ambient layer's breathing lights over the baked beads). */
+export const bulbGlow = (k: Bulb): string => BULBS[k][1];
+
+/** A candle flame for the ambient layer just above a wick at `at` (the baked glowing tip stays as its core). */
+export const candleFlame = (at: V3, s = 1): Object3D =>
+	anchor('flame', { width: 0.016 * s, height: 0.036 * s, speed: 0.8, nudge: 0.012 }, at);
+
+/**
+ * Breathing fairy lights for the ambient layer over baked beads at `pts`: a soft halo per bulb, in
+ * its glow colour, swelling and fading slowly and out of step.
+ */
+export const breathingLights = (pts: V3[], kinds: Bulb[], size = 0.045): Object3D =>
+	anchor('lamps', {
+		points: pts,
+		colors: pts.map((_, i) => bulbGlow(kinds[i % kinds.length])),
+		pattern: 'breathe',
+		rate: 0.25,
+		size,
+		off: 0.15,
+		nudge: 0.016
+	});
 
 /** A fairy-light bulb's emissive material (bright enough to bloom). */
 export const bulb = (k: Bulb): Material => glow(BULBS[k][0], BULBS[k][1], 2.8);
@@ -319,26 +342,36 @@ export const grandTree = (h: number, R: number, seed: number): Group => {
 	// the fairy lights: a spiral from the bottom tier to the top
 	const N = Math.round(90 * (h / 1.4));
 	const turns = 6;
-	parts.push(
-		...beads(
-			Array.from({ length: N }, (_, i): V3 => {
-				const s = i / (N - 1);
-				const y = 0.24 + s * (h - 0.46);
-				const a = s * turns * TAU;
-				const rr = env(y) + 0.012;
-				return [Math.cos(a) * rr, y, Math.sin(a) * rr];
-			}),
-			['warm', 'red', 'warm', 'green', 'warm', 'blue', 'warm', 'amber'],
-			0.013
-		)
-	);
+	const lightPts = Array.from({ length: N }, (_, i): V3 => {
+		const s = i / (N - 1);
+		const y = 0.24 + s * (h - 0.46);
+		const a = s * turns * TAU;
+		const rr = env(y) + 0.012;
+		return [Math.cos(a) * rr, y, Math.sin(a) * rr];
+	});
+	const lightKinds: Bulb[] = ['warm', 'red', 'warm', 'green', 'warm', 'blue', 'warm', 'amber'];
+	parts.push(...beads(lightPts, lightKinds, 0.013), breathingLights(lightPts, lightKinds));
 	// the star: two crossed gold plates, so it reads from any side
 	const star = glow('#ffe08a', '#ffb830', 2.4);
 	const sy = h + 0.06;
 	parts.push(
 		knop(0.025, brass(), [0, h - 0.02, 0], 8),
 		mesh(plate('xstar', starOutline(0.11, 0.046), 0.026), star, [0, sy, 0], 0, false),
-		mesh(plate('xstar', starOutline(0.11, 0.046), 0.026), star, [0, sy, 0], Math.PI / 2, false)
+		mesh(plate('xstar', starOutline(0.11, 0.046), 0.026), star, [0, sy, 0], Math.PI / 2, false),
+		// the star twinkles (ambient layer)
+		anchor(
+			'lamps',
+			{
+				points: [[0, 0, 0]],
+				colors: ['#fff0b8'],
+				pattern: 'twinkle',
+				rate: 0.6,
+				size: 0.14,
+				off: 0.25,
+				nudge: 0.03
+			},
+			[0, sy, 0]
+		)
 	);
 	// presents heaped in front
 	const gifts: [number, number, number, number, number, string, string, number][] = [
@@ -404,7 +437,8 @@ const candle = (at: V3, wax = XRED, tall = 0.12): Group =>
 				brass()
 			),
 			mesh(rod(0.014, tall, 8), painted(wax, undefined, 0.5), [0, 0.055, 0]),
-			knop(0.011, glow('#fff0b0', '#ffb040', 3.2), [0, 0.055 + tall + 0.014, 0], 6)
+			knop(0.011, glow('#fff0b0', '#ffb040', 3.2), [0, 0.055 + tall + 0.014, 0], 6),
+			candleFlame([0, 0.055 + tall + 0.012, 0])
 		],
 		at
 	);
@@ -419,8 +453,11 @@ const candle = (at: V3, wax = XRED, tall = 0.12): Group =>
 export const grandHearth = (stone: Material, seed: number, missing = -1): Group => {
 	const beam = wood('#4a2c16', undefined, 0.5);
 	const dark = painted('#160a04', undefined, 0.95);
-	const flame = glow('#ffb35c', '#ff7a1a', 3.4);
-	const core = glow('#fff2b0', '#ffd060', 4);
+	// the baked flames step aside while the ambient layer's live fire burns in their place
+	const flame = tagged(glow('#ffb35c', '#ff7a1a', 3.4), 'snow:hearthFlame', 'hide', {
+		for: 'flame'
+	});
+	const core = tagged(glow('#fff2b0', '#ffd060', 4), 'snow:hearthCore', 'hide', { for: 'flame' });
 	const ember = glow('#5a1a0a', '#ff4a10', 2.6);
 	const r = rng(seed);
 	const flameG = (k: string, w: number, ht: number): BufferGeometry =>
@@ -489,6 +526,58 @@ export const grandHearth = (stone: Material, seed: number, missing = -1): Group 
 		),
 		...[-0.07, 0.0, 0.08].map((x, i) =>
 			mesh(flameG('c', 0.03, 0.15 + (i % 2) * 0.03), core, [x, 0.12, 0.35], i, false)
+		),
+		// the live fire (ambient layer): tall orange tongues, bright cores in front, sparks up the
+		// flue, firelight flickering on the back of the firebox and out over the hearthstone and rug
+		anchor(
+			'flame',
+			{
+				tongues: 6,
+				spread: 0.26,
+				width: 0.08,
+				height: 0.27,
+				depth: 0.04,
+				colors: ['#ffd27a', '#ff8a24', '#d8400c'],
+				opacity: 0.75
+			},
+			[0, 0.11, 0.33]
+		),
+		anchor(
+			'flame',
+			{
+				tongues: 3,
+				spread: 0.13,
+				width: 0.055,
+				height: 0.17,
+				colors: ['#fff0b0', '#ffc040', '#ff7a10'],
+				opacity: 0.65,
+				speed: 1.3
+			},
+			[0, 0.11, 0.36]
+		),
+		anchor(
+			'embers',
+			{
+				count: 14,
+				life: 1.6,
+				rise: 0.4,
+				spread: 0.12,
+				drift: 0.05,
+				size: [0.012, 0.004],
+				color: '#ff8a2a'
+			},
+			[0, 0.16, 0.31]
+		),
+		anchor(
+			'glow',
+			{ radius: [0.26, 0.24], color: '#ff6a18', strength: 0.28, wall: true },
+			[0, 0.24, 0.256]
+		),
+		anchor('glow', { radius: [0.62, 0.2], color: '#ff7a24', strength: 0.22 }, [0, 0.05, 0.44]),
+		anchor(
+			'glow',
+			{ radius: [0.6, 0.4], color: '#ff7a24', strength: 0.1, lift: 0.02 },
+			[0, 0, 0.9]
 		),
 		// the mantel: a thick beam, a lit swag, candles
 		block([1.38, 0.09, 0.22], beam, [0, 0.66, 0.2], 0.014),
@@ -954,8 +1043,11 @@ export const christmasTable = (w: number, d: number, seed: number): Group => {
 				T + 0.185 + (x === 0 ? 0.03 : 0),
 				0
 			]),
-			knop(0.011, glow('#fff0b0', '#ffb040', 3.2), [x, T + 0.3 + (x === 0 ? 0.03 : 0), 0], 6)
+			knop(0.011, glow('#fff0b0', '#ffb040', 3.2), [x, T + 0.3 + (x === 0 ? 0.03 : 0), 0], 6),
+			candleFlame([x, T + 0.298 + (x === 0 ? 0.03 : 0), 0])
 		]),
+		// candlelight wavering on the cloth (ambient layer)
+		anchor('glow', { radius: 0.32, color: '#ffb050', strength: 0.14, mode: 'flicker' }, [0, T, 0]),
 		...Array.from({ length: 6 }, (_, i) => {
 			const a = (i / 6) * TAU;
 			return group(sprig([Math.cos(a) * 0.07, T + 0.006, Math.sin(a) * 0.07], 2, 1.2));

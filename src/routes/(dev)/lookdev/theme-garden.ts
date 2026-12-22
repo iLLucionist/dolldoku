@@ -18,10 +18,13 @@
  * glasshouse; a hole broken in the ice with a lost red glove and one skate left on the ice; a
  * snowman knocked over, its head rolled away, and a trail of footprints from the glasshouse gate
  * that stops dead at a dropped scarf.
+ * Ambient (round 5, `ambient.ts`): the tree's and the hedge strings' lights breathe and its star
+ * twinkles, a mallard paddles round a patch of open water in the pond (`theme-garden-ambient.ts`),
+ * lantern flames waver, and the dolls' breath puffs white in the cold now and then.
  * Beyond: snow felt on the table, snowy firs and the lit corner of the house behind the back edges.
  * Pieces in `theme-garden-kit.ts`, textures in `theme-garden-tex.ts`, the cast in `theme-garden-cast.ts`.
  */
-import type { Object3D } from 'three';
+import { MeshStandardMaterial, type Object3D, type Texture } from 'three';
 import {
 	at,
 	boxFloor,
@@ -32,10 +35,11 @@ import {
 	type RoomDef,
 	type RoomStyle
 } from './house.ts';
-import { ceramic, fabric, group, painted } from './kit.ts';
+import { ceramic, group, painted } from './kit.ts';
 import { jitter } from './story.ts';
 import { bricks, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
+import { duckPond, frostyBreath } from './theme-garden-ambient.ts';
 import { gardenCast } from './theme-garden-cast.ts';
 import {
 	beheadedSnowman,
@@ -98,6 +102,10 @@ const boundary = (): RoomStyle => ({
 	pediment: false
 });
 
+/** A plain standard ground material over a map (big ground planes: no sheen or clearcoat to shade). */
+const ground = (map: Texture, roughness: number): MeshStandardMaterial =>
+	new MeshStandardMaterial({ map, roughness });
+
 /** The four garden areas, on the house's footprints. */
 const areas = (brick: RoomDef['paper']): RoomDef[] => [
 	{
@@ -105,8 +113,7 @@ const areas = (brick: RoomDef['paper']): RoomDef[] => [
 		x: [-2.5, 0.5],
 		z: [-2.5, 0.5],
 		paper: yewHedge(),
-		floor: () =>
-			boxFloor(painted('#ffffff', tiled(needleLitter(), 1.5, 1.5), 0.92), painted('#2a2418')),
+		floor: () => boxFloor(ground(tiled(needleLitter(), 1.5, 1.5), 0.92), painted('#2a2418')),
 		style: boundary()
 	},
 	{
@@ -116,10 +123,7 @@ const areas = (brick: RoomDef['paper']): RoomDef[] => [
 		paper: brick,
 		// six tiles a repeat, a quarter unit each
 		floor: () =>
-			boxFloor(
-				painted('#ffffff', tiled(quarryTiles(6), 2 / 1.5, 3 / 1.5), 0.75),
-				painted('#7a3a22')
-			),
+			boxFloor(ground(tiled(quarryTiles(6), 2 / 1.5, 3 / 1.5), 0.75), painted('#7a3a22')),
 		style: boundary()
 	},
 	{
@@ -135,7 +139,7 @@ const areas = (brick: RoomDef['paper']): RoomDef[] => [
 		x: [-0.5, 2.5],
 		z: [0.5, 2.5],
 		paper: palings(),
-		floor: () => boxFloor(fabric('#ffffff', snowLawn()), painted('#c8d2de')),
+		floor: () => boxFloor(ground(snowLawn(), 0.92), painted('#c8d2de')),
 		style: boundary()
 	}
 ];
@@ -216,6 +220,8 @@ const furniture = (brick: RoomDef['paper']): Object3D[] => [
 	// story: a hole broken in the ice with a lost glove; a skate left on the ice
 	at(iceHole(24), -1.35, 1.75),
 	at(lostSkate(), -1.8, 1.15, 0.7),
+	// a patch of open water kept free of ice, a mallard paddling round it (ambient layer)
+	at(duckPond(0.19, 0.135, 25), -1.55, 1.3, 0.15),
 
 	// snowman lawn: the snowman, a sled, the carol singers' lantern, holly, drifts
 	at(snowman(), 1.95, 1.1, PI / 4),
@@ -267,7 +273,8 @@ const house = (): HouseDressing => {
 			snowCap: snowMat(),
 			snowCapInner: true
 		},
-		table: fabric('#ffffff', tiled(snowFelt(), 120, 120)),
+		// the table fills most of the screen: a plain standard material (no sheen), the specks are in the map
+		table: ground(tiled(snowFelt(), 120, 120), 0.9),
 		base: painted('#1f3326', undefined, 0.6),
 		baseTrim: painted('#6a1a16', undefined, 0.45),
 		furniture: furniture(brick),
@@ -287,7 +294,7 @@ const mood: LookTheme['mood'] = (m, v) => {
 		v.env.intensity = 0.5;
 		Object.assign(v.rim, { intensity: 0.65, color: '#e2edff' });
 		Object.assign(v.lamp, { intensity: 1.4, color: '#ffb868' });
-		Object.assign(v.bloom, { intensity: 0.45, threshold: 0.9 });
+		Object.assign(v.bloom, { intensity: 0.4, threshold: 0.95 }); // only real highlights bloom, not the snow
 		Object.assign(v.grade, { saturation: 0.1, contrast: 0.1, vignette: 0.36 });
 		Object.assign(v.film, {
 			floor: '#1e2838',
@@ -329,5 +336,10 @@ export const garden: LookTheme = {
 		bramble: { name: 'Mrs Bramble', role: 'the housekeeper' }
 	},
 	mood,
-	effects: { snowfall: true, dropPuff: true }
+	// ambient: anchors in the pieces (tree and string lights, lanterns, the duck) and the dolls' breath
+	effects: {
+		snowfall: true,
+		dropPuff: true,
+		ambient: { defaults: { glow: { day: 0.3 } }, hooks: [frostyBreath] }
+	}
 };

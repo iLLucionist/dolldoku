@@ -42,6 +42,7 @@ import {
 	slab,
 	wood
 } from './kit.ts';
+import { anchor } from './ambient.ts';
 import { blob, lay, spill } from './story.ts';
 import { quilt, rng, tiled } from './textures.ts';
 import { endGrain, pointBlanket } from './theme-snow-tex.ts';
@@ -157,7 +158,10 @@ export const lantern = (): Group => {
 			]),
 			tin
 		),
-		ring(0.04, 0.003, iron(), [0, 0.19, 0], 12).rotateX(Math.PI / 2)
+		ring(0.04, 0.003, iron(), [0, 0.19, 0], 12).rotateX(Math.PI / 2),
+		// a wick flame inside the globe and its light wavering around the foot (ambient layer)
+		anchor('flame', { width: 0.016, height: 0.04, speed: 0.7, nudge: 0.045 }, [0, 0.07, 0]),
+		anchor('glow', { radius: 0.12, color: '#ffb050', strength: 0.2, lift: 0.002 }, [0, 0, 0])
 	]);
 };
 
@@ -605,8 +609,9 @@ export const burstPillow = (seed: number): Group => {
 
 /**
  * A black wood-burning cookstove on cabriole feet: oven door, a firebox door glowing through its
- * grille, a nickel rail, a hob with a copper kettle, a warming shelf with pans, and a stovepipe up
- * the wall. Front +z; light at about (0.12, 0.2, 0.2).
+ * grille, a nickel rail, a hob with a copper kettle and a pot of glühwein, a warming shelf with pans,
+ * and a stovepipe up the wall. Ambient: the wine steams, the kettle puffs now and then, the firebox
+ * light flickers on the grille and the floor. Front +z; light at about (0.12, 0.2, 0.2).
  */
 export const cookstove = (): Group => {
 	const im = iron();
@@ -642,6 +647,67 @@ export const cookstove = (): Group => {
 			[-0.13, 0.425, 0.02]
 		),
 		ring(0.04, 0.006, brass(), [-0.13, 0.55, 0.02], 12).rotateX(Math.PI / 2),
+		// a pot of glühwein on the other hob: oxblood enamel, dark wine, orange slices, a ladle
+		mesh(
+			lathe('snowpot', [
+				[0, 0],
+				[0.048, 0],
+				[0.052, 0.012],
+				[0.052, 0.06],
+				[0.056, 0.066],
+				[0.05, 0.066],
+				[0.047, 0.012],
+				[0, 0.012]
+			]),
+			ceramic('#7a1418'),
+			[0.13, 0.425, 0.02]
+		),
+		mesh(rod(0.048, 0.004, 16), painted('#3a0610', undefined, 0.12), [0.13, 0.477, 0.02], 0, false),
+		mesh(rod(0.013, 0.003, 10), ceramic('#f08a1a'), [0.11, 0.479, 0.028], 0, false),
+		bar(0.004, 0.05, wood('#7a4020', undefined, 0.3), [0.145, 0.482, 0.0], 'x', 6),
+		...[-1, 1].map((s) => knop(0.009, iron(), [0.13 + s * 0.058, 0.475, 0.02], 6)),
+		stick([0.14, 0.47, 0.03], [0.17, 0.56, 0.09], 0.004, 0.004, iron(), 4),
+		// steam curling off the wine, now and then a puff from the kettle (ambient layer)
+		anchor(
+			'steam',
+			{
+				count: 12,
+				life: 2.6,
+				rise: 0.3,
+				spread: 0.03,
+				drift: 0.04,
+				size: [0.035, 0.095],
+				color: '#f4efe8',
+				opacity: 0.45
+			},
+			[0.13, 0.485, 0.02]
+		),
+		anchor(
+			'steam',
+			{
+				count: 6,
+				life: 1.6,
+				rise: 0.18,
+				spread: 0.012,
+				drift: 0.03,
+				size: [0.02, 0.06],
+				color: '#f6f3ee',
+				opacity: 0.35,
+				burst: [6, 14]
+			},
+			[-0.13, 0.55, 0.02]
+		),
+		// the firebox glowing through its grille, its light flickering on the flagstones in front
+		anchor('glow', { radius: [0.12, 0.1], color: '#ff6a1a', strength: 0.45, wall: true }, [
+			0.13,
+			0.22,
+			d / 2 + 0.008
+		]),
+		anchor('glow', { radius: [0.24, 0.18], color: '#ff8030', strength: 0.2, lift: 0.014 }, [
+			0.13,
+			0,
+			d / 2 + 0.2
+		]),
 		// warming shelf and pans
 		block([w, 0.02, 0.1], im, [0, 0.68, -d / 2 + 0.05], 0.004),
 		...[-1, 1].map((s) =>
@@ -1084,6 +1150,11 @@ export const lodgeWindow = (w: number, h: number, o: LodgeDressing): Group => {
 		block([w + 0.14, 0.03, 0.15], o.trim, [0, -0.03, 0.06], 0.008),
 		mesh(rod(0.012, 0.07, 8), painted('#f6f0e2', undefined, 0.6), [w / 2 - 0.08, 0, 0.08]),
 		knop(0.009, glow('#ffe0a0', '#ffb050', 3), [w / 2 - 0.08, 0.08, 0.08], 6),
+		anchor('flame', { width: 0.014, height: 0.03, speed: 0.8, nudge: 0.012 }, [
+			w / 2 - 0.08,
+			0.078,
+			0.08
+		]),
 		// the outer sill under a drift of snow
 		block([w + 0.08, 0.025, 0.08], o.trim, [0, -0.025, -0.08], 0.006),
 		mesh(puffy(w + 0.06, 0.04, 0.08, 0.02, 0.8), snow, [0, 0.012, -0.08])

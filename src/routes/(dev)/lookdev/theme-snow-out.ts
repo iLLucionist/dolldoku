@@ -25,7 +25,17 @@ import {
 import { blob } from './story.ts';
 import { rng } from './textures.ts';
 import { barkMat, present, sled, snowMat, snowyFir } from './theme-snow-kit.ts';
-import { beads, bigWreath, bow, XCREAM, XGREEN, XRED } from './theme-snow-xmas.ts';
+import { anchor } from './ambient.ts';
+import {
+	beads,
+	bigWreath,
+	bow,
+	type Bulb,
+	breathingLights,
+	XCREAM,
+	XGREEN,
+	XRED
+} from './theme-snow-xmas.ts';
 import { ring } from './victorian.ts';
 
 const TAU = Math.PI * 2;
@@ -79,15 +89,18 @@ export const bank = (len: number, h: number, seed: number, depth = 0.3): Group =
 	);
 };
 
-/** Snow lying on the base all round the house: four soft slabs over the rim between the walls (±2.6) and the base edge (±3.1). */
+/**
+ * Snow lying on the base all round the house, swept off the lettered rim band (±2.66 to ±3.05) so the
+ * A–E / 1–5 stay readable: a strip against the walls (±2.5) and a lip along the base edge (±3.1).
+ */
 export const snowRim = (): Group => {
 	const s = snowMat();
-	return group([
-		...[-1, 1].map((k) =>
-			mesh(puffy(6.22, 0.04, 0.52, 0.02, 0.6), s, [0, 0.02, k * 2.85], 0, false)
-		),
-		...[-1, 1].map((k) => mesh(puffy(0.52, 0.04, 5.2, 0.02, 0.6), s, [k * 2.85, 0.02, 0], 0, false))
-	]);
+	/** Four soft slabs `depth` wide and `h` high, centred `at` from the middle on each side. */
+	const strip = (len: number, depth: number, h: number, at: number): Mesh[] => [
+		...[-1, 1].map((k) => mesh(puffy(len, h, depth, 0.02, 0.6), s, [0, h / 2, k * at], 0, false)),
+		...[-1, 1].map((k) => mesh(puffy(depth, h, len, 0.02, 0.6), s, [k * at, h / 2, 0], 0, false))
+	];
+	return group([...strip(5.3, 0.13, 0.04, 2.6), ...strip(6.22, 0.06, 0.03, 3.07)]);
 };
 
 /** A snowman about 0.7 tall: three balls, coal eyes, smile and buttons, a carrot nose, a striped scarf, stick arms and a top hat with a holly band. Front +z. */
@@ -198,7 +211,10 @@ export const lampPost = (h = 1.0): Group => {
 			[0, ly + 0.165, 0]
 		),
 		knop(0.016, im, [0, ly + 0.225, 0], 6),
-		group([bigWreath(0.06, 31, false)], [0, 0.4, 0.018])
+		group([bigWreath(0.06, 31, false)], [0, 0.4, 0.018]),
+		// the lantern's flame and its light wavering on the snow (ambient layer)
+		anchor('flame', { width: 0.022, height: 0.055, speed: 0.7, nudge: 0.06 }, [0, ly + 0.03, 0]),
+		anchor('glow', { radius: 0.38, color: '#ffb050', strength: 0.18, lift: 0.006 }, [0, 0, 0])
 	]);
 };
 
@@ -207,20 +223,15 @@ export const litFir = (h: number, seed: number): Group => {
 	const n = Math.round(30 * h);
 	const r = rng(seed);
 	const ph = r() * TAU;
-	return group([
-		snowyFir(h),
-		...beads(
-			Array.from({ length: n }, (_, i): V3 => {
-				const s = i / (n - 1);
-				const y = 0.12 + s * h * 0.85;
-				const rr = h * 0.3 * (1 - s) + 0.02;
-				const a = ph + s * 4 * TAU;
-				return [Math.cos(a) * rr, y, Math.sin(a) * rr];
-			}),
-			['warm', 'warm', 'red', 'warm', 'amber'],
-			0.014
-		)
-	]);
+	const pts = Array.from({ length: n }, (_, i): V3 => {
+		const s = i / (n - 1);
+		const y = 0.12 + s * h * 0.85;
+		const rr = h * 0.3 * (1 - s) + 0.02;
+		const a = ph + s * 4 * TAU;
+		return [Math.cos(a) * rr, y, Math.sin(a) * rr];
+	});
+	const kinds: Bulb[] = ['warm', 'warm', 'red', 'warm', 'amber'];
+	return group([snowyFir(h), ...beads(pts, kinds, 0.014), breathingLights(pts, kinds, 0.05)]);
 };
 
 /** The toboggan loaded with presents. */
