@@ -7,7 +7,9 @@
  * `buildHouse` returns the scene graph plus the rigs to animate.
  */
 import {
+	Box3,
 	type BufferGeometry,
+	type Camera,
 	Group,
 	type Material,
 	Mesh,
@@ -923,6 +925,42 @@ export const buildHouse = (
 				{ at: [1.58, F + 0.62, 2.15], scale: 0.7, distance: 2.2 }
 			];
 	return { root, walls: rigs, lamps, rooms: rs };
+};
+
+/**
+ * Round 5: front-to-back drawing for the house's opaque meshes, for the depth test. The frame is
+ * limited by shaded pixels, and three sorts opaque meshes by their origin, which merged meshes all
+ * share (the root's), so the order was arbitrary and hidden pixels got shaded. The returned function
+ * orders them by the depth of their bounds' centre seen from `camera` (nearest first), the table
+ * last: pixels hidden under the house fail the depth test before they are shaded. Call it before
+ * each house render. The picture doesn't change (opaque and depth-tested; only exactly coplanar
+ * contact lines may pick the other surface). Walls (in `skip`) keep three's order: they fade and
+ * turn transparent, where the order must stay back to front; they, the dolls and anything unsorted
+ * (render order 0) draw first.
+ */
+export const depthOrder = (root: Object3D, skip: Object3D[]): ((camera: Camera) => void) => {
+	const sorted: { mesh: Mesh; centre: Vector3 }[] = [];
+	const box = new Box3();
+	const visit = (o: Object3D): void => {
+		if (skip.includes(o)) return;
+		const m = o as Mesh;
+		if (m.isMesh && ![m.material].flat().some((x) => x.transparent)) {
+			if (m.name === 'table') m.renderOrder = 1e7;
+			else sorted.push({ mesh: m, centre: box.setFromObject(m).getCenter(new Vector3()) });
+		}
+		for (const c of o.children) visit(c);
+	};
+	root.updateMatrixWorld(true);
+	visit(root);
+	const v = new Vector3();
+	return (camera) => {
+		camera.updateMatrixWorld();
+		// (view space looks down -z: the nearer, the smaller -z; 1 + so none falls on the unsorted 0)
+		for (const { mesh, centre } of sorted)
+			mesh.renderOrder =
+				1 +
+				Math.max(0, Math.round(-v.copy(centre).applyMatrix4(camera.matrixWorldInverse).z * 1000));
+	};
 };
 
 /** Disposes geometries, materials and textures under a root that the kit doesn't own (planes, clones). */

@@ -4,6 +4,7 @@
  * the house. The house itself (every mesh, ambient occlusion, bloom, blur) is redrawn only when
  * something in it changed; its shadow map only when something that casts a shadow moved.
  */
+import type { Camera } from 'three';
 
 export const frame = {
 	/** The house must be redrawn through the whole post chain. */
@@ -36,6 +37,9 @@ export const perf: { cacheShelf: boolean; mergePost: boolean; tableStandard: boo
 				mergePost: true,
 				tableStandard: false
 			});
+
+/** Round 5: work to do right before the house is rendered (set by Room: its draw order for the camera). */
+export const houseHooks: { beforeRender?: (camera: Camera) => void } = {};
 
 /** Marks the house (and optionally its shadows) for a redraw on the next frame. */
 export const dirty = (shadows = false): void => {
