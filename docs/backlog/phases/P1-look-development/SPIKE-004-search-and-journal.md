@@ -260,8 +260,10 @@ off while walking (it showed through the walls).
 
 **Only clues are selectable.** The magazine and the recipe card stay as decoration, not dead ends. That
 makes the hover cue mean something: whatever lights up is worth reading. Papers in plain view, one
-visual vocabulary ("paper means clue"), with drawers and backs as the rare twist (the diary, the card,
-the photo), cuts most of the pixel hunting.
+visual vocabulary ("paper means clue"), cuts most of the pixel hunting. **No drawers** (the owner, after
+trying it): the diary now lies on the pedestal desk, selectable from all four sides, and the desk is no
+longer clickable; the drawer test above stays as a record. Writing on the back (the card, the photo)
+remains the one twist.
 
 **The book and the docked page.** The book opens by itself only after the first find (the tutorial: the
 case page with the rules, the first entry); closing it leaves the docked page open. Later finds write
@@ -274,8 +276,8 @@ or sit elsewhere); a two-line clue writes both lines at once (the CSS reveal cli
 phone the doll shelf and the sheet compete for the bottom half.
 
 **The nudge.** After 45 s with no find, no hover of a searchable thing and no click (`?nudge=` seconds,
-`0` off), the next missing clue sparkles, or the thing that holds it (the desk, while its drawer is
-shut). After twice that, the docked page gets a hunch in red pencil ("A hunch: have another look in the
+`0` off), the next missing clue sparkles (the shot is from before the drawer went: the desk sparkled
+for the diary inside it). After twice that, the docked page gets a hunch in red pencil ("A hunch: have another look in the
 library"), and the folded ribbon tugs. Any hover of a searchable thing or any find resets it. It costs
 only top-layer frames while the sparkle flashes (0 house redraws). The clue order is the case's list:
 a real game should nudge the clue that unblocks the next deduction (the step solver can say which).
