@@ -131,7 +131,8 @@
 	/**
 	 * SPIKE-004 round 4: ambient occlusion for eye height. The board view's reach (0.35 units, at half
 	 * resolution) is small seen from above but as tall as a bed post up close, where its darkening
-	 * spreads onto the wall behind as a shifted ghost: a quarter of the reach, full resolution; O: off.
+	 * spreads onto the wall behind as a shifted ghost. Even at a quarter of the reach and full resolution
+	 * the owner still saw ghosts (gone with it off), so it is off while walking; O tries the close-up one.
 	 */
 	const applyAo = (): void => {
 		if (!saved) return;
@@ -533,6 +534,10 @@
 			look(e.clientX - drag.x, e.clientY - drag.y);
 			drag.x = e.clientX;
 			drag.y = e.clientY;
+		} else if (e.type === 'pointermove' && !drag && !walk.locked) {
+			// SPIKE-004 round 4: free look without a lock (Firefox refuses one asked for from the F key):
+			// moving the mouse turns the view; a click still locks it for turning without limits
+			look(e.movementX, e.movementY);
 		} else if (e.type === 'pointerup') {
 			// a click (not a drag) on something opens it
 			if (drag && drag.moved < 6 && current) inspect();
@@ -603,7 +608,7 @@
 		else if (k === 'escape' && !walk.locked) exit();
 		else if (k === 'e') inspect();
 		else if (k === 'o') {
-			walk.ao = walk.ao === 'close' ? 'off' : 'close';
+			walk.ao = walk.ao === 'off' ? 'close' : 'off';
 			applyAo();
 		} else if (k === 'g') walk.collide = walk.collide === 'grid' ? 'footprint' : 'grid';
 		else if (k === 't') {

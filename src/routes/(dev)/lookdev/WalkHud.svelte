@@ -38,7 +38,7 @@
 				</div>
 			{/if}
 			{#if !walk.locked}
-				<div class="prompt">Click to look around <small>(or drag)</small></div>
+				<div class="prompt">Move the mouse to look <small>(click: keep it)</small></div>
 			{/if}
 			<div class="help">
 				WASD walk · Shift sprint · E inspect · F or Esc: back · G collision: {walk.collide} · T blur:

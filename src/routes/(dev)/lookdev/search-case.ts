@@ -42,7 +42,7 @@ export const CLUES: Clue[] = [
 		id: 'letter',
 		suspect: 'bramble',
 		text: 'Mrs Bramble was in the kitchen.',
-		where: 'the morning letter, beside the journal',
+		where: 'the morning letter, on the library floor',
 		prop: 'letter',
 		side: 'front'
 	},

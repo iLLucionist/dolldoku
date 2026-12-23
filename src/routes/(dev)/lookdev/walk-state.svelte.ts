@@ -50,7 +50,7 @@ export const walk = $state({
 	/** The last walk benchmark. */
 	bench: '',
 	/** SPIKE-004 round 4: ambient occlusion while walking (O): close-up settings, or off. */
-	ao: 'close'
+	ao: 'off'
 });
 
 /** Commands registered by the Walk component, called from the HUD's buttons. */
