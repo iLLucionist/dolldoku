@@ -222,6 +222,34 @@ const koto = (o: Out, at: number, freq: number, gain: number): void => {
 	);
 	hiss(o, at, 0.015, 3200, gain * 0.6, 2);
 };
+// SPIKE-008: the glass harp (the haunted house)
+/** A minor pentatonic ladder, for an eerier climb. */
+const MINOR = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
+
+/** A glass-harp note: a wet finger on a rim: a slow swell, a slight wavering vibrato, a long fade. */
+const harp = (o: Out, at: number, freq: number, dur: number, gain: number): void => {
+	const t = o.t0 + at;
+	const osc = o.a.createOscillator();
+	osc.frequency.value = freq;
+	const lfo = o.a.createOscillator();
+	lfo.frequency.value = 5.2;
+	const wobble = o.a.createGain();
+	wobble.gain.value = freq * 0.006;
+	lfo.connect(wobble).connect(osc.frequency);
+	const g = o.a.createGain();
+	g.gain.setValueAtTime(0.0001, t);
+	g.gain.exponentialRampToValueAtTime(gain, t + 0.18);
+	g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+	osc.connect(g).connect(o.out);
+	// a faint ring an octave and a twelfth up
+	tone(o, at + 0.05, freq * 2, dur * 0.6, gain * 0.18, 'sine', [[1, 1, 1]], 0.12);
+	tone(o, at + 0.08, freq * 3, dur * 0.4, gain * 0.06, 'sine', [[1, 1, 1]], 0.12);
+	osc.start(t);
+	lfo.start(t);
+	osc.stop(t + dur + 0.05);
+	lfo.stop(t + dur + 0.05);
+};
+
 /** A voice: the hit (the moment of finding), the landing in the indicator, the escalation's flourish. */
 type Voice = {
 	hit: (o: Out, step: number, tier: Tier) => void;
@@ -367,6 +395,28 @@ const VOICES: Record<VoiceKind, Voice> = {
 			LADDER.slice(0, 8).forEach((s, i) => tone(o, at + i * 0.08, hz(1046, s), 1, 0.1));
 			for (const s of [0, 4, 7]) tone(o, at + 0.75, hz(523, s), 2.6, 0.08, 'triangle');
 		}
+	},
+	// SPIKE-008: the haunted house's glass harp
+	glassharp: {
+		hit: (o, step) => {
+			harp(o, 0, hz(523, MINOR[step]), 1.8, 0.2);
+			// a breath of air across the glass
+			hiss(o, 0, 0.5, 2400, 0.025, 0.7);
+		},
+		land: (o, at) => {
+			// the candle catching: a soft whoomp and a crackle of wick
+			thump(o, at, 220, 90, 0.12, 0.12);
+			hiss(o, at + 0.02, 0.12, 1600, 0.06, 1.5);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				harp(o, at, hz(523, MINOR[step] + 7), 2.2, 0.14);
+				harp(o, at + 0.2, hz(523, MINOR[step] + 12), 2.4, 0.12);
+				return;
+			}
+			MINOR.slice(0, 6).forEach((s, i) => harp(o, at + i * 0.14, hz(523, s), 1.6, 0.1));
+			for (const s of [0, 3, 7]) harp(o, at + 0.9, hz(262, s), 3.2, 0.09);
+		}
 	}
 };
 
@@ -376,8 +426,9 @@ const TRIM: Record<VoiceKind, number> = {
 	aether: 1.45,
 	mainframe: 1.4,
 	sleigh: 1.45,
-	koto: 1.3
-}; // SPIKE-010: koto
+	koto: 1.3, // SPIKE-010
+	glassharp: 1.3 // SPIKE-008
+};
 
 /** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */
 export const LAND_AT = 0.95;

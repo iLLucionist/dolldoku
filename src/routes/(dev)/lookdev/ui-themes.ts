@@ -24,6 +24,7 @@ import { brassPlate, paintedSign, type PlateBuilder, riveted, signpost } from '.
 import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
 import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
 import { RYOKAN_RIM, ryokanCase, ryokanPlate, ryokanRim } from './theme-ryokan-ui.ts'; // SPIKE-010
+import { HAUNTED_UI } from './theme-haunted-ui.ts'; // SPIKE-008
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -142,7 +143,8 @@ const THEMES: Record<string, UiTheme> = {
 		plate: retroPlate,
 		marker: '#b8ffc8',
 		shelf: retroCase
-	}
+	},
+	haunted: HAUNTED_UI // SPIKE-008
 };
 
 /** The ornaments in use (the Victorian set for an unknown theme). */
