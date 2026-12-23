@@ -10,11 +10,19 @@
 		const shown = walk.inspecting;
 		const source = inspected.current;
 		if (!shown || !canvas || !source) return;
-		return openInspect(canvas, source.object, {
+		const view = openInspect(canvas, source.object, {
 			glow: shown.glow,
 			steam: !!shown.steam,
 			night: vibe.mood === 'gaslight'
 		});
+		// the locked mouse turns it (Walk forwards the movement)
+		walkActions.inspectTurn = view.turn;
+		walkActions.inspectZoom = view.zoom;
+		return () => {
+			view.dispose();
+			delete walkActions.inspectTurn;
+			delete walkActions.inspectZoom;
+		};
 	});
 </script>
 
@@ -29,9 +37,12 @@
 					<small>E or click: inspect</small>
 				</div>
 			{/if}
+			{#if !walk.locked}
+				<div class="prompt">Click to look around <small>(or drag)</small></div>
+			{/if}
 			<div class="help">
-				{walk.locked ? '' : 'click to look round (or drag) · '}WASD walk · Shift run · E inspect · F
-				or Esc: back · G collision: {walk.collide} · T blur: {walk.blur} · U above: {walk.sky} · [ ] eye
+				WASD walk · Shift sprint · E inspect · F or Esc: back · G collision: {walk.collide} · T blur:
+				{walk.blur} · U above: {walk.sky} · [ ] eye
 				{walk.eye.toFixed(2)} · Y doll eye {walk.dollEye}
 				{#if walk.bench}<br />{walk.bench}{/if}
 			</div>
@@ -45,7 +56,11 @@
 					{#if walk.inspecting.state}
 						<p class="state">{walk.inspecting.state}</p>
 					{/if}
-					<small>drag to turn · wheel to look closer · E or Esc: back</small>
+					<small>
+						{walk.locked
+							? 'move the mouse to turn · wheel to look closer · click, E or Esc: back'
+							: 'drag to turn · wheel to look closer · E or Esc: back'}
+					</small>
 					<button type="button" onclick={() => walkActions.closeInspect?.()}>Back</button>
 				</div>
 			</div>
@@ -106,6 +121,21 @@
 			10px system-ui,
 			sans-serif;
 		opacity: 0.55;
+	}
+	.prompt {
+		position: absolute;
+		left: 50%;
+		top: calc(50% - 64px);
+		transform: translateX(-50%);
+		padding: 8px 18px;
+		border-radius: 6px;
+		background: rgba(20, 12, 8, 0.72);
+		border: 1px solid rgba(255, 220, 160, 0.3);
+		font-size: 18px;
+	}
+	.prompt small {
+		font-size: 12px;
+		opacity: 0.6;
 	}
 	.help {
 		position: absolute;

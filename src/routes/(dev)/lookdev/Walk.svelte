@@ -15,7 +15,8 @@
 		Vector3
 	} from 'three';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
-	import { F, houseItems } from './house.ts';
+	import { F, houseItems, houseShape } from './house.ts';
+	import { buildCeilings } from './walk-ceiling.ts';
 	import { ROSTER, THEME } from './themes.ts';
 	import { solids, topLayer } from './cursor.ts';
 	import { dirty } from './frame.ts';
@@ -33,6 +34,7 @@
 	let yaw = Math.atan2(-1.02, 1.39);
 	let pitch = 0.05;
 	const RADIUS = 0.08;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read every frame, never rendered
 	const keys = new Set<string>();
 
 	type Item = { object: Object3D; box: Box3; info: ItemInfo };
@@ -100,8 +102,29 @@
 				: { focusArea: 0.62, feather: 0.55, offset: 0.08 }
 		);
 	};
+	/** The theme's ceilings (or the garden's sky), built when first needed and again when the mood changes. */
+	let ceil: ReturnType<typeof buildCeilings> | null = null;
+	let ceilNight = false;
+	const showCeilings = (on: boolean): void => {
+		const night = vibe.mood === 'gaslight';
+		if (on && (!ceil || ceilNight !== night)) {
+			if (ceil) {
+				scene.remove(ceil.group);
+				ceil.dispose();
+			}
+			ceil = buildCeilings(THEME.id, houseShape.rooms, houseShape, night);
+			ceilNight = night;
+			scene.add(ceil.group);
+		}
+		if (ceil) ceil.group.visible = on;
+	};
+	$effect(() => {
+		void vibe.mood;
+		if (walk.on) applySky();
+	});
 	const applySky = (): void => {
 		if (!saved) return;
+		showCeilings(walk.sky === 'ceiling');
 		scene.background = walk.sky === 'room' ? scene.environment : saved.bg;
 		scene.backgroundIntensity = 0.55;
 		scene.backgroundBlurriness = 0.25;
@@ -157,6 +180,7 @@
 		Object.assign(vibe.board, saved.board);
 		topLayer.shelf = saved.shelf;
 		scene.background = saved.bg;
+		showCeilings(false);
 		camera.set(saved.cam);
 		saved = null;
 		walk.on = false;
@@ -175,9 +199,22 @@
 			/* drag to look */
 		}
 	};
+	/** When the lock was last lost: the Esc that released it may also arrive as a key press. */
+	let unlockedAt = 0;
 	const onlockchange = (): void => {
+		const was = walk.locked;
 		walk.locked = document.pointerLockElement === renderer.domElement;
+		if (was && !walk.locked) unlockedAt = performance.now();
+		// Esc while inspecting: the browser lets go of the mouse; take it as 'back'
+		if (was && !walk.locked && walk.inspecting) closeInspect();
 	};
+	// the system cursor shows over the view whenever the mouse isn't locked (the page hides it for the hand)
+	$effect(() => {
+		const st = renderer.domElement.style;
+		if (walk.on && !walk.locked && !walk.inspecting)
+			st.setProperty('cursor', 'crosshair', 'important');
+		else st.removeProperty('cursor');
+	});
 
 	const place = (): void => {
 		cam.position.set(pos[0], F + walk.eye, pos[1]);
@@ -270,7 +307,7 @@
 			steam: current.steam
 		};
 		keys.clear();
-		if (document.pointerLockElement) document.exitPointerLock();
+		// the mouse stays locked: moving it turns the piece, a click goes back
 	};
 	const closeInspect = (): void => {
 		walk.inspecting = null;
@@ -291,7 +328,7 @@
 					(keys.has('d') || keys.has('arrowright') ? 1 : 0) -
 					(keys.has('a') || keys.has('arrowleft') ? 1 : 0);
 				if (fw || st) {
-					const speed = (keys.has('shift') ? 0.9 : 0.45) * dt;
+					const speed = (keys.has('shift') ? 1.7 : 0.95) * dt;
 					const n = Math.hypot(fw, st);
 					const sx = -Math.sin(yaw),
 						sz = -Math.cos(yaw);
@@ -327,7 +364,11 @@
 		invalidate();
 	};
 	const onmouse = (e: MouseEvent): void => {
-		if (!walk.on || walk.inspecting) return;
+		if (!walk.on) return;
+		if (walk.inspecting) {
+			if (walk.locked) walkActions.inspectTurn?.(e.movementX, e.movementY);
+			return;
+		}
 		if (walk.locked) look(e.movementX, e.movementY);
 	};
 	/** Is this event on the 3D view (not on the HUD or the page's buttons)? */
@@ -341,7 +382,11 @@
 	const onpointer = (e: PointerEvent): void => {
 		if (!walk.on || !onCanvas(e)) return;
 		e.stopImmediatePropagation();
-		if (walk.inspecting) return;
+		if (walk.inspecting) {
+			// locked: a click on the view goes back (no cursor for the Back button)
+			if (walk.locked && e.type === 'pointerdown' && e.button === 0) closeInspect();
+			return;
+		}
 		if (e.type === 'pointerdown') {
 			drag = { x: e.clientX, y: e.clientY, moved: 0 };
 			if (!walk.locked) lock();
@@ -358,6 +403,8 @@
 	};
 	const swallow = (e: Event): void => {
 		if (walk.on && onCanvas(e)) {
+			if (e.type === 'wheel' && walk.inspecting && walk.locked)
+				walkActions.inspectZoom?.((e as WheelEvent).deltaY);
 			e.stopImmediatePropagation();
 			e.preventDefault();
 		}
@@ -374,6 +421,8 @@
 			return;
 		}
 		if (k === 'h') return; // the page's dev UI toggle still works
+		// the Esc that just released the mouse only does that (no closing the walk as well)
+		if (k === 'escape' && (walk.locked || performance.now() - unlockedAt < 400)) return;
 		e.stopImmediatePropagation();
 		e.preventDefault();
 		if (walk.inspecting) {
@@ -391,7 +440,7 @@
 			walk.blur = walk.blur === 'off' ? 'weak' : 'off';
 			applyBlur();
 		} else if (k === 'u') {
-			walk.sky = walk.sky === 'void' ? 'room' : 'void';
+			walk.sky = walk.sky === 'ceiling' ? 'void' : walk.sky === 'void' ? 'room' : 'ceiling';
 			applySky();
 		} else if (k === 'y') {
 			// person at furniture scale ↔ a doll's eye
@@ -524,6 +573,10 @@
 
 	onDestroy(() => {
 		exit();
+		if (ceil) {
+			scene.remove(ceil.group);
+			ceil.dispose();
+		}
 		window.removeEventListener('keydown', onkeydown, true);
 		window.removeEventListener('keyup', onkeyup, true);
 		window.removeEventListener('blur', onblur);
