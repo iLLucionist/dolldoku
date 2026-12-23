@@ -28,7 +28,7 @@
 	import { cellAt, cellName, overlay } from './board.ts';
 	import { handScene } from './toplayer.ts';
 	import { towardCamera } from './cursor.ts';
-	import { buildHold, HOLD, wallDistance } from './walk-hold.ts';
+	import { buildHold, GRIP, HOLD, wallDistance } from './walk-hold.ts';
 	import { IDLE_LAYER } from './idle.ts';
 	import { blockedCells, footprint, slide, STEP, type Rect } from './walk-collide.ts';
 	import { itemInfo, type ItemInfo } from './walk-names.ts';
@@ -885,6 +885,7 @@
 			aim: () => (updatePick(), walk.aim),
 			holdScale: (m: 'shrink' | 'none') => (walk.holdScale = m),
 			holdMs: (ms: number) => (HOLD.ms = ms), // slow motion for mid-flight screenshots
+			tune: { HOLD, GRIP }, // round 2: tune the held pose and the hand by eye
 			state: () => ({ pos, yaw, pitch, eye: walk.eye, rects: rects.length, cells: cells.length })
 		}
 	});
