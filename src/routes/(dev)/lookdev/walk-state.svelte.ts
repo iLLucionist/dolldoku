@@ -16,6 +16,8 @@ export type Pointed = {
 	object: Object3D;
 	/** SPIKE-004: a searchable thing (a clue paper, the desk drawer): the search opens it, not this view. */
 	search?: string;
+	/** SPIKE-005: a suspect doll (its id): a click picks it up. */
+	doll?: string;
 	/** How far away, in board units. */
 	distance: number;
 	/** A light to put inside it in the inspect view (lit lamps), as a fraction of its height. */
@@ -24,13 +26,23 @@ export type Pointed = {
 	steam?: [number, number, number];
 };
 
+/** SPIKE-005: the hold A/B from the URL (`?holdscale=none`), shrink by default. */
+const startScale: 'shrink' | 'none' =
+	typeof location !== 'undefined' && location.search.includes('holdscale=none') ? 'none' : 'shrink';
+
 export const walk = $state({
 	/** First person is on. */
 	on: false,
 	/** The pointer is locked (mouse look); otherwise drag to look. */
 	locked: false,
 	/** The crosshair's target (without the object: plain data for the HUD). */
-	pointed: null as null | { name: string; kind: string; distance: number; search?: string },
+	pointed: null as null | {
+		name: string;
+		kind: string;
+		distance: number;
+		search?: string;
+		doll?: string;
+	},
 	/** The inspect view is open on this. */
 	inspecting: null as null | Omit<Pointed, 'object' | 'distance'>,
 	/**
@@ -48,7 +60,16 @@ export const walk = $state({
 	/** Looking up shows: the theme's ceiling (the garden: a sky), the dark void (the scene background), or the studio room (environment map). */
 	sky: 'ceiling',
 	/** The last walk benchmark. */
-	bench: ''
+	bench: '',
+	/** SPIKE-005: the doll held in first person (its id and name), or null. */
+	holding: null as null | { id: string; name: string },
+	/**
+	 * SPIKE-005: how a picked-up doll gets to the hand: `shrink` flies and shrinks it to hand size
+	 * (and grows it back on the way down), `none` makes it appear in the hand at once (`?holdscale=`).
+	 */
+	holdScale: startScale,
+	/** SPIKE-005: where the held doll would go: the prompt under the crosshair (ok: a click puts it there). */
+	aim: null as null | { text: string; ok: boolean }
 });
 
 /** Commands registered by the Walk component, called from the HUD's buttons. */
