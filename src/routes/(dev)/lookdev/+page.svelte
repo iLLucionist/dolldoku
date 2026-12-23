@@ -9,6 +9,8 @@
 	import { Pane } from 'tweakpane';
 	import { frame } from './frame.ts';
 	import Scene from './Scene.svelte';
+	import WalkHud from './WalkHud.svelte';
+	import { walk, walkActions } from './walk-state.svelte.ts';
 	import { ALL as THEMES, ROSTER as SUSPECTS, THEME } from './themes.ts';
 	import {
 		applyMood,
@@ -338,6 +340,7 @@
 		</span>
 	{/each}
 </div>
+<WalkHud />
 <svelte:window onpointerdown={closeMenu} onkeydown={onDevKey} />
 <div class={['ui', { 'dev-hidden': devHidden }]} style={skinVars}>
 	<button
@@ -445,6 +448,14 @@
 				{label} <kbd>{key}</kbd>
 			</button>
 		{/each}
+		<button
+			type="button"
+			class={{ on: walk.on }}
+			title="First-person walk (F)"
+			onclick={() => walkActions.toggle?.()}
+		>
+			Walk <kbd>F</kbd>
+		</button>
 		<span class="hint">
 			drag: orbit · right-drag: pan · wheel: zoom · click a doll, then a tile · right-click or Esc:
 			back to the shelf

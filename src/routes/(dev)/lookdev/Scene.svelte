@@ -10,6 +10,8 @@
 	import PostFX from './PostFX.svelte';
 	import Cast from './Cast.svelte';
 	import Room from './Room.svelte';
+	import Walk from './Walk.svelte';
+	import { walk } from './walk-state.svelte.ts';
 	import { cameraActions, view, vibe } from './vibe.svelte.ts';
 
 	const { size, invalidate, scene, renderer } = useThrelte();
@@ -179,6 +181,11 @@
 		'-': 'zoomOut',
 		r: 'reset'
 	};
+	// SPIKE-003: the orbit controls rest while walking in first person
+	$effect(() => {
+		if (controls) controls.enabled = !walk.on;
+	});
+
 	const onkeydown = (ev: KeyboardEvent): void => {
 		if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
 		const action = keys[ev.key.toLowerCase()];
@@ -252,3 +259,4 @@
 <Room />
 <Cast />
 <PostFX />
+<Walk />

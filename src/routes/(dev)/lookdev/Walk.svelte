@@ -1,0 +1,538 @@
+<!-- @component SPIKE-003 (throwaway): first-person walk mode. F (or the toolbar button) drops a perspective camera to a doll's eye height inside the house; WASD walks with collision against the house's walls, furniture footprints (or blocked cells) and the dolls; the mouse looks round (pointer lock, or drag where it isn't available). A centre ray names what the crosshair points at; E or a click opens the inspect view. F again (or Esc while unlocked) goes back to the orbit view, camera and knobs restored. -->
+<script lang="ts">
+	import { useTask, useThrelte } from '@threlte/core';
+	import { onDestroy } from 'svelte';
+	import {
+		Box3,
+		type Camera,
+		type Color,
+		type Mesh,
+		type Object3D,
+		PerspectiveCamera,
+		Raycaster,
+		type Texture,
+		Vector2,
+		Vector3
+	} from 'three';
+	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
+	import { F, houseItems } from './house.ts';
+	import { ROSTER, THEME } from './themes.ts';
+	import { solids, topLayer } from './cursor.ts';
+	import { dirty } from './frame.ts';
+	import { cast, vibe } from './vibe.svelte.ts';
+	import { blockedCells, footprint, slide, STEP, type Rect } from './walk-collide.ts';
+	import { itemInfo, type ItemInfo } from './walk-names.ts';
+	import { inspected, walk, walkActions, type Pointed } from './walk-state.svelte.ts';
+
+	const { camera, renderer, scene, invalidate, size } = useThrelte();
+	const cam = new PerspectiveCamera(62, 16 / 9, 0.01, 200);
+	cam.name = 'walk';
+
+	/** Walker position on the floor, heading and pitch (radians). */
+	let pos: [number, number] = [-1.0, -1.05];
+	let yaw = Math.atan2(-1.02, 1.39);
+	let pitch = 0.05;
+	const RADIUS = 0.08;
+	const keys = new Set<string>();
+
+	type Item = { object: Object3D; box: Box3; info: ItemInfo };
+	let items: Item[] = [];
+	let rects: Rect[] = [];
+	let cells: Rect[] = [];
+	let dolls: Object3D[] = [];
+	let saved: null | {
+		cam: Camera;
+		tilt: typeof vibe.tilt;
+		board: typeof vibe.board;
+		shelf: typeof topLayer.shelf;
+		bg: Color | Texture | null;
+	} = null;
+
+	/** Prepares the pieces once: bounds, names, collision footprints, a BVH for picking. */
+	const prepare = (): void => {
+		if (items.length) return;
+		items = houseItems.map((object) => {
+			object.updateMatrixWorld(true);
+			const box = new Box3().setFromObject(object);
+			object.traverse((o) => {
+				const m = o as Mesh;
+				if (!m.isMesh || m.geometry.boundsTree) return;
+				m.geometry.boundsTree = new MeshBVH(m.geometry);
+				m.raycast = acceleratedRaycast;
+			});
+			return { object, box, info: itemInfo(THEME.id, object.position, box) };
+		});
+		// blocking: standing on the floor, taller than a step, smaller than a room (not the snow rim)
+		rects = items
+			.filter(({ box }) => {
+				const w = box.max.x - box.min.x;
+				const d = box.max.z - box.min.z;
+				return box.min.y < F + 0.06 && box.max.y - F > STEP && w < 2.2 && d < 2.2;
+			})
+			.map(({ box }) => footprint(box));
+		cells = blockedCells(rects);
+		Object.assign(window, {
+			__walkItems: items.map((i) => ({
+				name: i.info.name,
+				at: [i.object.position.x, i.object.position.y, i.object.position.z].map(
+					(v) => +v.toFixed(3)
+				)
+			}))
+		});
+	};
+
+	/** The dolls standing on the board (Cast's, in the main scene). */
+	const findDolls = (): Object3D[] => {
+		const ids = new Set(ROSTER.map((s) => s.id));
+		const out: Object3D[] = [];
+		scene.traverse((o) => {
+			if (typeof o.userData.id === 'string' && ids.has(o.userData.id)) out.push(o);
+		});
+		return out;
+	};
+
+	const applyBlur = (): void => {
+		if (!saved) return;
+		Object.assign(
+			vibe.tilt,
+			walk.blur === 'off'
+				? { focusArea: 2, feather: 0.3 } // the band covers the whole screen: no blur
+				: { focusArea: 0.62, feather: 0.55, offset: 0.08 }
+		);
+	};
+	const applySky = (): void => {
+		if (!saved) return;
+		scene.background = walk.sky === 'room' ? scene.environment : saved.bg;
+		scene.backgroundIntensity = 0.55;
+		scene.backgroundBlurriness = 0.25;
+		dirty();
+		invalidate();
+	};
+
+	const enter = (): void => {
+		if (walk.on) return;
+		prepare();
+		dolls = findDolls();
+		// a doll's eye: 90% of a standing doll's height (the dolls are about twice furniture scale)
+		const standing = dolls.find((d) => d.visible);
+		if (standing) {
+			const h = new Box3().setFromObject(standing).max.y - F;
+			if (h > 0.05) walk.dollEye = +(h * 0.9).toFixed(2);
+		}
+		saved = {
+			cam: camera.current,
+			tilt: { ...vibe.tilt },
+			board: { ...vibe.board },
+			shelf: topLayer.shelf,
+			bg: scene.background
+		};
+		// the hand and the hover marker let go (they think the pointer left the canvas)
+		renderer.domElement.dispatchEvent(new PointerEvent('pointerleave'));
+		cast.hover = null;
+		Object.assign(vibe.board, {
+			cutaway: 'off',
+			labels: false,
+			tags: false,
+			grid: 0,
+			gridFocus: 0
+		});
+		topLayer.shelf = null;
+		applyBlur();
+		applySky();
+		const p = slide(pos, 0, 0, RADIUS, rects);
+		pos = p;
+		place();
+		camera.set(cam);
+		walk.on = true;
+		lock();
+		dirty(true);
+		invalidate();
+	};
+
+	const exit = (): void => {
+		if (!walk.on || !saved) return;
+		closeInspect();
+		if (document.pointerLockElement) document.exitPointerLock();
+		Object.assign(vibe.tilt, saved.tilt);
+		Object.assign(vibe.board, saved.board);
+		topLayer.shelf = saved.shelf;
+		scene.background = saved.bg;
+		camera.set(saved.cam);
+		saved = null;
+		walk.on = false;
+		walk.pointed = null;
+		keys.clear();
+		dirty(true);
+		invalidate();
+	};
+
+	const lock = (): void => {
+		const el = renderer.domElement;
+		try {
+			const p = el.requestPointerLock() as unknown as Promise<void> | undefined;
+			p?.catch?.(() => {}); // no lock here (embedded browsers): drag to look instead
+		} catch {
+			/* drag to look */
+		}
+	};
+	const onlockchange = (): void => {
+		walk.locked = document.pointerLockElement === renderer.domElement;
+	};
+
+	const place = (): void => {
+		cam.position.set(pos[0], F + walk.eye, pos[1]);
+		cam.rotation.set(pitch, yaw, 0, 'YXZ');
+		const w = size.current.width || innerWidth;
+		const h = size.current.height || innerHeight;
+		if (Math.abs(cam.aspect - w / h) > 1e-4) {
+			cam.aspect = w / h;
+			cam.updateProjectionMatrix();
+		}
+		cam.updateMatrixWorld();
+	};
+
+	// Picking: what the centre of the screen points at.
+	const ray = new Raycaster();
+	ray.firstHitOnly = true;
+	const centre = new Vector2(0, 0);
+	const tmp = new Vector3();
+	const REACH = 3;
+	let current: Pointed | null = null;
+
+	const pick = (): Pointed | null => {
+		ray.setFromCamera(centre, cam);
+		ray.far = REACH;
+		// the nearest house surface (walls included) hides whatever stands behind it
+		const wall = solids.length ? ray.intersectObjects(solids, true)[0] : undefined;
+		const limit = (wall?.distance ?? REACH) + 0.02;
+		const doll = ray.intersectObjects(
+			dolls.filter((d) => d.visible),
+			true
+		)[0];
+		if (doll && doll.distance <= limit) {
+			let o: Object3D | null = doll.object;
+			while (o && typeof o.userData.id !== 'string') o = o.parent;
+			const s = ROSTER.find((r) => r.id === o?.userData.id);
+			if (o && s) {
+				const at = cast.placed[s.id];
+				return {
+					name: s.name,
+					kind: `suspect · ${s.role}`,
+					line: `${s.name}, ${s.role}.`,
+					state: at ? `Standing on ${'ABCDE'[at[0]]}${at[1] + 1}.` : undefined,
+					object: o,
+					distance: doll.distance
+				};
+			}
+		}
+		let best: { item: Item; d: number } | null = null;
+		for (const item of items) {
+			if (!ray.ray.intersectBox(item.box, tmp)) continue;
+			if (ray.ray.origin.distanceTo(tmp) > limit && !item.box.containsPoint(ray.ray.origin))
+				continue;
+			const hit = ray.intersectObject(item.object, true)[0];
+			if (hit && hit.distance <= limit && (!best || hit.distance < best.d))
+				best = { item, d: hit.distance };
+		}
+		if (!best) return null;
+		const { info, object } = best.item;
+		const night = vibe.mood === 'gaslight';
+		const animated = vibe.fx.ambient;
+		return {
+			name: info.name,
+			kind: info.kind,
+			line: info.line,
+			state: info.state?.(night, animated),
+			glow: info.glow,
+			steam: info.steam && animated ? [0, 0, 0] : undefined,
+			object,
+			distance: best.d
+		};
+	};
+
+	const updatePick = (): void => {
+		current = pick();
+		const next = current
+			? { name: current.name, kind: current.kind, distance: +current.distance.toFixed(2) }
+			: null;
+		if (JSON.stringify(next) !== JSON.stringify(walk.pointed)) walk.pointed = next;
+	};
+
+	const inspect = (): void => {
+		if (!current) return;
+		inspected.current = current;
+		walk.inspecting = {
+			name: current.name,
+			kind: current.kind,
+			line: current.line,
+			state: current.state,
+			glow: current.glow,
+			steam: current.steam
+		};
+		keys.clear();
+		if (document.pointerLockElement) document.exitPointerLock();
+	};
+	const closeInspect = (): void => {
+		walk.inspecting = null;
+		inspected.current = null;
+	};
+
+	let lastPick = 0;
+	useTask(
+		(delta) => {
+			if (!walk.on) return;
+			const dt = Math.min(delta, 0.05);
+			let moving = false;
+			if (keys.size && !walk.inspecting) {
+				const fw =
+					(keys.has('w') || keys.has('arrowup') ? 1 : 0) -
+					(keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+				const st =
+					(keys.has('d') || keys.has('arrowright') ? 1 : 0) -
+					(keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+				if (fw || st) {
+					const speed = (keys.has('shift') ? 0.9 : 0.45) * dt;
+					const n = Math.hypot(fw, st);
+					const sx = -Math.sin(yaw),
+						sz = -Math.cos(yaw);
+					const dx = ((sx * fw - sz * st) / n) * speed;
+					const dz = ((sz * fw + sx * st) / n) * speed;
+					const others = dolls
+						.filter((d) => d.visible)
+						.map((d) => ({ x: d.position.x, z: d.position.z, r: 0.12 }));
+					pos = slide(pos, dx, dz, RADIUS, walk.collide === 'grid' ? cells : rects, others);
+					moving = true;
+				}
+			}
+			place();
+			const now = performance.now();
+			if (moving || looked || now - lastPick > 250) {
+				updatePick();
+				lastPick = now;
+				looked = false;
+			}
+			if (moving) invalidate();
+		},
+		{ autoInvalidate: false }
+	);
+
+	// Mouse look: relative motion under pointer lock, or a drag without it.
+	let looked = false;
+	let drag: { x: number; y: number; moved: number } | null = null;
+	const look = (mx: number, my: number): void => {
+		yaw -= mx * 0.0024;
+		pitch = Math.max(-1.5, Math.min(1.5, pitch - my * 0.0024));
+		looked = true;
+		place();
+		invalidate();
+	};
+	const onmouse = (e: MouseEvent): void => {
+		if (!walk.on || walk.inspecting) return;
+		if (walk.locked) look(e.movementX, e.movementY);
+	};
+	/** Is this event on the 3D view (not on the HUD or the page's buttons)? */
+	const onCanvas = (e: Event): boolean => {
+		const wrap = renderer.domElement.parentElement;
+		return (
+			e.target instanceof Node && (e.target === renderer.domElement || !!wrap?.contains(e.target))
+		);
+	};
+	// While walking, the orbit controls, the hand, the board hover and the bookcase never see the pointer.
+	const onpointer = (e: PointerEvent): void => {
+		if (!walk.on || !onCanvas(e)) return;
+		e.stopImmediatePropagation();
+		if (walk.inspecting) return;
+		if (e.type === 'pointerdown') {
+			drag = { x: e.clientX, y: e.clientY, moved: 0 };
+			if (!walk.locked) lock();
+		} else if (e.type === 'pointermove' && drag && !walk.locked) {
+			drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+			look(e.clientX - drag.x, e.clientY - drag.y);
+			drag.x = e.clientX;
+			drag.y = e.clientY;
+		} else if (e.type === 'pointerup') {
+			// a click (not a drag) on something opens it
+			if (drag && drag.moved < 6 && current) inspect();
+			drag = null;
+		}
+	};
+	const swallow = (e: Event): void => {
+		if (walk.on && onCanvas(e)) {
+			e.stopImmediatePropagation();
+			e.preventDefault();
+		}
+	};
+	const onkeydown = (e: KeyboardEvent): void => {
+		const t = e.target as HTMLElement | null;
+		if (t?.closest?.('input, textarea, select, [contenteditable]')) return;
+		const k = e.key.toLowerCase();
+		if (!walk.on) {
+			if (k === 'f') {
+				e.stopImmediatePropagation();
+				enter();
+			}
+			return;
+		}
+		if (k === 'h') return; // the page's dev UI toggle still works
+		e.stopImmediatePropagation();
+		e.preventDefault();
+		if (walk.inspecting) {
+			if (k === 'escape' || k === 'e') {
+				closeInspect();
+				if (k === 'e') lock(); // a key press may lock the pointer again (Esc may not)
+			}
+			return;
+		}
+		if (k === 'f') exit();
+		else if (k === 'escape' && !walk.locked) exit();
+		else if (k === 'e') inspect();
+		else if (k === 'g') walk.collide = walk.collide === 'grid' ? 'footprint' : 'grid';
+		else if (k === 't') {
+			walk.blur = walk.blur === 'off' ? 'weak' : 'off';
+			applyBlur();
+		} else if (k === 'u') {
+			walk.sky = walk.sky === 'void' ? 'room' : 'void';
+			applySky();
+		} else if (k === 'y') {
+			// person at furniture scale ↔ a doll's eye
+			walk.eye = walk.eye === walk.dollEye ? 0.55 : walk.dollEye;
+			place();
+			invalidate();
+		} else if (k === '[' || k === ']') {
+			walk.eye = Math.max(0.08, Math.min(1.2, walk.eye + (k === ']' ? 0.05 : -0.05)));
+			place();
+			invalidate();
+		} else {
+			keys.add(k);
+			invalidate();
+		}
+	};
+	const onkeyup = (e: KeyboardEvent): void => {
+		keys.delete(e.key.toLowerCase());
+		if (e.key === 'Shift') keys.delete('shift');
+	};
+	const onblur = (): void => keys.clear();
+
+	window.addEventListener('keydown', onkeydown, true);
+	window.addEventListener('keyup', onkeyup, true);
+	window.addEventListener('blur', onblur);
+	for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const)
+		window.addEventListener(t, onpointer, true);
+	for (const t of ['wheel', 'contextmenu', 'pointerleave'] as const)
+		window.addEventListener(t, swallow, { capture: true, passive: false });
+	document.addEventListener('mousemove', onmouse);
+	document.addEventListener('pointerlockchange', onlockchange);
+
+	/**
+	 * Walk benchmark (dev): `frames` full frames at w × h along a fixed walk through the house
+	 * (turning and looking up and down), each timed to GPU completion with a one-pixel read-back,
+	 * the same way as the orbit view's `__benchSync`. Call it while walking.
+	 */
+	const bench = (o: { w?: number; h?: number; frames?: number } = {}): Record<string, unknown> => {
+		const draw = (window as unknown as { __draw?: (d: number) => void }).__draw;
+		if (!walk.on || !draw) return { error: 'walk first' };
+		const w = o.w ?? 1920;
+		const h = o.h ?? 1080;
+		const n = o.frames ?? 96;
+		const pr = renderer.getPixelRatio();
+		const was = renderer.getSize(new Vector2());
+		renderer.setPixelRatio(1);
+		renderer.setSize(w, h, false);
+		cam.aspect = w / h;
+		cam.updateProjectionMatrix();
+		const gl = renderer.getContext();
+		const px = new Uint8Array(4);
+		const keep = { pos: [...pos] as [number, number], yaw, pitch };
+		// library → parlour door → parlour → bedroom door → bedroom
+		const path: [number, number][] = [
+			[-1.0, -1.05],
+			[-0.2, -0.2],
+			[0.0, 0.8],
+			[1.0, 1.0],
+			[1.0, 0.2],
+			[1.0, -0.6]
+		];
+		const times: number[] = [];
+		for (let i = 0; i <= n; i++) {
+			const t = (i / n) * (path.length - 1);
+			const a = path[Math.min(path.length - 2, Math.floor(t))];
+			const b = path[Math.min(path.length - 1, Math.floor(t) + 1)];
+			const f = t - Math.floor(t);
+			pos = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+			yaw = (i / n) * Math.PI * 4;
+			pitch = 0.4 * Math.sin((i / n) * Math.PI * 6);
+			place();
+			const s = performance.now();
+			draw(1 / 60);
+			renderer.setRenderTarget(null);
+			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+			if (i > 0) times.push(performance.now() - s);
+		}
+		renderer.setPixelRatio(pr);
+		renderer.setSize(was.x, was.y, false);
+		pos = keep.pos;
+		yaw = keep.yaw;
+		pitch = keep.pitch;
+		place();
+		dirty(true);
+		invalidate();
+		const sorted = [...times].sort((x, y) => x - y);
+		const avg = times.reduce((x, y) => x + y, 0) / times.length;
+		const result = {
+			size: `${w}×${h}`,
+			frames: times.length,
+			avgMs: +avg.toFixed(2),
+			p50Ms: +sorted[Math.floor(sorted.length / 2)].toFixed(2),
+			p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
+			fps: +(1000 / avg).toFixed(1)
+		};
+		walk.bench = `walk bench ${result.size}: ${result.fps} fps (p95 ${result.p95Ms} ms)`;
+		console.info('[walkBench]', JSON.stringify(result));
+		return result;
+	};
+
+	walkActions.toggle = () => (walk.on ? exit() : enter());
+	walkActions.inspect = inspect;
+	walkActions.closeInspect = closeInspect;
+	// dev: drive the walk from the console (screenshots, timing)
+	Object.assign(window, {
+		__walk: {
+			enter,
+			exit,
+			bench,
+			set: (x: number, z: number, y = yaw, p = pitch) => {
+				pos = slide([x, z], 0, 0, RADIUS, rects);
+				yaw = y;
+				pitch = p;
+				place();
+				updatePick();
+				dirty();
+				invalidate();
+				return { pos, pointed: walk.pointed };
+			},
+			move: (dx: number, dz: number) => {
+				pos = slide(pos, dx, dz, RADIUS, walk.collide === 'grid' ? cells : rects);
+				place();
+				invalidate();
+				return pos;
+			},
+			inspect,
+			pick: () => (updatePick(), walk.pointed),
+			state: () => ({ pos, yaw, pitch, eye: walk.eye, rects: rects.length, cells: cells.length })
+		}
+	});
+
+	onDestroy(() => {
+		exit();
+		window.removeEventListener('keydown', onkeydown, true);
+		window.removeEventListener('keyup', onkeyup, true);
+		window.removeEventListener('blur', onblur);
+		for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const)
+			window.removeEventListener(t, onpointer, true);
+		for (const t of ['wheel', 'contextmenu', 'pointerleave'] as const)
+			window.removeEventListener(t, swallow, { capture: true });
+		document.removeEventListener('mousemove', onmouse);
+		document.removeEventListener('pointerlockchange', onlockchange);
+		for (const k of Object.keys(walkActions) as (keyof typeof walkActions)[]) delete walkActions[k];
+	});
+</script>

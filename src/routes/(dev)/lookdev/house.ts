@@ -609,6 +609,9 @@ export type HouseDressing = {
 	lamps: Lamp[];
 };
 
+/** SPIKE-003: the last built house's furniture pieces, unmerged and in world space (walk mode picks them). */
+export const houseItems: Object3D[] = [];
+
 /** Builds the whole floor: base, floors, walls, furniture; returns lamp positions and wall rigs. Without a theme: the Victorian house. */
 export const buildHouse = (
 	theme?: () => HouseDressing
@@ -915,6 +918,9 @@ export const buildHouse = (
 				at(birdcage(), 0.25, 2.28)
 			]);
 	root.add(merge(furniture));
+	// SPIKE-003: the pieces before merging (merge leaves them as they are), for walk-mode picking
+	houseItems.length = 0;
+	houseItems.push(...furniture.children);
 
 	const lamps: Lamp[] = dress
 		? dress.lamps
