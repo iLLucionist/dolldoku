@@ -30,6 +30,9 @@ export type Pointed = {
 const startScale: 'shrink' | 'none' =
 	typeof location !== 'undefined' && location.search.includes('holdscale=none') ? 'none' : 'shrink';
 
+/** SPIKE-007: no portraits yet (typed, for the state below). */
+const noPortraits: Record<string, string> = {};
+
 export const walk = $state({
 	/** First person is on. */
 	on: false,
@@ -73,8 +76,30 @@ export const walk = $state({
 	 */
 	holdScale: startScale,
 	/** SPIKE-005: where the held doll would go: the prompt under the crosshair (ok: a click puts it there). */
-	aim: null as null | { text: string; ok: boolean }
+	aim: null as null | { text: string; ok: boolean },
+	/** SPIKE-007: the aimed cell (column, row) while holding, for the minimap. */
+	aimCell: null as null | [number, number],
+	/** SPIKE-007: where the walker stands (board x, z) and which way it faces (unit x, z), for the minimap. */
+	me: { x: 0, z: 0, dx: 0, dz: -1 },
+	/** SPIKE-007: the minimap shows all the time (M), not only while holding a doll. */
+	map: false,
+	/** SPIKE-007: the journal page peeks in at the left until this time (performance.now ms); J keeps it. */
+	peekUntil: 0,
+	/** SPIKE-007: the quick picker's portraits (doll id → image URL), drawn when the walk starts. */
+	portraits: noPortraits,
+	/** SPIKE-007: the J key pinned the peeking journal page (until J again). */
+	peekPinned: false
 });
+
+/** SPIKE-007: furniture footprints for the minimap (board x/z rectangles; not reactive). */
+export const walkMap: { rects: { x0: number; z0: number; x1: number; z1: number }[] } = {
+	rects: []
+};
+
+/** SPIKE-007: shows the journal page at the left for a moment (after a find in walk mode). */
+export const peekJournal = (ms = 4500): void => {
+	walk.peekUntil = Math.max(walk.peekUntil, performance.now() + ms);
+};
 
 /** Commands registered by the Walk component, called from the HUD's buttons. */
 export const walkActions: {
@@ -86,6 +111,8 @@ export const walkActions: {
 	/** The inspect view's turn and zoom, driven by the locked mouse (set by the HUD while it is open). */
 	inspectTurn?: (dx: number, dy: number) => void;
 	inspectZoom?: (deltaY: number) => void;
+	/** SPIKE-007: the quick picker takes a doll off the shelf into the hand (swapping a held one). */
+	take?: (id: string) => void;
 } = {};
 
 /** The object behind `walk.inspecting` (kept out of the reactive state: Three.js objects). */

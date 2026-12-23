@@ -38,6 +38,35 @@ _To fill in as the owner plays the merged scene._ Things to watch, because the s
 - Themes: SPIKE-006 gives every theme with a reward the search; SPIKE-005's hand was tuned in
   Victorian and space.
 
+## Round 1: a first-person HUD to play with
+The owner's notes after the merge: you want to see your progress in first person without the book,
+you need a feel for the whole board when you put a doll down, and you need a quick way to get a doll
+that is still on the shelf (a game now starts with every doll there, and walk mode hid the shelf, so
+in first person no doll could be reached at all).
+
+- **Clue counter:** SPIKE-006's indicator stays at the top in first person, see-through (38 %).
+  A find lights it fully for the moment and about 2.6 s after, then it fades back over 1.2 s.
+  "Got something right" means a clue found for now: the lookdev doesn't check a placement against
+  the solution yet. When it does, a correct placement could light it the same way.
+- **No book in first person:** after a find the journal page (SPIKE-004's docked page) slides in at
+  the left for about 4.5 s, read-only, the new entry writing itself on, then fades. J pins it (J
+  again folds it); the book itself is for the orbit view.
+- **Minimap** (`WalkMap.svelte`): while a doll is held (or always, with M), a top view of the 5 × 5
+  board at the upper right, north up: the rooms with their names, the furniture footprints, the
+  dolls already standing (colour and initial), you as an arrow with a view cone, the aimed cell
+  outlined in the held doll's colour, with its row and column lightly banded and its letter and
+  number lit on the rim, and "Lady Wren → B2" under it.
+- **Quick picker:** the shelf slimmed to a row above the help line: a portrait of every doll
+  (rendered once per page by `walk-portraits.ts`), its key, and where it is: on the shelf (bright),
+  in hand (raised, outlined in its colour) or on a cell (dimmed, with the cell's name). 1–6 or the
+  mouse wheel take a doll off the shelf: it rises into the hand from below as the hand closes on it
+  (Q's stow in reverse); one already held goes back to the shelf first. Dolls on the board are
+  still picked up by pointing at them.
+
+![Holding a doll: the minimap shows B2](../../../lookdev/spike-007/01-aim-b2.jpg)
+![A find: the counter lights up, the journal page peeks in](../../../lookdev/spike-007/02-find-peek.jpg)
+![At rest: the see-through counter, the quick picker](../../../lookdev/spike-007/03-at-rest.jpg)
+
 ## Decision and follow-up PBIs
 _After tuning._
 
@@ -51,3 +80,6 @@ _After tuning._
 - 2026-12-23: merged SPIKE-003 to SPIKE-006 into `spike/007-integration`. Svelte-check (0 errors) and
   the tests (21) pass; Prettier and ESLint are clean on the branch's own files (the spike worktrees
   under `.claude/worktrees/` trip `yarn lint`).
+- 2026-12-23: round 1, the first-person HUD: the see-through clue counter, the peeking journal page
+  instead of the book, the minimap while holding, the quick picker with portraits. Checked in the
+  browser (take, aim, put, a find); svelte-check, eslint on lookdev and the tests pass.

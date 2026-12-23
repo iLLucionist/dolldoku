@@ -29,10 +29,18 @@
 	import { handScene } from './toplayer.ts';
 	import { towardCamera } from './cursor.ts';
 	import { buildHold, GRIP, HOLD, wallDistance } from './walk-hold.ts';
+	import { portraits } from './walk-portraits.ts';
 	import { IDLE_LAYER } from './idle.ts';
 	import { blockedCells, footprint, slide, STEP, type Rect } from './walk-collide.ts';
 	import { itemInfo, type ItemInfo } from './walk-names.ts';
-	import { inspected, walk, walkActions, type Pointed } from './walk-state.svelte.ts';
+	import {
+		inspected,
+		peekJournal,
+		walk,
+		walkActions,
+		walkMap,
+		type Pointed
+	} from './walk-state.svelte.ts';
 	import { search, searchActions } from './search-state.svelte.ts';
 
 	const { camera, renderer, scene, invalidate, size } = useThrelte();
@@ -85,6 +93,7 @@
 			})
 			.map(({ box }) => footprint(box));
 		cells = blockedCells(rects);
+		walkMap.rects = rects;
 		Object.assign(window, {
 			__walkItems: items.map((i) => ({
 				name: i.info.name,
@@ -212,6 +221,8 @@
 		if (walk.on || fly) return;
 		prepare();
 		dolls = findDolls();
+		// SPIKE-007: the quick picker's portraits, once per page (a theme switch reloads it)
+		if (!Object.keys(walk.portraits).length) walk.portraits = portraits(dolls);
 		// a doll's eye: 90% of a standing doll's height (the dolls are about twice furniture scale)
 		const standing = dolls.find((d) => d.visible);
 		if (standing) {
@@ -496,6 +507,61 @@
 		}
 		const next = text ? { text, ok: aimOk } : null;
 		if (JSON.stringify(next) !== JSON.stringify(walk.aim)) walk.aim = next;
+		// SPIKE-007: the minimap's highlighted cell
+		if (JSON.stringify(aimCell) !== JSON.stringify(walk.aimCell))
+			walk.aimCell = aimCell ? [aimCell[0], aimCell[1]] : null;
+	};
+
+	/** SPIKE-007: the minimap follows the walker (only when it moved or turned enough to show). */
+	const track = (): void => {
+		const dx = -Math.sin(yaw);
+		const dz = -Math.cos(yaw);
+		const m = walk.me;
+		if (
+			Math.abs(m.x - pos[0]) + Math.abs(m.z - pos[1]) > 0.01 ||
+			Math.abs(m.dx - dx) + Math.abs(m.dz - dz) > 0.02
+		)
+			walk.me = { x: pos[0], z: pos[1], dx, dz };
+	};
+
+	/**
+	 * SPIKE-007: the quick picker. Takes a doll that is still on the shelf straight into the hand: it
+	 * rises into view as the hand closes on it. A doll already held goes back to the shelf first.
+	 */
+	const take = (id: string): void => {
+		if (walk.holding?.id === id || cast.placed[id]) return;
+		if (!walk.holding && hold.busy()) return; // the last one is still on its way down
+		const s = ROSTER.find((r) => r.id === id);
+		const o = dolls.find((d) => d.userData.id === id);
+		if (!s || !o) return;
+		if (walk.holding) {
+			// a doll lifted off the board goes to the shelf, as Q does
+			hold.clear();
+			walk.holding = null;
+		}
+		heldFrom = null;
+		heldColor = s.color;
+		castActions.lift?.(id);
+		hold.take(o, 'shelf', cam);
+		walk.holding = { id, name: s.name };
+		walk.pointed = null;
+		current = null;
+		updateAim();
+		invalidate();
+	};
+	walkActions.take = take;
+
+	/** SPIKE-007: the wheel cycles the hand through the dolls still on the shelf (one step per notch). */
+	let lastWheel = 0;
+	const cycle = (dir: number): void => {
+		const now = performance.now();
+		if (now - lastWheel < 140) return;
+		lastWheel = now;
+		const ids = ROSTER.map((s) => s.id).filter((id) => !cast.placed[id]);
+		if (!ids.length) return;
+		const at = walk.holding ? ids.indexOf(walk.holding.id) : dir > 0 ? -1 : 0;
+		const next = ids[(at + dir + ids.length) % ids.length];
+		if (next !== walk.holding?.id) take(next);
 	};
 
 	/** Picks a doll up off the board into the hand. */
@@ -528,6 +594,7 @@
 		);
 		walk.holding = null;
 		walk.aim = null;
+		walk.aimCell = null;
 		heldFrom = null;
 		invalidate();
 	};
@@ -538,6 +605,7 @@
 		hold.stow(walk.holdScale, cam);
 		walk.holding = null;
 		walk.aim = null;
+		walk.aimCell = null;
 		heldFrom = null;
 		invalidate();
 	};
@@ -549,6 +617,7 @@
 		hold.clear();
 		walk.holding = null;
 		walk.aim = null;
+		walk.aimCell = null;
 		heldFrom = null;
 		hold.mark(null, heldColor, false, 0);
 	};
@@ -604,6 +673,7 @@
 				lastPick = now;
 				looked = false;
 			}
+			track();
 			// SPIKE-005: the held doll (bob, sway, flights) and the pulsing marker on the aimed cell
 			const held = hold.update(cam, dt, moving);
 			hold.mark(walk.holding ? aimCell : null, heldColor, aimOk, now / 1000);
@@ -683,6 +753,11 @@
 				searchActions.inspectZoom?.((e as WheelEvent).deltaY);
 			else if (e.type === 'wheel' && walk.inspecting && walk.locked)
 				walkActions.inspectZoom?.((e as WheelEvent).deltaY);
+			// SPIKE-007: otherwise the wheel cycles the hand through the dolls still on the shelf
+			else if (e.type === 'wheel' && !search.inspecting && !walk.inspecting && !search.journal) {
+				const dy = (e as WheelEvent).deltaY;
+				if (dy) cycle(Math.sign(dy));
+			}
 			e.stopImmediatePropagation();
 			e.preventDefault();
 		}
@@ -726,8 +801,10 @@
 			return;
 		}
 		if (k === 'j') {
-			if (document.pointerLockElement) document.exitPointerLock();
-			search.journal = true;
+			// SPIKE-007: first person shows the journal page at the left (J again folds it), not the book
+			walk.peekPinned = !walk.peekPinned;
+			if (!walk.peekPinned) walk.peekUntil = 0;
+			else peekJournal(0);
 			return;
 		}
 		if (walk.inspecting) {
@@ -740,7 +817,12 @@
 		// SPIKE-005: Q (or Esc when unlocked) puts the held doll back on the shelf; X switches the A/B
 		if (walk.holding && (k === 'q' || (k === 'escape' && !walk.locked))) stow();
 		else if (k === 'x') walk.holdScale = walk.holdScale === 'shrink' ? 'none' : 'shrink';
-		else if (k === 'f') exit();
+		// SPIKE-007: M keeps the minimap up; 1–6 take a doll off the shelf (the quick picker)
+		else if (k === 'm') walk.map = !walk.map;
+		else if (/^[1-9]$/.test(k)) {
+			const s = ROSTER[Number(k) - 1];
+			if (s) take(s.id);
+		} else if (k === 'f') exit();
 		else if (k === 'escape' && !walk.locked) exit();
 		else if (k === 'e') inspect();
 		else if (k === 'o') {

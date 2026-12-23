@@ -8,7 +8,7 @@
 	import { cursor, solids, topLayer } from './cursor.ts';
 	import { dirty, frame } from './frame.ts';
 	import { cast } from './vibe.svelte.ts';
-	import { walk } from './walk-state.svelte.ts';
+	import { peekJournal, walk } from './walk-state.svelte.ts';
 	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
 	import { buildCues } from './search-cue.ts';
 	import { paintSpread, pageOf, type JournalModel } from './search-journal.ts';
@@ -234,6 +234,11 @@
 		inspecting = null;
 		search.inspecting = null;
 		search.justFound = null;
+		// SPIKE-007: in first person the book never opens by itself: the journal page peeks in at the left
+		if (walk.on) {
+			if (search.unwritten.length) peekJournal();
+			return;
+		}
 		const first = search.autoJournal === 'first' && search.found.length === 1;
 		if (search.unwritten.length && (first || search.autoJournal === 'every')) openJournal();
 		// later finds go to the docked page (it opens to show them)
