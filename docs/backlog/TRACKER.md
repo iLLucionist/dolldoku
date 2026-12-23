@@ -5,7 +5,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 
 ## Now
 - Active phase: P0 — Project setup
-- In progress: none (SPIKE-002 in review after round 5: waiting for the owner's verdict and the five-second test; [findings](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md), [mood board](../lookdev/mood-board.md)); SPIKE-003 in review (first-person walk: verdict a doll's-eye peek plus inspect, not walking; [findings](phases/P1-look-development/SPIKE-003-first-person-walk-and-inspect.md))
+- In progress: none (SPIKE-002 in review after round 5: waiting for the owner's verdict and the five-second test; [findings](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md), [mood board](../lookdev/mood-board.md)); SPIKE-003 in review (first-person walk: verdict a doll's-eye peek plus inspect, not walking; [findings](phases/P1-look-development/SPIKE-003-first-person-walk-and-inspect.md)); SPIKE-004 in review (searching for clues with a pencil journal: worth it for the campaign as a short phase, outline hover cue, the morning letter beside the journal; [findings](phases/P1-look-development/SPIKE-004-search-and-journal.md))
 - Next up (ready, in order): PBI-003, PBI-004, PBI-005, PBI-006
 - Then: P1 (PBI-007 to PBI-014 `ready`, PBI-058 `draft`) and P2 (PBI-015 to PBI-020, `ready`)
 - Blocked: none
@@ -97,6 +97,7 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-001](phases/P0-project-setup/SPIKE-001-threlte-sveltekit3-vite8-compat.md) | Does Threlte work with SvelteKit 3 and Vite 8? | P0 | done | timebox 2h | opus-medium |
 | [SPIKE-002](phases/P1-look-development/SPIKE-002-tilt-shift-vibe-check.md) | Does the tilt-shift dollhouse look work, and roughly with which settings? | P1 | review | timebox 1h + 2h + 3h + 4h + 3h + 4h | opus-medium |
 | [SPIKE-003](phases/P1-look-development/SPIKE-003-first-person-walk-and-inspect.md) | Does a first-person walk-and-inspect mode work in the dollhouse? | P1 | review | timebox 3h | opus-medium |
+| [SPIKE-004](phases/P1-look-development/SPIKE-004-search-and-journal.md) | Is searching the dollhouse for clues, with a pencil journal, fun? | P1 | review | timebox 4h | opus-medium |
 
 ## Open questions
 See [open-questions.md](open-questions.md): 26 open, 9 answered.
