@@ -399,6 +399,8 @@
 							{#if kind === 'hanko' && shown.includes(c.id)}<b>
 									{g.short[0]}
 								</b>{/if}<!-- SPIKE-010 -->
+							<!-- SPIKE-011: the museum's tags carry their catalogue number -->
+							{#if kind === 'catalogue' && shown.includes(c.id)}<b>{i + 1}</b>{/if}
 							{#if kind === 'punchcard' && !shown.includes(c.id)}{digits[
 									(i * 3 + g.id.length) % 10
 								]}{/if}
@@ -1289,6 +1291,124 @@
 		box-shadow:
 			0 0 0 2px #c9a04a,
 			0 0 24px rgba(255, 200, 100, 0.55),
+			0 4px 14px rgba(0, 0, 0, 0.5);
+	}
+
+	/* ── SPIKE-011, the museum: buff catalogue tags tied on along a mahogany rail ── */
+	.catalogue {
+		color: #f3e8cc;
+		font:
+			600 12px 'Cinzel',
+			Georgia,
+			serif;
+		letter-spacing: 0.08em;
+		padding-top: 14px;
+		background: radial-gradient(
+			ellipse at 50% 60%,
+			rgba(20, 14, 10, 0.55),
+			rgba(20, 14, 10, 0) 75%
+		);
+		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+	}
+	.catalogue::before {
+		/* the rail: polished mahogany with a brass edge */
+		content: '';
+		position: absolute;
+		left: 4px;
+		right: 4px;
+		top: 4px;
+		height: 6px;
+		border-radius: 2px;
+		background: linear-gradient(180deg, #7a3a20, #3a160c);
+		box-shadow:
+			0 1px 0 #c9a04a,
+			0 2px 6px rgba(0, 0, 0, 0.5);
+	}
+	.catalogue .slots {
+		gap: 6px;
+	}
+	.catalogue .slots i {
+		width: 13px;
+		height: 20px;
+		margin-top: 5px;
+		/* a manila tag with clipped top corners, hanging on its string */
+		clip-path: polygon(25% 0, 75% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+		background: rgba(243, 232, 204, 0.16);
+		outline: 1px dashed rgba(243, 232, 204, 0.35);
+		outline-offset: -2px;
+		transform-origin: 50% -6px;
+		font:
+			700 9px 'Cinzel',
+			Georgia,
+			serif;
+		color: #3a2412;
+		text-shadow: none;
+	}
+	.catalogue .slots i::before {
+		/* the eyelet */
+		content: '';
+		position: absolute;
+		top: 2px;
+		left: 50%;
+		width: 3px;
+		height: 3px;
+		margin-left: -1.5px;
+		border-radius: 50%;
+		background: #6a4a2a;
+	}
+	.catalogue .slots i.on {
+		outline: 0;
+		background: linear-gradient(180deg, #f2dca0, #d8b878);
+		box-shadow: inset 0 -2px 0 rgba(120, 80, 30, 0.35);
+	}
+	.catalogue .slots i b {
+		margin-top: 5px;
+	}
+	.catalogue .slots i.fresh {
+		animation: tagswing 1s ease-out both;
+	}
+	@keyframes tagswing {
+		0% {
+			transform: translateY(-10px) rotate(-35deg);
+			opacity: 0;
+		}
+		30% {
+			transform: rotate(20deg);
+			opacity: 1;
+		}
+		55% {
+			transform: rotate(-10deg);
+		}
+		80% {
+			transform: rotate(4deg);
+		}
+	}
+	.catalogue .group.done small {
+		color: #f2dca0;
+	}
+	.catalogue.all .slots i.on {
+		animation: tagglint 1.6s ease-in-out infinite alternate;
+	}
+	@keyframes tagglint {
+		to {
+			filter: brightness(1.25) drop-shadow(0 0 4px rgba(255, 230, 170, 0.8));
+		}
+	}
+	.banner.catalogue {
+		font:
+			600 17px 'Cinzel',
+			Georgia,
+			serif;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: #2a1a0e;
+		padding: 5px 18px 4px;
+		/* an exhibit card in a thin brass frame */
+		background: #f2ead6;
+		border-radius: 2px;
+		box-shadow:
+			inset 0 0 0 1px #2a2420,
+			0 0 0 3px #c9a04a,
 			0 4px 14px rgba(0, 0, 0, 0.5);
 	}
 </style>

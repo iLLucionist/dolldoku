@@ -257,6 +257,36 @@ type Voice = {
 	flourish: (o: Out, at: number, step: number, tier: Tier) => void;
 };
 
+// SPIKE-011: the museum's voice: the curator's brass hand-bell and a rubber accession stamp
+/** A small brass hand-bell: inharmonic partials, the hum below ringing longest. */
+const handbell = (o: Out, at: number, freq: number, gain: number, dur = 1.6): void =>
+	tone(o, at, freq, dur, gain, 'sine', [
+		[1, 1, 1],
+		[2.76, 0.45, 0.55],
+		[5.4, 0.2, 0.3],
+		[0.5, 0.25, 1.3]
+	]);
+const museumVoice: Voice = {
+	hit: (o, step) => {
+		hiss(o, 0, 0.03, 5200, 0.05, 2); // the glass catches the light: a faint shimmer
+		handbell(o, 0.02, hz(698, LADDER[step]), 0.16);
+	},
+	land: (o, at) => {
+		// the accession stamp: a rubbery thump, the inked pad's tack
+		thump(o, at, 140, 60, 0.11, 0.38);
+		hiss(o, at + 0.01, 0.06, 1400, 0.12, 1.5, 'lowpass');
+	},
+	flourish: (o, at, step, tier) => {
+		if (tier === 2) {
+			handbell(o, at, hz(698, LADDER[step] + 4), 0.12);
+			handbell(o, at + 0.16, hz(698, LADDER[step] + 7), 0.13, 2);
+			return;
+		}
+		LADDER.slice(0, 8).forEach((s, i) => handbell(o, at + i * 0.09, hz(698, s), 0.1, 1.2));
+		for (const s of [0, 4, 7]) handbell(o, at + 0.8, hz(349, s), 0.09, 3);
+	}
+};
+
 const VOICES: Record<VoiceKind, Voice> = {
 	// SPIKE-010: the ryokan: a koto string plucked up the in scale, a hanko pressed, a temple bell
 	koto: {
@@ -448,7 +478,8 @@ const VOICES: Record<VoiceKind, Voice> = {
 			}
 			for (const s of [0, 4, 7, 12]) tone(o, at + 0.9, hz(196, s), 2.6, 0.07, 'triangle');
 		}
-	}
+	},
+	museum: museumVoice // SPIKE-011
 };
 
 /** Per-voice trims, so the four voices sound about equally loud (measured with measureReward). */
@@ -459,7 +490,8 @@ const TRIM: Record<VoiceKind, number> = {
 	sleigh: 1.45,
 	koto: 1.3, // SPIKE-010
 	glassharp: 1.3, // SPIKE-008
-	gavel: 1.3 // SPIKE-009
+	gavel: 1.3, // SPIKE-009
+	museum: 1.2 // SPIKE-011
 };
 
 /** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */

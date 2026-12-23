@@ -97,6 +97,15 @@
 			dim: '#b8a47e',
 			accent: '#e0b850',
 			font: SERIF
+		},
+		// SPIKE-011: the Victorian museum: ebony and ivory card, brass
+		museum: {
+			bg: '#171311',
+			bg2: '#262019',
+			ink: '#f2ead6',
+			dim: '#b8ab92',
+			accent: '#c9a04a',
+			font: SERIF
 		}
 	};
 	// SPIKE-010: the ryokan: black lacquer, washi ink, a vermilion accent
