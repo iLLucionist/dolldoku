@@ -357,6 +357,16 @@ const mood: LookTheme['mood'] = (m, v) => {
 /** The 1980s mainframe office theme. */
 export const retro: LookTheme = {
 	id: 'retro',
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: 'ui-monospace, "Courier New", monospace',
+		color: '#58e07a',
+		shadow: '0 0 10px rgba(88, 224, 122, 0.75)',
+		spacing: 0.08,
+		upper: true,
+		entrance: 'flicker',
+		ornament: '▮'
+	},
 	name: 'Mainframe office',
 	house,
 	cast: retroCast,

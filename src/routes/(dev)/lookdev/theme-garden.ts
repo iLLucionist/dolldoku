@@ -331,6 +331,16 @@ const mood: LookTheme['mood'] = (m, v) => {
 /** The Christmas garden theme. */
 export const garden: LookTheme = {
 	id: 'garden',
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: "'Cinzel', Georgia, serif",
+		color: '#eef6ff',
+		shadow: '0 0 14px rgba(140, 190, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.7)',
+		spacing: 0.14,
+		upper: true,
+		entrance: 'fade',
+		ornament: '❄'
+	},
 	name: 'Christmas garden',
 	house,
 	cast: gardenCast,

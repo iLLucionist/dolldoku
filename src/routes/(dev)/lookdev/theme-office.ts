@@ -418,6 +418,16 @@ const mood: LookTheme['mood'] = (m, v) => {
 /** The steampunk office theme. */
 export const office: LookTheme = {
 	id: 'office',
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: "'Cinzel', Georgia, serif",
+		color: '#f2e3c2',
+		shadow: '0 2px 0 rgba(90, 20, 20, 0.9), 0 3px 10px rgba(0, 0, 0, 0.7)',
+		spacing: 0.12,
+		upper: true,
+		entrance: 'stamp',
+		ornament: '⚙'
+	},
 	name: 'Steampunk office',
 	house,
 	cast: officeCast,
