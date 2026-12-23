@@ -40,7 +40,7 @@
 	import { step } from './timing.ts';
 	import { cellMarker } from './textures.ts';
 	import { handScene, occludeByHouse, SHADOW_LAYER } from './toplayer.ts';
-	import { cast, vibe, view } from './vibe.svelte.ts';
+	import { cast, castActions, vibe, view } from './vibe.svelte.ts';
 
 	const { camera, invalidate, renderer, scene } = useThrelte();
 
@@ -389,6 +389,29 @@
 		cast.carrying = id;
 		cast.hover = null;
 		shelf.hover(null);
+	};
+
+	// SPIKE-005: the walk mode holds dolls without the hand: it lifts one off the board and lets it land
+	castActions.lift = (id) => {
+		if (idles.current() === id) idles.stop();
+		delete bodies[id];
+		cast.placed[id] = null;
+	};
+	castActions.land = (id, cell, from) => {
+		for (const [other, at] of Object.entries(cast.placed))
+			if (other !== id && at && at[0] === cell[0] && at[1] === cell[1]) cast.placed[other] = null;
+		const g = dolls.get(id)!;
+		g.position.set(from.x, from.y, from.z);
+		bodies[id] = {
+			pos: new Vector3(from.x, from.y, from.z),
+			vel: new Vector3(),
+			tilt: new Vector2(0.05, -0.04),
+			spin: new Vector2(),
+			target: new Vector3(cell[0] - 2, F, cell[1] - 2),
+			landed: false
+		};
+		cast.placed[id] = cell;
+		invalidate();
 	};
 
 	/** The doll was grabbed on this press (drag-and-drop): the release drops it. */
@@ -742,6 +765,8 @@
 	});
 
 	onDestroy(() => {
+		delete castActions.lift;
+		delete castActions.land;
 		handScene.remove(hand.root);
 		topLayer.shelf = null;
 		topLayer.idle = null;

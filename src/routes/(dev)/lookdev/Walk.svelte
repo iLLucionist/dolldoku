@@ -1,4 +1,4 @@
-<!-- @component SPIKE-003 (throwaway): first-person walk mode. F (or the toolbar button) drops a perspective camera to a doll's eye height inside the house; WASD walks with collision against the house's walls, furniture footprints (or blocked cells) and the dolls; the mouse looks round (pointer lock, or drag where it isn't available). A centre ray names what the crosshair points at; E or a click opens the inspect view. F again (or Esc while unlocked) goes back to the orbit view, camera and knobs restored. -->
+<!-- @component SPIKE-003 (throwaway): first-person walk mode. F (or the toolbar button) drops a perspective camera to a doll's eye height inside the house; WASD walks with collision against the house's walls, furniture footprints (or blocked cells) and the dolls; the mouse looks round (pointer lock, or drag where it isn't available). A centre ray names what the crosshair points at; E or a click opens the inspect view. F again (or Esc while unlocked) goes back to the orbit view, camera and knobs restored. SPIKE-005: a click (or E) on a doll picks it up and holds it at the lower right (walk-hold.ts); the crosshair then names the cell it would go on, a click puts it there, Q (or Esc when unlocked) back on the shelf; X switches how it gets to the hand (shrink or none). -->
 <script lang="ts">
 	import { useTask, useThrelte } from '@threlte/core';
 	import { onDestroy } from 'svelte';
@@ -11,6 +11,7 @@
 		PerspectiveCamera,
 		MathUtils,
 		type OrthographicCamera,
+		Plane,
 		Quaternion,
 		Raycaster,
 		type Texture,
@@ -23,7 +24,12 @@
 	import { ROSTER, THEME } from './themes.ts';
 	import { solids, topLayer } from './cursor.ts';
 	import { dirty } from './frame.ts';
-	import { cast, vibe } from './vibe.svelte.ts';
+	import { cast, castActions, vibe } from './vibe.svelte.ts';
+	import { cellAt, cellName, overlay } from './board.ts';
+	import { handScene } from './toplayer.ts';
+	import { towardCamera } from './cursor.ts';
+	import { buildHold, HOLD, wallDistance } from './walk-hold.ts';
+	import { IDLE_LAYER } from './idle.ts';
 	import { blockedCells, footprint, slide, STEP, type Rect } from './walk-collide.ts';
 	import { itemInfo, type ItemInfo } from './walk-names.ts';
 	import { inspected, walk, walkActions, type Pointed } from './walk-state.svelte.ts';
@@ -248,6 +254,7 @@
 				// SPIKE-004 round 4: the shadowless rim light (a back light for silhouettes from above)
 				// lights floors and shelves through walls up close: off while walking
 				vibe.rim.intensity = 0;
+				walk.lookHint = true;
 				applyAo();
 				applySky();
 			}
@@ -283,6 +290,7 @@
 	const exit = (now = false): void => {
 		if (!walk.on || !saved || (fly && !now)) return;
 		closeInspect();
+		unhold();
 		if (document.pointerLockElement) document.exitPointerLock();
 		if (now) return finishExit();
 		// the ceilings go and the walls open first, so the house opens up as the camera rises
@@ -342,11 +350,13 @@
 	// Picking: what the centre of the screen points at.
 	const ray = new Raycaster();
 	ray.firstHitOnly = true;
+	ray.layers.enable(IDLE_LAYER); // SPIKE-005: an idling doll can still be pointed at and picked up
 	const centre = new Vector2(0, 0);
 	const REACH = 3;
 	let current: Pointed | null = null;
 
 	const pick = (): Pointed | null => {
+		if (walk.holding) return null; // SPIKE-005: holding a doll, the crosshair aims at a cell instead
 		ray.setFromCamera(centre, cam);
 		ray.far = REACH;
 		// the nearest house surface (walls included) hides whatever stands behind it
@@ -380,7 +390,8 @@
 					line: `${s.name}, ${s.role}.`,
 					state: at ? `Standing on ${'ABCDE'[at[0]]}${at[1] + 1}.` : undefined,
 					object: o,
-					distance: doll.distance
+					distance: doll.distance,
+					doll: s.id
 				};
 			}
 		}
@@ -389,19 +400,23 @@
 
 	const updatePick = (): void => {
 		current = pick();
+		if (walk.holding) updateAim();
 		const next = current
 			? {
 					name: current.name,
 					kind: current.kind,
 					distance: +current.distance.toFixed(2),
-					search: current.search
+					search: current.search,
+					doll: current.doll
 				}
 			: null;
 		if (JSON.stringify(next) !== JSON.stringify(walk.pointed)) walk.pointed = next;
 	};
 
 	const inspect = (): void => {
+		if (walk.holding) return putDown();
 		if (!current) return;
+		if (current.doll) return pickUp(current.doll); // SPIKE-005: a doll is picked up, not inspected
 		if (current.search) {
 			// the search's own inspect view (turn it over, the journal); the mouse stays locked
 			keys.clear();
@@ -423,6 +438,119 @@
 	const closeInspect = (): void => {
 		walk.inspecting = null;
 		inspected.current = null;
+	};
+
+	// SPIKE-005: holding a doll. A click (or E) on a doll on the board picks it up; the crosshair then
+	// aims at a cell on the floor; a click (or E) puts it there, Q (or Esc when unlocked) back on the shelf.
+	const hold = buildHold(handScene, overlay);
+	const UP = new Vector3(0, 1, 0);
+	const floorPlane = new Plane(new Vector3(0, 1, 0), -F);
+	const floorHit = new Vector3();
+	/** The cell the held doll came from (it goes back there when the walk ends). */
+	let heldFrom: [number, number] | null = null;
+	let heldColor = '#ffffff';
+	let aimCell: [number, number] | null = null;
+	let aimOk = false;
+
+	/** The cell the crosshair aims at while holding, and the prompt for it. */
+	const updateAim = (): void => {
+		const h = walk.holding;
+		aimCell = null;
+		aimOk = false;
+		let text: string | null = null;
+		if (h) {
+			ray.setFromCamera(centre, cam);
+			ray.far = 50;
+			if (ray.ray.intersectPlane(floorPlane, floorHit)) {
+				// furniture in front of the floor: aim at the cell it stands on; a wall: nowhere
+				const solid = solids.length ? ray.intersectObjects(solids, true)[0] : undefined;
+				const floorDist = ray.ray.origin.distanceTo(floorHit);
+				const hitsFirst = solid && solid.distance < floorDist - 0.03;
+				const p = hitsFirst ? solid.point.clone() : floorHit;
+				// the side of a piece: step into it, so the cell is the one it stands on
+				if (hitsFirst && solid.face) {
+					const n = solid.face.normal.clone().transformDirection(solid.object.matrixWorld);
+					if (Math.abs(n.y) < 0.5) p.addScaledVector(n.setY(0).normalize(), -0.06);
+				}
+				const d = hitsFirst ? solid.distance : floorDist;
+				const wall = p.y > F + 0.1 && wallDistance(p.x, p.z) < 0.07;
+				const cell = wall ? null : cellAt(p.x, p.z);
+				if (cell) {
+					aimCell = cell;
+					const name = cellName(cell);
+					const other = ROSTER.find((s) => {
+						const at = cast.placed[s.id];
+						return s.id !== h.id && at && at[0] === cell[0] && at[1] === cell[1];
+					});
+					// (a doll dropped onto the walker would swallow the camera)
+					const onMe = Math.hypot(cell[0] - 2 - pos[0], cell[1] - 2 - pos[1]) < RADIUS + 0.3;
+					if (d > HOLD.reach) text = `${name} is too far`;
+					else if (other) text = `${other.name} stands on ${name}`;
+					else if (onMe) text = `Step aside to put ${h.name} on ${name}`;
+					else {
+						text = `Click to put ${h.name} on ${name}`;
+						aimOk = true;
+					}
+				}
+			}
+		}
+		const next = text ? { text, ok: aimOk } : null;
+		if (JSON.stringify(next) !== JSON.stringify(walk.aim)) walk.aim = next;
+	};
+
+	/** Picks a doll up off the board into the hand. */
+	const pickUp = (id: string): void => {
+		const s = ROSTER.find((r) => r.id === id);
+		const o = dolls.find((d) => d.userData.id === id);
+		const at = cast.placed[id];
+		// (not while the last one is still on its way down: it would never land)
+		if (!s || !o || !at || walk.holding || hold.busy()) return;
+		heldFrom = [at[0], at[1]];
+		heldColor = s.color;
+		castActions.lift?.(id);
+		hold.take(o, walk.holdScale, cam);
+		walk.holding = { id, name: s.name };
+		walk.pointed = null;
+		current = null;
+		updateAim();
+		invalidate();
+	};
+
+	/** Puts the held doll on the aimed cell (if it can go there). */
+	const putDown = (): void => {
+		const h = walk.holding;
+		if (!h || !aimOk || !aimCell) return;
+		const cell = aimCell;
+		const { dir } = towardCamera(cam, new Vector3());
+		const face = new Quaternion().setFromAxisAngle(UP, Math.atan2(dir.x, dir.z));
+		hold.put(new Vector3(cell[0] - 2, F, cell[1] - 2), face, walk.holdScale, (from) =>
+			castActions.land?.(h.id, cell, from)
+		);
+		walk.holding = null;
+		walk.aim = null;
+		heldFrom = null;
+		invalidate();
+	};
+
+	/** Puts the held doll back on the shelf. */
+	const stow = (): void => {
+		if (!walk.holding) return;
+		hold.stow(walk.holdScale, cam);
+		walk.holding = null;
+		walk.aim = null;
+		heldFrom = null;
+		invalidate();
+	};
+
+	/** Leaving the walk with a doll in hand: it goes back to where it stood. */
+	const unhold = (): void => {
+		const h = walk.holding;
+		if (h && heldFrom) cast.placed[h.id] = heldFrom;
+		hold.clear();
+		walk.holding = null;
+		walk.aim = null;
+		heldFrom = null;
+		hold.mark(null, heldColor, false, 0);
 	};
 
 	let lastPick = 0;
@@ -476,7 +604,10 @@
 				lastPick = now;
 				looked = false;
 			}
-			if (moving) invalidate();
+			// SPIKE-005: the held doll (bob, sway, flights) and the pulsing marker on the aimed cell
+			const held = hold.update(cam, dt, moving);
+			hold.mark(walk.holding ? aimCell : null, heldColor, aimOk, now / 1000);
+			if (moving || held) invalidate();
 		},
 		{ autoInvalidate: false }
 	);
@@ -486,8 +617,10 @@
 	let drag: { x: number; y: number; moved: number } | null = null;
 	const look = (mx: number, my: number): void => {
 		if (fly) return;
+		if (walk.lookHint) walk.lookHint = false;
 		yaw -= mx * 0.0024;
 		pitch = Math.max(-1.5, Math.min(1.5, pitch - my * 0.0024));
+		hold.nudge(mx, my);
 		looked = true;
 		place();
 		invalidate();
@@ -539,8 +672,8 @@
 			// moving the mouse turns the view; a click still locks it for turning without limits
 			look(e.movementX, e.movementY);
 		} else if (e.type === 'pointerup') {
-			// a click (not a drag) on something opens it
-			if (drag && drag.moved < 6 && current) inspect();
+			// a click (not a drag) on something opens it (or picks the doll up, or puts the held one down)
+			if (drag && drag.moved < 6 && (current || walk.holding)) inspect();
 			drag = null;
 		}
 	};
@@ -604,7 +737,10 @@
 			}
 			return;
 		}
-		if (k === 'f') exit();
+		// SPIKE-005: Q (or Esc when unlocked) puts the held doll back on the shelf; X switches the A/B
+		if (walk.holding && (k === 'q' || (k === 'escape' && !walk.locked))) stow();
+		else if (k === 'x') walk.holdScale = walk.holdScale === 'shrink' ? 'none' : 'shrink';
+		else if (k === 'f') exit();
 		else if (k === 'escape' && !walk.locked) exit();
 		else if (k === 'e') inspect();
 		else if (k === 'o') {
@@ -742,12 +878,20 @@
 			},
 			inspect,
 			pick: () => (updatePick(), walk.pointed),
+			// SPIKE-005: hold a doll from the console (screenshots)
+			take: (id: string) => (pickUp(id), walk.holding),
+			put: () => (updatePick(), putDown(), walk.holding),
+			stow,
+			aim: () => (updatePick(), walk.aim),
+			holdScale: (m: 'shrink' | 'none') => (walk.holdScale = m),
+			holdMs: (ms: number) => (HOLD.ms = ms), // slow motion for mid-flight screenshots
 			state: () => ({ pos, yaw, pitch, eye: walk.eye, rects: rects.length, cells: cells.length })
 		}
 	});
 
 	onDestroy(() => {
 		exit(true);
+		hold.dispose();
 		if (ceil) {
 			scene.remove(ceil.group);
 			ceil.dispose();
