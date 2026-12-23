@@ -101,11 +101,12 @@ export const buildCues = () => {
 			uRes: { value: new Vector2(1, 1) },
 			uRadius: { value: 3.5 },
 			uColor: { value: new Color('#fff1c8') },
-			uAlpha: { value: 0.95 }
+			uAlpha: { value: 0.95 },
+			uTime: { value: 0 }
 		},
 		vertexShader: `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
 		fragmentShader: `
-			uniform sampler2D uMask; uniform vec2 uRes; uniform float uRadius, uAlpha; uniform vec3 uColor;
+			uniform sampler2D uMask; uniform vec2 uRes; uniform float uRadius, uAlpha, uTime; uniform vec3 uColor;
 			void main() {
 				vec2 uv = gl_FragCoord.xy / uRes;
 				if (texture2D(uMask, uv).r > 0.5) discard;
@@ -117,9 +118,12 @@ export const buildCues = () => {
 					near = max(near, texture2D(uMask, uv + o * uRadius * 0.5).r);
 					far = max(far, texture2D(uMask, uv + o * uRadius * 3.0).r);
 				}
-				float a = max(near * uAlpha, far * 0.28);
+				// round 2: alive: light runs along the border in waves, the glow breathes
+				float wave = 0.5 + 0.5 * sin(dot(gl_FragCoord.xy, vec2(0.11, 0.07)) - uTime * 5.0);
+				float breathe = 0.75 + 0.25 * sin(uTime * 3.2);
+				float a = max(near * uAlpha * (0.7 + 0.3 * wave), far * 0.45 * breathe);
 				if (a < 0.01) discard;
-				gl_FragColor = vec4(uColor, a);
+				gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.98, 0.9), wave * near), a);
 			}`
 	});
 	const ring = new Scene();
@@ -152,7 +156,9 @@ export const buildCues = () => {
 	});
 	const glint = new Sprite(glintMat);
 	const sparkle = new Sprite(glintMat.clone());
-	glintScene.add(glint, sparkle);
+	// round 2: sparks running round the hovered thing's top edge, each twinkling in turn
+	const sparks = [0, 1, 2, 3].map(() => new Sprite(glintMat.clone()));
+	glintScene.add(glint, sparkle, ...sparks);
 
 	let current: Object3D | null = null;
 	let maskProxies: Mesh[] = [];
@@ -162,6 +168,39 @@ export const buildCues = () => {
 	const buf = new Vector2();
 	const rect = new Vector4();
 	const clear = new Color();
+
+	let time = 0;
+	const sparkBox = new Box3();
+	/** The sparks: along the perimeter of the thing's box top, a quarter apart, each flashing in turn. */
+	const placeSparks = (target: Object3D | null, t: number): void => {
+		for (const sp of sparks) sp.visible = !!target;
+		if (!target) return;
+		sparkBox.setFromObject(target);
+		const { min, max } = sparkBox;
+		const w = max.x - min.x;
+		const d = max.z - min.z;
+		const size = Math.min(0.06, Math.max(0.03, Math.hypot(w, d) * 0.16));
+		sparks.forEach((sp, i) => {
+			// a point on the rectangle's perimeter, walked at a steady pace
+			const u = ((t * 0.18 + i / 4) % 1) * 2 * (w + d);
+			let x = min.x;
+			let z = min.z;
+			if (u < w) x += u;
+			else if (u < w + d) {
+				x = max.x;
+				z += u - w;
+			} else if (u < 2 * w + d) {
+				x = max.x - (u - w - d);
+				z = max.z;
+			} else z = max.z - (u - 2 * w - d);
+			sp.position.set(x, max.y + size * 0.15, z);
+			const k = (t * 1.3 + i * 0.31) % 1;
+			const flash = Math.sin(k * Math.PI);
+			sp.scale.setScalar(size * (0.35 + flash));
+			sp.material.rotation = t * 1.5 + i;
+			sp.material.opacity = 0.25 + 0.75 * flash;
+		});
+	};
 
 	/** Rebuilds the proxies when the hovered thing changes. */
 	const follow = (target: Object3D | null): void => {
@@ -207,7 +246,9 @@ export const buildCues = () => {
 		const dpr = r.getPixelRatio();
 		if (mask.width !== buf.x || mask.height !== buf.y) mask.setSize(buf.x, buf.y);
 		for (const p of maskProxies) p.matrix.copy((p.userData.source as Object3D).matrixWorld);
-		const radius = 3.5 * dpr;
+		// the border swells a little with the breathing
+		const radius = (3.5 + 0.8 * Math.sin(time * 3.2)) * dpr;
+		ringMat.uniforms.uTime.value = time;
 		ringMat.uniforms.uRadius.value = radius;
 		(ringMat.uniforms.uRes.value as Vector2).copy(buf);
 		const s = screenRect(cam, radius * 3 + 2);
@@ -244,7 +285,9 @@ export const buildCues = () => {
 		): void => {
 			r.getDrawingBufferSize(buf);
 			follow(target);
+			time = t;
 			if (target && mode === 'outline' && maskProxies.length) outline(r, cam);
+			placeSparks(target && mode === 'outline' ? target : null, t);
 			if (target && mode === 'tint') {
 				for (const p of tintProxies) p.matrix.copy((p.userData.source as Object3D).matrixWorld);
 				tintMat.opacity = 0.4 + 0.25 * Math.sin(t * 5);
@@ -272,7 +315,7 @@ export const buildCues = () => {
 				sparkle.material.rotation = k * 1.2;
 				sparkle.material.opacity = Math.sin(k * Math.PI);
 			}
-			if (glint.visible || sparkle.visible) r.render(glintScene, cam);
+			if (glint.visible || sparkle.visible || sparks[0].visible) r.render(glintScene, cam);
 		},
 		/** Is the first clue's sparkle mid-flash at time `t` (so the top layer must keep drawing)? */
 		sparkling: (t: number): boolean => t % 3 < 0.75,
@@ -283,6 +326,7 @@ export const buildCues = () => {
 			tintMat.dispose();
 			glintMat.dispose();
 			sparkle.material.dispose();
+			for (const sp of sparks) sp.material.dispose();
 			star.dispose();
 		}
 	};

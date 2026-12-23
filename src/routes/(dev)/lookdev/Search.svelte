@@ -311,14 +311,19 @@
 		return t ? anchorOf(t) : null;
 	};
 
+	/** What gets the hover cue: the hovered thing, or in walk mode the one under the crosshair. */
+	const cueTarget = (): Thing | null =>
+		walk.on ? (house?.things.find((x) => x.id === walk.pointed?.search) ?? null) : hovered;
+
 	topLayer.search = (r, cam) => {
+		const target = cueTarget();
 		// (walk mode: the crosshair is the cue; a sparkle would show through the walls)
 		const first = walk.on ? null : beacon();
 		cues.draw(
 			r,
 			cam,
-			hovered?.object ?? null,
-			hovered ? anchorOf(hovered) : null,
+			target?.object ?? null,
+			target ? anchorOf(target) : null,
 			search.cue,
 			first,
 			(performance.now() - t0) / 1000
@@ -337,7 +342,9 @@
 				if (pointer) onmove(pointer);
 			}
 			// animated cues and the first clue's sparkle keep the top layer drawing (not the house)
-			const animated = hovered && (search.cue === 'glint' || search.cue === 'tint');
+			// (round 2: the outline animates too: a running shimmer and sparks)
+			const target = cueTarget();
+			const animated = !!target && search.cue !== 'none';
 			nudge();
 			const lit = !!beacon();
 			const sparkling = lit && cues.sparkling(t);

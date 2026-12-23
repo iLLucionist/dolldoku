@@ -6,7 +6,7 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: should       # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 4h + 2h       # hard stop; report what you found when it runs out
+timebox: 4h + 2h + 1h  # hard stop; report what you found when it runs out
 depends_on: [SPIKE-002, SPIKE-003]
 plan_ref: "Phase 7 → Story layer (stretch)"
 created: 2026-12-23
@@ -286,6 +286,43 @@ a real game should nudge the clue that unblocks the next deduction (the step sol
 selectable, a nudge for the stuck, the book for the tutorial and the story, the docked page for solving.
 The open question is the docked page's place on the table (and on a phone) once the HUD vibe check lays
 out the shelf, the board labels and the book together.
+
+## Round 3: an animated cue in both views, and the flight into first person
+The owner asked for: clues on top of other props selectable; an animated, inviting outline (a glowing
+border with variation, sparkles) with the mouse and in first person; a pale ghost beside the papers
+fixed; and continuity between the views: the camera flies down into first person and back out to where
+the board was left.
+
+| | |
+|---|---|
+| ![Walk outline](../../../lookdev/spike-004/round3-walk-outline.jpg) | ![Orbit outline](../../../lookdev/spike-004/round3-orbit-outline.jpg) |
+| First person: the crosshair on the evening paper, the outline and its sparks | The board view: the same cue (the sparks are small at this zoom) |
+| ![Walk floor paper](../../../lookdev/spike-004/round3-walk-floor-paper.jpg) | |
+| The photograph on the bedroom floor, no shadow ghost | |
+
+![Flight](../../../lookdev/spike-004/round3-flight.jpg)
+_The flight, about 0.2 s apart: in (top row: the board view, the swoop, landing in the library), out
+(bottom row: from the settee back up to the same board view)._
+
+- **"Clues on other props"**: the paper in the owner's shot was the Strand Magazine, a flavour prop made
+  unselectable in round 2. A paper you can't pick up only confuses, so **every non-clue paper is gone**:
+  the magazine, the recipe card, the library's dropped papers and dog-eared book, the loose sheet and
+  the book stack on the desk. In this house, paper now always means a clue.
+- **The pale ghost** beside each paper was its shadow: a sheet a few millimetres thick on a surface
+  confuses the shadow map. Papers no longer cast shadows (a flat sheet casts no visible one anyway).
+- **The animated cue**: the outline now breathes (its width and halo pulse), light runs along it in
+  waves (gold to white), and four sparks walk round the thing's edge, each flashing in turn. Same cue
+  in first person (on the crosshair's clue) and from above. Still the cheap top layer only: no house
+  redraws, but a top-layer frame every refresh while something is targeted.
+- **The flight**: F starts the walk where the board view looks (the floor point at the centre of the
+  screen, facing the same way). A camera with a 5° lens that frames exactly what the orthographic view
+  shows swoops down while the lens widens to the walk's 62° (1.1 s, eased). The wall cutaway and the
+  ceilings switch at landing, so the room stays open on the way down. F or Esc reverses it: the
+  ceilings go and the walls open first, the camera rises back to the saved board view, then the
+  orthographic camera takes over exactly where it was. Keys and mouse look wait for the flight. The
+  mouse lock is asked for at the key press (a lock asked for after the flight would be refused).
+  Felt continuity, from the frames: the swoop reads as diving into the dollhouse; landing where the
+  screen's centre was keeps you oriented.
 
 ## Decision and follow-up PBIs
 **Verdict: searching is worth building for the campaign, as a short phase (5–7 clue papers in plain

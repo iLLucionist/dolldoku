@@ -634,15 +634,18 @@ export const pedestalDesk = (): Group => {
 			glass('#2a3440'),
 			[-0.05, 0.394, -0.12]
 		),
-		block(
-			[0.17, 0.004, 0.12],
-			painted('#f4ecd8', undefined, 0.8),
-			[-0.08, 0.394, 0.03],
-			0.001,
-			0.2
-		),
-		block([0.14, 0.025, 0.1], leather('#6b1f1f'), [-0.3, 0.394, -0.1], 0.006, -0.1),
-		block([0.13, 0.022, 0.095], leather('#1f3d2b'), [-0.3, 0.419, -0.1], 0.006, 0.08)
+		// (SPIKE-004: the desk's loose paper and book stack are left out: paper means a clue)
+		...[
+			block(
+				[0.17, 0.004, 0.12],
+				painted('#f4ecd8', undefined, 0.8),
+				[-0.08, 0.394, 0.03],
+				0.001,
+				0.2
+			),
+			block([0.14, 0.025, 0.1], leather('#6b1f1f'), [-0.3, 0.394, -0.1], 0.006, -0.1),
+			block([0.13, 0.022, 0.095], leather('#1f3d2b'), [-0.3, 0.419, -0.1], 0.006, 0.08)
+		].map((m) => Object.assign(m, { visible: false }))
 	]);
 };
 

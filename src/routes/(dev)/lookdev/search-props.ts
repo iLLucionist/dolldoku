@@ -35,10 +35,8 @@ import {
 	type Faces,
 	letterFaces,
 	linenFaces,
-	magazineFaces,
 	paperFaces,
 	photoFaces,
-	recipeFaces,
 	telegramFaces
 } from './search-paper.ts';
 import { WOOD } from './victorian.ts';
@@ -83,7 +81,9 @@ const sheetMats = (f: Faces, edge: string): Material[] => {
 const sheet = (w: number, d: number, t: number, f: Faces, edge = '#e8dcc0'): Mesh => {
 	const m = new Mesh(new BoxGeometry(w, t, d), sheetMats(f, edge));
 	m.position.y = t / 2;
-	m.castShadow = true;
+	// (round 2: no shadow: a sheet a few millimetres thick on a surface leaves the shadow map a pale,
+	// offset ghost of itself; a paper lying flat casts no visible shadow anyway)
+	m.castShadow = false;
 	m.receiveShadow = true;
 	return m;
 };
@@ -385,28 +385,7 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		object: place(flat(0.17, 0.12, 0.002, telegramFaces(), '#e4d2a0'), items, 1.12, 1.88, 0.7, 0.3)
 	});
 
-	// flavour: a magazine on the club chair, a recipe card on the kitchen table
-	add({
-		id: 'magazine',
-		kind: 'flavour',
-		name: 'The Strand Magazine',
-		line: "This month's number. Stories, and a great many advertisements.",
-		object: place(
-			flat(0.13, 0.17, 0.006, magazineFaces(), '#f0e8d4'),
-			items,
-			-1.42,
-			-0.27,
-			0.9,
-			1.2
-		)
-	});
-	add({
-		id: 'recipe',
-		kind: 'flavour',
-		name: 'A recipe card',
-		line: "Mrs Bramble's seed cake. Floury thumbprints.",
-		object: place(flat(0.15, 0.1, 0.003, recipeFaces()), items, -1.04, 1.82, 0.4, 1.2)
-	});
+	// (round 2: no flavour papers. Paper means clue; a paper you cannot pick up only confuses)
 
 	// the journal, open on the table beside the house
 	const journalTexture = new CanvasTexture(spread);
