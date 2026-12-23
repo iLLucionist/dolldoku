@@ -1075,4 +1075,107 @@
 		border-bottom: 2px solid #2a1c12;
 		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 	}
+
+	/* ── SPIKE-008, the haunted house: bone-white candles on a black mantel, lit one by one ── */
+	.candles {
+		color: #e6dcc4;
+		font:
+			600 13px 'Cormorant Garamond',
+			serif;
+		letter-spacing: 0.04em;
+		background: linear-gradient(#1c1614, #0e0a0a);
+		border-top: 2px solid #3a2e28;
+		border-radius: 2px;
+		box-shadow:
+			0 4px 16px rgba(0, 0, 0, 0.6),
+			inset 0 -6px 10px rgba(0, 0, 0, 0.6);
+		padding-top: 16px;
+	}
+	.candles .slots {
+		gap: 6px;
+		align-items: flex-end;
+	}
+	.candles .slots i {
+		width: 6px;
+		height: 16px;
+		border-radius: 2px 2px 1px 1px;
+		background: linear-gradient(90deg, #b8ae98, #efe6d2 45%, #c8bea8);
+		opacity: 0.55;
+	}
+	.candles .group:nth-of-type(3n) .slots i {
+		height: 12px;
+	}
+	.candles .slots i::before {
+		/* the wick */
+		content: '';
+		position: absolute;
+		top: -3px;
+		left: 2.5px;
+		width: 1px;
+		height: 3px;
+		background: #2a2420;
+	}
+	.candles .slots i.on {
+		opacity: 1;
+	}
+	.candles .slots i.on::after {
+		/* the flame: a teardrop with a sickly green heart */
+		content: '';
+		position: absolute;
+		top: -13px;
+		left: -1px;
+		width: 8px;
+		height: 11px;
+		border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+		background: radial-gradient(
+			ellipse at 50% 75%,
+			#e8fff0 0 18%,
+			#8fffc8 32%,
+			#ffb860 62%,
+			rgba(255, 140, 60, 0) 75%
+		);
+		filter: drop-shadow(0 0 4px rgba(140, 255, 200, 0.8));
+		animation: gutter 1.6s ease-in-out infinite alternate;
+	}
+	.candles .slots i.fresh::after {
+		animation:
+			kindle 0.6s ease-out both,
+			gutter 1.6s 0.6s ease-in-out infinite alternate;
+	}
+	@keyframes kindle {
+		0% {
+			transform: scale(0.1, 0.1);
+			opacity: 0;
+		}
+		60% {
+			transform: scale(1.3, 1.6);
+			opacity: 1;
+		}
+	}
+	@keyframes gutter {
+		to {
+			transform: scale(0.85, 1.12) skewX(-6deg);
+		}
+	}
+	.candles .group.done small {
+		color: #9fffd0;
+		text-shadow: 0 0 6px rgba(120, 255, 180, 0.7);
+	}
+	.candles.all .slots i.on::after {
+		filter: drop-shadow(0 0 7px rgba(140, 255, 200, 1));
+	}
+	.banner.candles {
+		font:
+			600 24px 'Cinzel',
+			serif;
+		letter-spacing: 0.08em;
+		color: #e6fff2;
+		text-shadow:
+			0 0 12px rgba(120, 255, 180, 0.8),
+			0 2px 4px #000;
+		background: rgba(10, 8, 10, 0.7);
+		padding: 2px 18px 4px;
+		border-radius: 2px;
+		box-shadow: inset 0 0 0 1px rgba(160, 255, 210, 0.35);
+	}
 </style>

@@ -8,11 +8,35 @@
  */
 
 /** The progress indicator a theme shows: wax seals, console lamps, a punch card, baubles. */
-export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles' | 'hanko'; // SPIKE-010: hanko
+export type IndicatorKind =
+	| 'seals'
+	| 'lamps'
+	| 'punchcard'
+	| 'baubles'
+	// SPIKE-008: black candles lighting on a mantel strip (the haunted house)
+	| 'candles'
+	// SPIKE-010: red hanko seals on washi (the ryokan)
+	| 'hanko';
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
-export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow' | 'leaves'; // SPIKE-010: leaves
+export type BurstKind =
+	| 'sparkle'
+	| 'rings'
+	| 'pixels'
+	| 'snow'
+	// SPIKE-008: pale wisps curling upward (the haunted house)
+	| 'wisps'
+	// SPIKE-010: maple leaves thrown out, fluttering down (the ryokan)
+	| 'leaves';
 /** The synthesized voice: a music box, an aether relay and chime, a mainframe printer, sleigh bells. */
-export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh' | 'koto'; // SPIKE-010: koto
+export type VoiceKind =
+	| 'musicbox'
+	| 'aether'
+	| 'mainframe'
+	| 'sleigh'
+	// SPIKE-008: a glass harp (the haunted house)
+	| 'glassharp'
+	// SPIKE-010: a koto (the ryokan)
+	| 'koto';
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {
@@ -178,6 +202,22 @@ const emit = (
 						drag: 3.2,
 						vr: (r() - 0.5) * 3,
 						twinkle: r() < 0.3 ? 12 : 0
+					})
+				);
+			// SPIKE-008: wisps: soft pale blobs that drift up and swell, slow and floaty
+			else if (kind === 'wisps')
+				out.push(
+					base({
+						vx: Math.cos(a) * v * 0.45,
+						vy: Math.sin(a) * v * 0.3 - 60 * scale,
+						delay: d,
+						life: 1.0 + r() * 0.8,
+						size: (3 + r() * 5) * scale,
+						grow: (6 + r() * 10) * scale,
+						shape: 'dot',
+						gravity: -90 * scale,
+						drag: 2.2,
+						twinkle: r() < 0.4 ? 6 : 0
 					})
 				);
 			else if (kind === 'pixels') {
