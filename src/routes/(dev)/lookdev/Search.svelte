@@ -18,7 +18,8 @@
 	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
 
 	const { camera, renderer, scene, invalidate } = useThrelte();
-	const on = THEME.id === 'victorian';
+	// SPIKE-006: every theme with a clue-found reward gets the search (its papers lie as in the manor)
+	const on = !!THEME.effects?.reward;
 
 	let house: SearchHouse | null = null;
 	const spread = document.createElement('canvas');

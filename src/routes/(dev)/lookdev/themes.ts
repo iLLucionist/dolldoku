@@ -13,6 +13,8 @@ import type { HouseDressing } from './house.ts';
 import { office } from './theme-office.ts';
 import { retro } from './theme-retro.ts';
 import { VICTORIAN_HOOKS } from './victorian-ambient.ts';
+import type { RewardSpec } from './search-reward.ts';
+import { VICTORIAN_REWARD } from './victorian-reward.ts';
 import type { AmbientSpec } from './ambient-core.ts';
 import { garden } from './theme-garden.ts';
 import { snow } from './theme-snow.ts';
@@ -36,14 +38,18 @@ export type LookTheme = {
 	 * Theme-only effects. Round 4 (Christmas): snow falling over the board, a puff of snow where a doll
 	 * lands. Round 5: `ambient`, the theme's small ambient animations (`ambient.ts` has the guide).
 	 */
-	effects?: { snowfall?: boolean; dropPuff?: boolean; ambient?: AmbientSpec };
+	/**
+	 * SPIKE-006: `reward`, the clue-found reward (`search-reward.ts`); a theme with one also gets the
+	 * SPIKE-004 search (its papers placed where they lie in the manor).
+	 */
+	effects?: { snowfall?: boolean; dropPuff?: boolean; ambient?: AmbientSpec; reward?: RewardSpec };
 };
 
 /** The Victorian manor: its props place their own anchors (fire, candles, kettle, canary). */
 const VICTORIAN: LookTheme = {
 	id: 'victorian',
 	name: 'Victorian manor',
-	effects: { ambient: { hooks: VICTORIAN_HOOKS } }
+	effects: { ambient: { hooks: VICTORIAN_HOOKS }, reward: VICTORIAN_REWARD }
 };
 /** The themes in the switcher's order. */
 export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office, retro];
