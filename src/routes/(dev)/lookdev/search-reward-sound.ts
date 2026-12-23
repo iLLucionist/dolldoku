@@ -200,6 +200,28 @@ const jingle = (o: Out, at: number, len: number, gain: number, seed: number): vo
 	hiss(o, at, len, 7000, gain * 0.5, 0.8, 'highpass');
 };
 
+/** SPIKE-010: the in scale (miyako-bushi), for the koto's ladder. */
+const IN_SCALE = [0, 1, 5, 7, 8, 12, 13, 17, 19, 20];
+
+/** SPIKE-010: a koto pluck: a bright attack with a quick, then a long, decay, and the nail's click. */
+const koto = (o: Out, at: number, freq: number, gain: number): void => {
+	tone(
+		o,
+		at,
+		freq,
+		1.6,
+		gain,
+		'triangle',
+		[
+			[1, 1, 1],
+			[2, 0.5, 0.4],
+			[3, 0.25, 0.2],
+			[5, 0.12, 0.1]
+		],
+		0.002
+	);
+	hiss(o, at, 0.015, 3200, gain * 0.6, 2);
+};
 /** A voice: the hit (the moment of finding), the landing in the indicator, the escalation's flourish. */
 type Voice = {
 	hit: (o: Out, step: number, tier: Tier) => void;
@@ -208,6 +230,30 @@ type Voice = {
 };
 
 const VOICES: Record<VoiceKind, Voice> = {
+	// SPIKE-010: the ryokan: a koto string plucked up the in scale, a hanko pressed, a temple bell
+	koto: {
+		hit: (o, step) => {
+			const f = hz(392, IN_SCALE[step]);
+			koto(o, 0, f, 0.16);
+			koto(o, 0.09, hz(f, 7), 0.07);
+		},
+		land: (o, at) => {
+			// the hanko pressed into the paper: a soft, dry thump
+			thump(o, at, 140, 60, 0.1, 0.32);
+			hiss(o, at, 0.04, 1400, 0.08, 1.4);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				koto(o, at, hz(392, IN_SCALE[step] + 5), 0.13);
+				koto(o, at + 0.14, hz(392, IN_SCALE[step] + 12), 0.14);
+				return;
+			}
+			IN_SCALE.slice(0, 8).forEach((s, i) => koto(o, at + i * 0.09, hz(392, s), 0.11));
+			// the temple bell (rin): a long, slow-beating ring
+			fmBell(o, at + 0.8, 196, 4, 0.12, 2.76);
+			fmBell(o, at + 0.8, 197.5, 4, 0.06, 2.76);
+		}
+	},
 	musicbox: {
 		hit: (o, step) => {
 			const f = hz(784, LADDER[step]); // from G5 up
@@ -325,7 +371,13 @@ const VOICES: Record<VoiceKind, Voice> = {
 };
 
 /** Per-voice trims, so the four voices sound about equally loud (measured with measureReward). */
-const TRIM: Record<VoiceKind, number> = { musicbox: 1, aether: 1.45, mainframe: 1.4, sleigh: 1.45 };
+const TRIM: Record<VoiceKind, number> = {
+	musicbox: 1,
+	aether: 1.45,
+	mainframe: 1.4,
+	sleigh: 1.45,
+	koto: 1.3
+}; // SPIKE-010: koto
 
 /** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */
 export const LAND_AT = 0.95;

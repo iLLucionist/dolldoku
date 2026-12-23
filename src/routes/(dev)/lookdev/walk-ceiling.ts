@@ -22,6 +22,7 @@ import {
 } from 'three';
 import type { RoomDef } from './house.ts';
 import { paint } from './textures.ts';
+import { ryokanCeiling } from './theme-ryokan-names.ts'; // SPIKE-010
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -344,6 +345,8 @@ const lookOf = (theme: string, i: number, room: RoomDef): Look | null => {
 			const h = hull();
 			return { map: h.map, glow: h.glow, tile: 0.6, cornice: '#3a4048', rough: 0.45 };
 		}
+		case 'ryokan': // SPIKE-010
+			return ryokanCeiling(i);
 		default:
 			return null;
 	}
