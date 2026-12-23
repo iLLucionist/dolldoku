@@ -396,6 +396,9 @@
 					{#each g.clues as c, i (c.id)}
 						<i data-slot={c.id} class={{ on: shown.includes(c.id), fresh: fresh === c.id }}>
 							{#if kind === 'seals' && shown.includes(c.id)}<b>{g.short[0]}</b>{/if}
+							{#if kind === 'hanko' && shown.includes(c.id)}<b>
+									{g.short[0]}
+								</b>{/if}<!-- SPIKE-010 -->
 							{#if kind === 'punchcard' && !shown.includes(c.id)}{digits[
 									(i * 3 + g.id.length) % 10
 								]}{/if}
@@ -998,5 +1001,78 @@
 		box-shadow:
 			inset 0 0 0 1.5px #d4a64a,
 			0 4px 14px rgba(0, 0, 0, 0.5);
+	}
+
+	/* ── SPIKE-010, the ryokan: red hanko seals stamped on a strip of washi ── */
+	.hanko {
+		background: linear-gradient(180deg, #f6f0e0, #ece2cc);
+		border-top: 3px solid #2a1c12;
+		border-bottom: 3px solid #2a1c12;
+		box-shadow:
+			0 4px 14px rgba(0, 0, 0, 0.4),
+			inset 0 0 12px rgba(150, 120, 70, 0.18);
+		color: #2a1c12;
+		font-family: 'Cormorant Garamond', Georgia, serif;
+		font-weight: 600;
+	}
+	.hanko .group small {
+		font-size: 14px;
+		letter-spacing: 0.04em;
+	}
+	.hanko .count {
+		font-size: 17px;
+	}
+	.hanko .slots i {
+		width: 18px;
+		height: 18px;
+		border-radius: 2px;
+		border: 1px solid rgba(42, 28, 18, 0.25);
+	}
+	.hanko .slots i.on {
+		border: 0;
+		background: #b8281e;
+		box-shadow:
+			inset 0 0 0 2px #b8281e,
+			inset 0 0 0 3px rgba(246, 240, 224, 0.75),
+			0 0 0 1px rgba(120, 20, 14, 0.4);
+		rotate: -4deg;
+	}
+	.hanko .group:nth-of-type(2n) .slots i.on {
+		border-radius: 50%;
+		rotate: 3deg;
+	}
+	.hanko .slots i b {
+		font:
+			700 12px 'Cormorant Garamond',
+			Georgia,
+			serif;
+		color: #f6f0e0;
+	}
+	.hanko .slots i.fresh {
+		animation: press 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+	}
+	.hanko .group.done small {
+		color: #b8281e;
+	}
+	.hanko.all {
+		box-shadow:
+			0 0 0 2px #c9973f,
+			0 0 22px rgba(255, 190, 120, 0.55),
+			0 4px 14px rgba(0, 0, 0, 0.4);
+		transition: box-shadow 0.6s;
+	}
+	.banner.hanko {
+		/* a tanzaku slip: vermilion ink on washi between black rules */
+		font:
+			600 24px 'Cormorant Garamond',
+			Georgia,
+			serif;
+		letter-spacing: 0.06em;
+		color: #9a1e16;
+		background: #f6f0e0;
+		padding: 2px 18px 4px;
+		border-top: 2px solid #2a1c12;
+		border-bottom: 2px solid #2a1c12;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 	}
 </style>
