@@ -43,6 +43,31 @@ export type LookTheme = {
 	 * SPIKE-004 search (its papers placed where they lie in the manor).
 	 */
 	effects?: { snowfall?: boolean; dropPuff?: boolean; ambient?: AmbientSpec; reward?: RewardSpec };
+	/**
+	 * SPIKE-007: the room you stand in, named in first person: a title card when you step into a new
+	 * room, then a quiet label in a corner. Without one it uses the page skin's font and accent.
+	 */
+	roomTitle?: RoomTitle;
+};
+
+/** SPIKE-007: how a theme letters the first-person room title, and how the title enters. */
+export type RoomTitle = {
+	/** A CSS font-family (load the face with `@fontsource/…` in the theme's own file). */
+	font: string;
+	/** Ink, and an optional CSS text-shadow (a glow, an engraved edge). */
+	color: string;
+	shadow?: string;
+	/** Letter spacing in em, and capitals or as written. */
+	spacing?: number;
+	upper?: boolean;
+	/**
+	 * How the card enters: `fade` (a slow fade), `rise` (fades up from below), `stamp` (drops in
+	 * and lands with a small bounce), `unfurl` (opens out from the middle, like a scroll), `flicker`
+	 * (stutters on, like a failing lamp).
+	 */
+	entrance?: 'fade' | 'rise' | 'stamp' | 'unfurl' | 'flicker';
+	/** A line under the name, e.g. a rule or a flourish character ('❦', '—'). */
+	ornament?: string;
 };
 
 /** The Victorian manor: its props place their own anchors (fire, candles, kettle, canary). */
