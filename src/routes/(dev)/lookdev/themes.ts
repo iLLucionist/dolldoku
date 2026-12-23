@@ -74,7 +74,17 @@ export type RoomTitle = {
 const VICTORIAN: LookTheme = {
 	id: 'victorian',
 	name: 'Victorian manor',
-	effects: { ambient: { hooks: VICTORIAN_HOOKS }, reward: VICTORIAN_REWARD }
+	effects: { ambient: { hooks: VICTORIAN_HOOKS }, reward: VICTORIAN_REWARD },
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: "'Cinzel', Georgia, serif",
+		color: '#f3dfae',
+		shadow: '0 1px 0 rgba(60, 35, 10, 0.9), 0 3px 12px rgba(0, 0, 0, 0.75)',
+		spacing: 0.16,
+		upper: true,
+		entrance: 'unfurl',
+		ornament: '❦'
+	}
 };
 /** The themes in the switcher's order. */
 export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office, retro];

@@ -62,6 +62,16 @@ const mood = (m: Mood, v: Vibe): void => {
 /** The aether-station theme. */
 export const space: LookTheme = {
 	id: 'space',
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: "'Cinzel', Georgia, serif",
+		color: '#f6c76a',
+		shadow: '0 0 18px rgba(255, 170, 60, 0.6), 0 2px 6px rgba(0, 0, 0, 0.8)',
+		spacing: 0.16,
+		upper: true,
+		entrance: 'flicker',
+		ornament: '✦'
+	},
 	name: 'Aether station',
 	house: spaceHouse,
 	cast: crew,

@@ -6,6 +6,7 @@
 	import { openInspect } from './walk-inspect.ts';
 	import { inspected, walk, walkActions } from './walk-state.svelte.ts';
 	import WalkMap from './WalkMap.svelte';
+	import WalkRoom from './WalkRoom.svelte';
 
 	/** SPIKE-007: the quick picker's slots: every doll, with where it is (in hand, on a cell, on the shelf). */
 	const slots = $derived(
@@ -96,6 +97,7 @@
 				</div>
 			</div>
 			<WalkMap />
+			<WalkRoom />
 		{:else}
 			<div class="inspect">
 				<canvas bind:this={canvas}></canvas>

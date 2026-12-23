@@ -471,6 +471,15 @@ const mood: LookTheme['mood'] = (m, v) => {
 /** The Christmas lodge theme. */
 export const snow: LookTheme = {
 	id: 'snow',
+	// SPIKE-007: the first-person room title
+	roomTitle: {
+		font: "'Cormorant Garamond', Georgia, serif",
+		color: '#fff3e2',
+		shadow: '0 0 16px rgba(255, 170, 90, 0.55), 0 2px 6px rgba(60, 0, 0, 0.8)',
+		spacing: 0.04,
+		entrance: 'rise',
+		ornament: '✻'
+	},
 	name: 'Christmas lodge',
 	house,
 	cast: snowCast,

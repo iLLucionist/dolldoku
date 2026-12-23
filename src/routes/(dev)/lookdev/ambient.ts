@@ -78,6 +78,7 @@ import { buildBurstPool, particles } from './ambient-particles.ts';
 import { dust, mouse } from './ambient-house.ts';
 import { screen, spin, stars } from './ambient-surface.ts';
 import { dirty } from './frame.ts';
+import { occludeByHouse } from './toplayer.ts';
 import { ambientUi } from './ambient-ui.svelte.ts';
 
 export {
@@ -165,6 +166,15 @@ export type AmbientSystem = {
 /** The default switch name for a kind: 'steam' → 'Steam'. */
 export const labelOf = (kind: string): string => kind.charAt(0).toUpperCase() + kind.slice(1);
 
+/** SPIKE-007: every material under `o` that isn't depth-tested against the house yet gets the test. */
+const occludeAll = (o: Object3D): void =>
+	o.traverse((c) => {
+		const m = (c as Mesh).material;
+		if (!m) return;
+		for (const x of [m].flat())
+			if (!x.customProgramCacheKey().includes('occlude')) occludeByHouse(x);
+	});
+
 /** Point and surface anchors under `root`, in traversal order (deterministic). */
 const scan = (root: Object3D, spec: AmbientSpec): AnchorInfo[] => {
 	const out: AnchorInfo[] = [];
@@ -234,6 +244,9 @@ export const buildAmbient = (
 				effects.push({ ...e, label: e.label ?? labelOf(e.kind) });
 		for (const e of effects) {
 			if (e.follow) e.object.matrixAutoUpdate = false;
+			// SPIKE-007: a lifted copy of a prop is always hidden by the house in front of it (a theme's
+			// own mover that forgot it showed through walls in first person)
+			if (e.kind === 'mover') occludeAll(e.object);
 			group.add(e.object);
 		}
 		// the theme bar's menu: one switch per label, in scan order (the burst pool has none)

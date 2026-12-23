@@ -67,6 +67,23 @@ in first person no doll could be reached at all).
 ![A find: the counter lights up, the journal page peeks in](../../../lookdev/spike-007/02-find-peek.jpg)
 ![At rest: the see-through counter, the quick picker](../../../lookdev/spike-007/03-at-rest.jpg)
 
+- **Room title** (`WalkRoom.svelte`, owner's idea): stepping into a room (and staying 0.35 s, so a
+  doorway doesn't flicker it) shows its name as a title card high in the view, in the theme's own
+  lettering, entering the theme's way; after 2.4 s it settles into a quiet label at the lower left.
+  The theme sets it in `roomTitle` (font, ink, shadow, spacing, capitals, entrance, ornament):
+  Victorian unfurls engraved gilt capitals with ❦, the lodge rises in Cormorant with ✻, the garden
+  fades in frosty capitals, the aether station and the mainframe flicker on, the steampunk office
+  stamps. `?entrance=fade|rise|stamp|unfurl|flicker` tries the others. Row 19 of the
+  [theme checklist](../../../lookdev/theme-checklist.md).
+
+![The room title in the lodge's nursery](../../../lookdev/spike-007/04-room-title-nursery.jpg)
+
+- **Bug (owner's screenshot): the lodge's stockings showed through a wall in first person.** The
+  lodge's swinging stockings and rocking horse are lifted copies drawn in the top layer; its own
+  `lifted` helper cloned their materials without the house-depth test that `mover()` applies, so
+  nothing hid them. Fixed for every theme at once: the ambient system now gives every `mover`
+  effect's materials the test when it is added (`ambient.ts`), so a theme's own mover can't forget it.
+
 ## Decision and follow-up PBIs
 _After tuning._
 
@@ -83,3 +100,6 @@ _After tuning._
 - 2026-12-23: round 1, the first-person HUD: the see-through clue counter, the peeking journal page
   instead of the book, the minimap while holding, the quick picker with portraits. Checked in the
   browser (take, aim, put, a find); svelte-check, eslint on lookdev and the tests pass.
+- 2026-12-23: the theme checklist and four theme spikes (SPIKE-008 to 011), started as sub-agents;
+  the first-person room title with a lettering and entrance per theme; the lodge's stockings no
+  longer show through walls (every mover is depth-tested against the house).
