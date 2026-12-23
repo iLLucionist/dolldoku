@@ -97,14 +97,7 @@ const diaryShut = (): Group => {
 	const cover = new MeshStandardMaterial({ map: diaryCover(), roughness: 0.6 });
 	const back = leather('#4a1c22');
 	const pages = new MeshStandardMaterial({ color: '#efe3c4', roughness: 0.9 });
-	const m = new Mesh(new BoxGeometry(0.12, 0.03, 0.16), [
-		pages,
-		back,
-		cover,
-		back,
-		pages,
-		pages
-	]);
+	const m = new Mesh(new BoxGeometry(0.12, 0.03, 0.16), [pages, back, cover, back, pages, pages]);
 	m.position.y = 0.015;
 	m.castShadow = m.receiveShadow = true;
 	return group([m]);
@@ -235,7 +228,10 @@ const deskDrawer = (): { group: Group; tray: Group; hit: Mesh } => {
 	tray.position.set(0, 0.3, 0.22);
 	// what the pointer hovers: the whole desk (the drawer front faces away from the default view);
 	// drawn into nothing, but the ray and the outline see it
-	const hit = block([0.9, 0.42, 0.5], new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+	const hit = block(
+		[0.9, 0.42, 0.5],
+		new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+	);
 	hit.castShadow = hit.receiveShadow = false;
 	return { group: group([tray, hit]), tray, hit };
 };
@@ -269,7 +265,7 @@ const put = (o: Object3D, x: number, y: number, z: number, rotY: number): Object
 };
 
 /** The top of an object's bounds, in world space. */
-const topOf = (o: Object3D): Vector3 => {
+export const topOf = (o: Object3D): Vector3 => {
 	o.updateMatrixWorld(true);
 	const p = new Vector3();
 	let y = -Infinity;
@@ -414,7 +410,14 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		kind: 'flavour',
 		name: 'The Strand Magazine',
 		line: "This month's number. Stories, and a great many advertisements.",
-		object: place(flat(0.13, 0.17, 0.006, magazineFaces(), '#f0e8d4'), items, -1.42, -0.27, 0.9, 1.2)
+		object: place(
+			flat(0.13, 0.17, 0.006, magazineFaces(), '#f0e8d4'),
+			items,
+			-1.42,
+			-0.27,
+			0.9,
+			1.2
+		)
 	});
 	add({
 		id: 'recipe',

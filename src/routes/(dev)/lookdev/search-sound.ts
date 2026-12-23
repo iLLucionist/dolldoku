@@ -41,7 +41,7 @@ const burst = (at: number, len: number, freq: number, gain: number, q = 1.2): vo
 
 /** A pencil writing for `seconds`: short strokes of scratchy noise. */
 export const pencilSound = (seconds: number): void => {
-	for (let t = 0; t < seconds; t += 0.09 + (t * 7) % 0.05)
+	for (let t = 0; t < seconds; t += 0.09 + ((t * 7) % 0.05))
 		burst(t, 0.07, 3800 + ((t * 1300) % 900), 0.05, 2.5);
 };
 

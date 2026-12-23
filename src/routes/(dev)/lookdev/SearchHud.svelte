@@ -42,7 +42,8 @@
 	});
 
 	const clueOf = (id: string | null) => CLUES.find((c) => c.id === id);
-	const thumb = (id: string | null): string => (id && photos.get(id)?.toDataURL('image/jpeg')) || '';
+	const thumb = (id: string | null): string =>
+		(id && photos.get(id)?.toDataURL('image/jpeg')) || '';
 	// a found clue: the shutter, then the pencil
 	$effect(() => {
 		if (!search.justFound) return;
@@ -62,6 +63,7 @@
 	});
 	let left = $state<HTMLCanvasElement>();
 	let right = $state<HTMLCanvasElement>();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by the painter, never by markup
 	const progress = new Map<string, number>();
 	/** The pages on show: one on a narrow window, else the spread. */
 	const shown = (): number[] =>
@@ -115,6 +117,7 @@
 				requestAnimationFrame(step);
 			});
 			progress.delete(id);
+			if (!search.journal) break; // closed mid-line: it writes itself again next time
 			search.unwritten.shift();
 			// the case page's tally changes too
 			paint();
@@ -173,7 +176,11 @@
 	});
 
 	const verb = (k: string): string =>
-		k === 'drawer' ? 'click to open or shut' : k === 'journal' ? 'click to read' : 'click to look closer';
+		k === 'drawer'
+			? 'click to open or shut'
+			: k === 'journal'
+				? 'click to read'
+				: 'click to look closer';
 	const firstPage = $derived(narrow ? search.page : search.page - (search.page % 2));
 </script>
 
@@ -244,8 +251,10 @@
 				class="nav prev"
 				disabled={firstPage === 0}
 				aria-label="Previous page"
-				onclick={() => turn(-1)}>‹</button
+				onclick={() => turn(-1)}
 			>
+				‹
+			</button>
 			<div class="book">
 				<canvas bind:this={left} class="page"></canvas>
 				{#if !narrow}<canvas bind:this={right} class="page"></canvas>{/if}
@@ -263,10 +272,14 @@
 				class="nav next"
 				disabled={firstPage + (narrow ? 1 : 2) >= PAGES}
 				aria-label="Next page"
-				onclick={() => turn(1)}>›</button
+				onclick={() => turn(1)}
 			>
+				›
+			</button>
 			<small class="pages">
-				{narrow ? `page ${search.page + 1} of ${PAGES}` : `pages ${firstPage + 1}–${firstPage + 2} of ${PAGES}`}
+				{narrow
+					? `page ${search.page + 1} of ${PAGES}`
+					: `pages ${firstPage + 1}–${firstPage + 2} of ${PAGES}`}
 				· ← → to turn · J or Esc to close
 			</small>
 		</div>

@@ -51,6 +51,7 @@ export const nextCue = (): void => {
 };
 
 /** Polaroids of where each clue was found (canvases: kept out of the reactive state). */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- canvases; the found list is the reactive part
 export const photos = new Map<string, HTMLCanvasElement>();
 
 /** Commands registered by the Search component, called from the HUD. */
