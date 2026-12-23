@@ -139,6 +139,41 @@ still needs the shrink.
   prompt shows whenever you look at distant floor while holding (a little noisy); the walking bob and the
   turn sway are untested with a real mouse (headless has no pointer lock): the owner should try them.
 
+## Round 2: a hand holds it
+
+The owner, on round 1: in first person the held doll "just floats" at the lower right. Now the orbit
+view's procedural hand (`hand.ts`) holds it by the head, in the pinch pose, at the orbit view's ratio
+(hand 2.6 against a board-size doll, so 0.65 against the quarter-size held doll). It slides in from the
+lower right as you pick up, waits open while the doll flies in, and pinches as it arrives; putting down
+or back on the shelf, it opens, then slides away. In `none` mode it is there at once, pinching. It is
+drawn in the hand scene without tone mapping, so it looks like the orbit hand (the doll keeps AgX).
+Tune from the console: `__walk.tune.GRIP` / `__walk.tune.HOLD`.
+
+| | |
+|---|---|
+| ![The hand reaches](../../../lookdev/spike-005/09-hand-reaches.jpg) | ![Held by the head](../../../lookdev/spike-005/10-held-by-the-head.jpg) |
+| 9. Picking up (slowed down): the hand comes in open as the doll flies off its cell. | 10. Held: thumb and index on the hat, the arm out at the lower right. |
+| ![Aiming](../../../lookdev/spike-005/11-aiming.jpg) | ![Letting go](../../../lookdev/spike-005/12-letting-go.jpg) |
+| 11. Aiming: the crosshair and the prompt stay clear. | 12. Put down: the hand opens and the doll leaves it. |
+| ![Day, Miss Hartley](../../../lookdev/spike-005/13-day-hartley.jpg) | ![Space](../../../lookdev/spike-005/14-space.jpg) |
+| 13. Day (`mood=cozy`), Miss Hartley: held by the head, not by her duster. | 14. Space theme: works, but a tweed sleeve on a starship. |
+
+What it took:
+- **The arm, not just the hand.** The orbit hand's coat sleeve ends in a cap at the wrist; in first person
+  that is a stump. A long tweed tube now carries the sleeve on past the edge of the view.
+- **Fingers forward, not down.** The suggested fingers-down grip put the wrist and sleeve above the doll:
+  it read as someone else's hand reaching in from above. Fingers pointing forward and a little up, palm
+  down on the head, run the arm back toward you and out at the lower right: your own arm.
+- **The head, not the top.** The top of the doll's bounding box is Miss Hartley's raised duster; the
+  pinch goes on the highest point near the doll's axis instead.
+
+**Verdict: yes, keep it.** The doll stops floating; it is something you carry, and the same
+detective's hand now works both views. Picking up and putting down read better too: the hand closing as
+the doll arrives and opening as it leaves says "took" and "let go" without words. Left open: the hand has
+its own fixed light (it doesn't follow the mood or the room), the sleeve is the detective's tweed in every
+theme (a per-theme sleeve is a small job), a wide hat gets pinched by the brim, and the walking bob and
+turn sway still want a real mouse to judge (they move hand and doll together).
+
 ## Decision and follow-up PBIs
 Recommendation: if first person stays a peek (SPIKE-003), skip this; if it becomes a place where you play
 (the campaign's search in SPIKE-004 points that way), holding and placing dolls there is worth doing,
@@ -159,3 +194,5 @@ with the shrink. Proposed, not yet created (owner's call):
 ## Log
 - 2026-12-23: built and checked in one session (about 1.5 h of the 2 h). Svelte-check, eslint on the
   changed files and the tests pass.
+- 2026-12-23: round 2, the hand holding the doll (owner's note: "it just floats"). Lint, check and
+  tests pass.
