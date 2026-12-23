@@ -1178,4 +1178,117 @@
 		border-radius: 2px;
 		box-shadow: inset 0 0 0 1px rgba(160, 255, 210, 0.35);
 	}
+
+	/* ── SPIKE-009, the courthouse: manila evidence tags on a string over an oak rail, a red EXHIBIT stamp ── */
+	.tags {
+		background: linear-gradient(180deg, #5a3a20, #3b2817 70%, #2a1a0e);
+		border: 1px solid #1a0e06;
+		border-radius: 3px;
+		box-shadow:
+			0 4px 14px rgba(0, 0, 0, 0.5),
+			inset 0 1px 0 rgba(230, 190, 120, 0.35),
+			inset 0 0 0 3px rgba(201, 160, 74, 0.35);
+		color: #e8c770;
+		font:
+			600 11px 'Cinzel',
+			Georgia,
+			serif;
+		letter-spacing: 0.08em;
+	}
+	.tags .slots {
+		gap: 4px;
+		padding-top: 4px;
+		border-top: 1px solid rgba(232, 199, 112, 0.5);
+	}
+	.tags .slots i {
+		width: 16px;
+		height: 22px;
+		/* an empty tag: a pale outline hanging from its string */
+		border: 1px dashed rgba(232, 199, 112, 0.45);
+		clip-path: polygon(25% 0, 75% 0, 100% 20%, 100% 100%, 0 100%, 0 20%);
+		transform-origin: 50% 0;
+	}
+	.tags .slots i.on {
+		border: 0;
+		background:
+			radial-gradient(circle at 50% 18%, #3b2817 1.6px, transparent 2.2px),
+			linear-gradient(180deg, #ecd8a6, #d6b878);
+		box-shadow: inset 0 -2px 2px rgba(90, 60, 20, 0.35);
+	}
+	.tags .slots i.on::after {
+		/* the red EXHIBIT stamp across the tag */
+		content: 'EX';
+		position: absolute;
+		top: 9px;
+		left: -1px;
+		right: -1px;
+		font:
+			700 7px 'Cinzel',
+			Georgia,
+			serif;
+		letter-spacing: 0.05em;
+		color: #b8141c;
+		border-top: 1px solid #b8141c;
+		border-bottom: 1px solid #b8141c;
+		line-height: 8px;
+		rotate: -14deg;
+		opacity: 0.9;
+	}
+	.tags .slots i.fresh {
+		animation: tagswing 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+	}
+	@keyframes tagswing {
+		0% {
+			transform: rotate(-35deg) scale(1.6);
+			opacity: 0;
+		}
+		40% {
+			transform: rotate(18deg) scale(1);
+			opacity: 1;
+		}
+		70% {
+			transform: rotate(-8deg);
+		}
+		100% {
+			transform: rotate(0);
+		}
+	}
+	.tags .group small {
+		font-size: 10px;
+		opacity: 0.9;
+	}
+	.tags .group.done small {
+		color: #ff8a80;
+	}
+	.tags .count {
+		font-size: 13px;
+	}
+	.tags.all {
+		box-shadow:
+			0 0 0 2px #c9a04a,
+			0 0 24px rgba(255, 200, 100, 0.55),
+			0 4px 14px rgba(0, 0, 0, 0.5);
+		transition: box-shadow 0.6s;
+	}
+	.banner.tags {
+		/* a court docket slip, the line in engraved capitals, a red rule */
+		font:
+			700 20px 'Cinzel',
+			Georgia,
+			serif;
+		letter-spacing: 0.06em;
+		color: #2a1a0e;
+		background: #efe3c4;
+		padding: 2px 16px 3px;
+		border-left: 4px solid #b8141c;
+		border-radius: 2px;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+	}
+	.banner.tags.t3 {
+		color: #8a1014;
+		box-shadow:
+			0 0 0 2px #c9a04a,
+			0 0 24px rgba(255, 200, 100, 0.55),
+			0 4px 14px rgba(0, 0, 0, 0.5);
+	}
 </style>

@@ -88,6 +88,15 @@
 			dim: '#a3998a',
 			accent: '#8fe8b8',
 			font: SERIF
+		},
+		// SPIKE-009: the courthouse: fumed oak and green leather, gilt accent, the legal serif
+		courthouse: {
+			bg: '#1a140e',
+			bg2: '#1f3a2a',
+			ink: '#f0e4c8',
+			dim: '#b8a47e',
+			accent: '#e0b850',
+			font: SERIF
 		}
 	};
 	// SPIKE-010: the ryokan: black lacquer, washi ink, a vermilion accent

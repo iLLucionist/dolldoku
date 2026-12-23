@@ -25,6 +25,7 @@ import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
 import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
 import { RYOKAN_RIM, ryokanCase, ryokanPlate, ryokanRim } from './theme-ryokan-ui.ts'; // SPIKE-010
 import { HAUNTED_UI } from './theme-haunted-ui.ts'; // SPIKE-008
+import { COURT_RIM, courtPlate, courtRim, juryBox } from './theme-courthouse-ui.ts'; // SPIKE-009
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -144,7 +145,14 @@ const THEMES: Record<string, UiTheme> = {
 		marker: '#b8ffc8',
 		shelf: retroCase
 	},
-	haunted: HAUNTED_UI // SPIKE-008
+	haunted: HAUNTED_UI, // SPIKE-008
+	// SPIKE-009: the courthouse: oak plates with gilt on green leather, an oak rim, the jury box
+	courthouse: {
+		rim: { ...COURT_RIM, band: courtRim },
+		plate: courtPlate,
+		marker: '#ffe8b0',
+		shelf: juryBox
+	}
 };
 
 /** The ornaments in use (the Victorian set for an unknown theme). */

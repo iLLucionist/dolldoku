@@ -16,7 +16,9 @@ export type IndicatorKind =
 	// SPIKE-008: black candles lighting on a mantel strip (the haunted house)
 	| 'candles'
 	// SPIKE-010: red hanko seals on washi (the ryokan)
-	| 'hanko';
+	| 'hanko'
+	// SPIKE-009: evidence tags on a string (the courthouse)
+	| 'tags';
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
 export type BurstKind =
 	| 'sparkle'
@@ -36,7 +38,9 @@ export type VoiceKind =
 	// SPIKE-008: a glass harp (the haunted house)
 	| 'glassharp'
 	// SPIKE-010: a koto (the ryokan)
-	| 'koto';
+	| 'koto'
+	// SPIKE-009: a gavel and a bell (the courthouse)
+	| 'gavel';
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {
