@@ -114,19 +114,26 @@ export const view = $state({
 	}[]
 });
 
+/** Round 4's spread of the six dolls over the board (`?dolls=board`: for screenshots and benchmarks). */
+const SPREAD: Record<string, [number, number]> = {
+	ashby: [1, 2],
+	wren: [3, 2],
+	bramble: [3, 4],
+	pell: [2, 4],
+	hartley: [4, 2],
+	finch: [0, 3]
+};
+const spread = typeof location !== 'undefined' && location.search.includes('dolls=board');
+
 /**
  * The suspects' state: which cell each one stands on (null = on the shelf), which one the player
- * is carrying, the hovered one (for the tooltip, in CSS pixels).
+ * is carrying, the hovered one (for the tooltip, in CSS pixels). A game starts with every doll on
+ * the shelf (round 5 follow-up); `?dolls=board` spreads them over the board as before.
  */
 export const cast = $state({
-	placed: widen<Record<string, [number, number] | null>>({
-		ashby: [1, 2],
-		wren: [3, 2],
-		bramble: [3, 4],
-		pell: [2, 4],
-		hartley: [4, 2],
-		finch: [0, 3]
-	}),
+	placed: widen<Record<string, [number, number] | null>>(
+		Object.fromEntries(Object.entries(SPREAD).map(([id, at]) => [id, spread ? at : null]))
+	),
 	carrying: null as string | null,
 	hover: null as null | { id: string; x: number; y: number }
 });
