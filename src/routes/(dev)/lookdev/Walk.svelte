@@ -9,9 +9,13 @@
 		type Mesh,
 		type Object3D,
 		PerspectiveCamera,
+		MathUtils,
+		type OrthographicCamera,
+		Quaternion,
 		Raycaster,
 		type Texture,
-		Vector2
+		Vector2,
+		Vector3
 	} from 'three';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 	import { F, houseItems, houseShape } from './house.ts';
@@ -132,8 +136,55 @@
 		invalidate();
 	};
 
+	// SPIKE-004 round 3: the flight between the board view and the eye. A long lens framing exactly what
+	// the orthographic board view shows swoops down while it widens to the walk's 62°, and back out.
+	type Pose = { pos: Vector3; quat: Quaternion };
+	type BoardPose = { target: Vector3; dir: Vector3; quat: Quaternion; height: number };
+	let fly: null | { t0: number; from: BoardPose; eye: Pose; out: boolean; done: () => void } = null;
+	const FLY_MS = 1100;
+	const LONG = MathUtils.degToRad(5);
+	const WIDE = MathUtils.degToRad(62);
+	const AHEAD = 1;
+	const clampIn = (v: number): number => Math.max(-2.3, Math.min(2.3, v));
+	/** The board view's look: the floor point at its centre, its direction, its frame height. */
+	const boardPose = (c: Camera): BoardPose => {
+		c.updateMatrixWorld();
+		const e = c.matrixWorld.elements;
+		const dir = new Vector3(-e[8], -e[9], -e[10]).normalize();
+		const pos = new Vector3().setFromMatrixPosition(c.matrixWorld);
+		const target = pos.clone().addScaledVector(dir, (pos.y - F) / Math.max(1e-3, -dir.y));
+		const o = c as OrthographicCamera;
+		const height = o.isOrthographicCamera ? (o.top - o.bottom) / o.zoom : 7.8;
+		return { target, dir, quat: new Quaternion().setFromRotationMatrix(c.matrixWorld), height };
+	};
+	const fwd = new Vector3();
+	/** The flight's camera at `k` (0: the board view, 1: the eye). */
+	const flyAt = (from: BoardPose, eye: Pose, k: number): void => {
+		const quat = from.quat.clone().slerp(eye.quat, k);
+		const lens = Math.exp(
+			MathUtils.lerp(Math.log(Math.tan(LONG / 2)), Math.log(Math.tan(WIDE / 2)), k)
+		);
+		const h1 = 2 * AHEAD * Math.tan(WIDE / 2);
+		const height = Math.exp(MathUtils.lerp(Math.log(from.height), Math.log(h1), k));
+		const dist = height / 2 / lens;
+		const ahead = eye.pos
+			.clone()
+			.add(fwd.set(0, 0, -1).applyQuaternion(eye.quat).multiplyScalar(AHEAD));
+		const target = from.target.clone().lerp(ahead, k);
+		fwd.set(0, 0, -1).applyQuaternion(quat);
+		cam.position.copy(target).addScaledVector(fwd, -dist);
+		cam.quaternion.copy(quat);
+		cam.fov = MathUtils.radToDeg(2 * Math.atan(lens));
+		cam.near = Math.max(0.01, dist * 0.02); // far away, a near plane at 1 cm would starve the depth
+		const w = size.current.width || innerWidth;
+		const h = size.current.height || innerHeight;
+		cam.aspect = w / h;
+		cam.updateProjectionMatrix();
+		cam.updateMatrixWorld();
+	};
+
 	const enter = (): void => {
-		if (walk.on) return;
+		if (walk.on || fly) return;
 		prepare();
 		dolls = findDolls();
 		// a doll's eye: 90% of a standing doll's height (the dolls are about twice furniture scale)
@@ -152,40 +203,73 @@
 		// the hand and the hover marker let go (they think the pointer left the canvas)
 		renderer.domElement.dispatchEvent(new PointerEvent('pointerleave'));
 		cast.hover = null;
-		Object.assign(vibe.board, {
-			cutaway: 'off',
-			labels: false,
-			tags: false,
-			grid: 0,
-			gridFocus: 0
-		});
+		// (the cutaway and the ceilings change once landed: from above they'd hide the room)
+		Object.assign(vibe.board, { labels: false, tags: false, grid: 0, gridFocus: 0 });
 		topLayer.shelf = null;
 		applyBlur();
-		applySky();
-		const p = slide(pos, 0, 0, RADIUS, rects);
-		pos = p;
+		// SPIKE-004 round 3: land where the board view looks, facing the way it faces, and fly there
+		const from = boardPose(saved.cam);
+		pos = slide([clampIn(from.target.x), clampIn(from.target.z)], 0, 0, RADIUS, rects);
+		yaw = Math.atan2(-from.dir.x, -from.dir.z);
+		pitch = -0.12;
 		place();
+		const eye = { pos: cam.position.clone(), quat: cam.quaternion.clone() };
 		camera.set(cam);
 		walk.on = true;
-		lock();
+		lock(); // (inside the key press: a lock asked for after the flight would be refused)
+		fly = {
+			t0: performance.now(),
+			from,
+			eye,
+			out: false,
+			done: () => {
+				vibe.board.cutaway = 'off';
+				applySky();
+			}
+		};
 		dirty(true);
 		invalidate();
 	};
 
-	const exit = (): void => {
-		if (!walk.on || !saved) return;
-		closeInspect();
-		if (document.pointerLockElement) document.exitPointerLock();
+	/** Back to the board view, where it was left. */
+	const finishExit = (): void => {
+		if (!saved) return;
 		Object.assign(vibe.tilt, saved.tilt);
 		Object.assign(vibe.board, saved.board);
 		topLayer.shelf = saved.shelf;
 		scene.background = saved.bg;
 		showCeilings(false);
 		camera.set(saved.cam);
+		cam.fov = 62;
+		cam.near = 0.01;
+		cam.updateProjectionMatrix();
 		saved = null;
+		fly = null;
 		walk.on = false;
 		walk.pointed = null;
 		keys.clear();
+		dirty(true);
+		invalidate();
+	};
+
+	/** Leaves the walk: round 3 rises out to the board view first (`now`: at once). */
+	const exit = (now = false): void => {
+		if (!walk.on || !saved || (fly && !now)) return;
+		closeInspect();
+		if (document.pointerLockElement) document.exitPointerLock();
+		if (now) return finishExit();
+		// the ceilings go and the walls open first, so the house opens up as the camera rises
+		showCeilings(false);
+		scene.background = saved.bg;
+		vibe.board.cutaway = saved.board.cutaway;
+		walk.pointed = null;
+		fly = {
+			t0: performance.now(),
+			from: boardPose(saved.cam),
+			eye: { pos: cam.position.clone(), quat: cam.quaternion.clone() },
+			out: true,
+			done: finishExit
+		};
 		dirty(true);
 		invalidate();
 	};
@@ -279,7 +363,12 @@
 	const updatePick = (): void => {
 		current = pick();
 		const next = current
-			? { name: current.name, kind: current.kind, distance: +current.distance.toFixed(2) }
+			? {
+					name: current.name,
+					kind: current.kind,
+					distance: +current.distance.toFixed(2),
+					search: current.search
+				}
 			: null;
 		if (JSON.stringify(next) !== JSON.stringify(walk.pointed)) walk.pointed = next;
 	};
@@ -313,6 +402,23 @@
 	useTask(
 		(delta) => {
 			if (!walk.on) return;
+			if (fly) {
+				const f = fly;
+				const t = Math.min(1, (performance.now() - f.t0) / FLY_MS);
+				const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+				flyAt(f.from, f.eye, f.out ? 1 - e : e);
+				dirty();
+				invalidate();
+				if (t >= 1) {
+					fly = null;
+					if (!f.out) {
+						cam.near = 0.01;
+						place();
+					}
+					f.done();
+				}
+				return;
+			}
 			const dt = Math.min(delta, 0.05);
 			let moving = false;
 			if (keys.size && !walk.inspecting) {
@@ -352,6 +458,7 @@
 	let looked = false;
 	let drag: { x: number; y: number; moved: number } | null = null;
 	const look = (mx: number, my: number): void => {
+		if (fly) return;
 		yaw -= mx * 0.0024;
 		pitch = Math.max(-1.5, Math.min(1.5, pitch - my * 0.0024));
 		looked = true;
@@ -428,6 +535,11 @@
 			return;
 		}
 		if (k === 'h') return; // the page's dev UI toggle still works
+		if (fly) {
+			e.stopImmediatePropagation();
+			e.preventDefault();
+			return;
+		}
 		// the Esc that just released the mouse only does that (no closing the walk as well)
 		if (k === 'escape' && (walk.locked || performance.now() - unlockedAt < 400)) return;
 		// SPIKE-004: the search's inspect view and the journal (its arrows turn the pages)
@@ -601,7 +713,7 @@
 	});
 
 	onDestroy(() => {
-		exit();
+		exit(true);
 		if (ceil) {
 			scene.remove(ceil.group);
 			ceil.dispose();

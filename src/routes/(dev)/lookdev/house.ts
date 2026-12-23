@@ -22,8 +22,6 @@ import {
 import {
 	brokenPearls,
 	crookedPortrait,
-	dogEar,
-	droppedPapers,
 	fallenPan,
 	jitter,
 	spiltTea,
@@ -831,8 +829,7 @@ export const buildHouse = (
 				at(pedestalDesk(), 0.22, -0.95, -pi / 2),
 				// story: the desk chair knocked over, a book and papers dropped, a rug corner kicked up
 				at(toppledChair(wood(WOOD.oak), '#5c1712'), -0.42, -0.95, pi / 2),
-				at(droppedPapers(7, '#5a1a14'), -0.55, -0.3),
-				at(dogEar(0.2), -0.25, -0.35, 0, F + 0.012),
+				// (SPIKE-004: the dropped papers and book are gone: in the search, paper means a clue)
 				at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8 + jitter(-1.45, -0.3)),
 				// bedroom: Aesthetic Movement; duck-egg and peacock teal, coral, satinwood, chintz, rose marble
 				at(

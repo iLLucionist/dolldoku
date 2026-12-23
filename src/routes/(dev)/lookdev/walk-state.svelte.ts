@@ -30,7 +30,7 @@ export const walk = $state({
 	/** The pointer is locked (mouse look); otherwise drag to look. */
 	locked: false,
 	/** The crosshair's target (without the object: plain data for the HUD). */
-	pointed: null as null | { name: string; kind: string; distance: number },
+	pointed: null as null | { name: string; kind: string; distance: number; search?: string },
 	/** The inspect view is open on this. */
 	inspecting: null as null | Omit<Pointed, 'object' | 'distance'>,
 	/**
