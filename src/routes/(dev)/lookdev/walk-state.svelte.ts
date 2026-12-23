@@ -14,6 +14,8 @@ export type Pointed = {
 	state?: string;
 	/** The object to show close up (a clone is made for the inspect view). */
 	object: Object3D;
+	/** SPIKE-004: a searchable thing (a clue paper, the desk drawer): the search opens it, not this view. */
+	search?: string;
 	/** How far away, in board units. */
 	distance: number;
 	/** A light to put inside it in the inspect view (lit lamps), as a fraction of its height. */

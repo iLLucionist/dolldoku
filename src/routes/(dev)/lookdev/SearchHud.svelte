@@ -10,6 +10,7 @@
 	import { pageSound, pencilSound, shutterSound } from './search-sound.ts';
 	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
 	import { THEME } from './themes.ts';
+	import JournalDock from './JournalDock.svelte';
 	import { walk } from './walk-state.svelte.ts';
 
 	const on = THEME.id === 'victorian';
@@ -25,17 +26,22 @@
 		if (!model) return;
 		turned = false;
 		hintShown = search.hint === 'always';
-		const dispose = openPaperInspect(canvas, model, {
+		const view = openPaperInspect(canvas, model, {
 			side: (s) => {
 				search.back = s === 'back';
 				searchActions.read?.(s);
 			},
 			turned: () => (turned = true)
 		});
+		// walk mode: the locked mouse turns it, the wheel brings it closer
+		searchActions.inspectTurn = view.turn;
+		searchActions.inspectZoom = view.zoom;
 		const read = setTimeout(() => searchActions.read?.('front'), 900);
 		const hint = search.hint === 'late' ? setTimeout(() => (hintShown = true), 8000) : 0;
 		return () => {
-			dispose();
+			view.dispose();
+			delete searchActions.inspectTurn;
+			delete searchActions.inspectZoom;
 			clearTimeout(read);
 			clearTimeout(hint);
 		};
@@ -194,18 +200,15 @@
 		</div>
 	{/if}
 
+	{#if !search.journal && !search.inspecting}<JournalDock />{/if}
+
 	<div class="corner">
-		<button type="button" class="jbtn" onclick={() => (search.journal = !search.journal)}>
-			<span class="ico">✎</span> Journal
-			<span class="count">{search.found.length} of {CLUES.length} clues</span>
-			<kbd>J</kbd>
-		</button>
 		<button type="button" class="cue" onclick={nextCue} title="Try another hover cue">
 			hover cue: {search.cue} <kbd>K</kbd>
 		</button>
 	</div>
 
-	{#if search.toast && !search.journal && !search.inspecting}
+	{#if search.toast && !search.journal && !search.inspecting && !search.dock}
 		{#key search.toast.at}
 			<div class="toast">
 				{#if search.toast.clue && photos.get(search.toast.clue)}
@@ -215,7 +218,9 @@
 			</div>
 		{/key}
 	{/if}
+{/if}
 
+{#if on}
 	{#if search.inspecting}
 		<div class="inspect">
 			<canvas bind:this={canvas}></canvas>
@@ -237,7 +242,11 @@
 				{#if hintShown && !turned}
 					<p class="hint">Drag to turn it over.</p>
 				{/if}
-				<small class="keys">drag to turn · wheel to look closer · Esc: put it back</small>
+				<small class="keys">
+					{walk.locked
+						? 'move the mouse to turn it · wheel to look closer · click or E: put it back'
+						: 'drag to turn · wheel to look closer · Esc: put it back'}
+				</small>
 				<button type="button" onclick={() => searchActions.closeInspect?.()}>Put it back</button>
 			</div>
 		</div>
@@ -322,24 +331,6 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 6px;
-	}
-	.jbtn {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		padding: 8px 14px;
-		border-radius: 8px;
-		border: 1px solid rgba(255, 220, 160, 0.35);
-		background: rgba(36, 22, 12, 0.85);
-		color: #f4e8d4;
-		font:
-			22px 'Caveat',
-			cursive;
-		cursor: pointer;
-	}
-	.jbtn .count {
-		font-size: 18px;
-		opacity: 0.75;
 	}
 	.cue {
 		font:

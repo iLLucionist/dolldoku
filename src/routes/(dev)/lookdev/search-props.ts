@@ -257,13 +257,6 @@ const place = (
 	return o;
 };
 
-/** Puts `o` at (x, y, z), turned `rotY`. */
-const put = (o: Object3D, x: number, y: number, z: number, rotY: number): Object3D => {
-	o.position.set(x, y, z);
-	o.rotation.y = rotY;
-	return o;
-};
-
 /** The top of an object's bounds, in world space. */
 export const topOf = (o: Object3D): Vector3 => {
 	o.updateMatrixWorld(true);
@@ -333,8 +326,8 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		id: 'card',
 		kind: 'clue',
 		name: 'A calling card',
-		line: 'Dropped by the longcase clock. Engraved, good card.',
-		object: place(flat(0.13, 0.08, 0.003, cardFaces(), '#f4eee0'), items, -0.26, -2.06, 0.5)
+		line: 'Dropped on the library carpet. Engraved, good card.',
+		object: place(flat(0.13, 0.08, 0.003, cardFaces(), '#f4eee0'), items, -0.95, -1.25, 0.5)
 	});
 
 	// the desk drawer, with the diary in it
@@ -372,8 +365,8 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		id: 'photo',
 		kind: 'clue',
 		name: 'A cabinet photograph',
-		line: 'Face up on the dressing table. The bedroom, some Christmas ago.',
-		object: place(flat(0.12, 0.155, 0.006, photoFaces(), '#d8c8a8'), items, 2.25, -1.02, -1.4, 1.2)
+		line: 'Face up on the bedroom floor. The bedroom, some Christmas ago.',
+		object: place(flat(0.12, 0.155, 0.006, photoFaces(), '#d8c8a8'), items, 1.75, -1.05, -1.4, 1.2)
 	});
 
 	// the linen list, on the foot of the bed
@@ -381,8 +374,8 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		id: 'linen',
 		kind: 'clue',
 		name: 'A linen list',
-		line: 'Left on the counterpane.',
-		object: place(flat(0.13, 0.17, 0.002, linenFaces()), items, 1.12, -1.15, 0.3, 0.75)
+		line: 'Dropped at the foot of the bed.',
+		object: place(flat(0.13, 0.17, 0.002, linenFaces()), items, 1.15, -0.7, 0.3, 0.75)
 	});
 
 	// the evening paper, on the settee
@@ -399,9 +392,9 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		id: 'telegram',
 		kind: 'clue',
 		name: 'A telegram',
-		line: 'Tucked half under the oil lamp.',
+		line: 'Blown off the side table onto the carpet.',
 		// (on the cloth table's top, where the oil lamp stands: its lathed top isn't hit from above)
-		object: put(flat(0.17, 0.12, 0.002, telegramFaces(), '#e4d2a0'), 1.66, F + 0.407, 2.26, 0.7)
+		object: place(flat(0.17, 0.12, 0.002, telegramFaces(), '#e4d2a0'), items, 1.12, 1.88, 0.7, 0.3)
 	});
 
 	// flavour: a magazine on the club chair, a recipe card on the kitchen table

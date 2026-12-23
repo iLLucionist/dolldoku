@@ -50,7 +50,7 @@ export const CLUES: Clue[] = [
 		id: 'card',
 		suspect: 'ashby',
 		text: 'Colonel Ashby stood at the very top, in row 1.',
-		where: 'a calling card by the clock (on the back)',
+		where: 'a calling card on the library carpet (on the back)',
 		prop: 'card',
 		side: 'back'
 	},
@@ -66,7 +66,7 @@ export const CLUES: Clue[] = [
 		id: 'photo',
 		suspect: 'hartley',
 		text: 'Miss Hartley stood beside a bed.',
-		where: 'a photograph on the dressing table (on the back)',
+		where: 'a photograph on the bedroom floor (on the back)',
 		prop: 'photo',
 		side: 'back'
 	},
@@ -74,7 +74,7 @@ export const CLUES: Clue[] = [
 		id: 'linen',
 		suspect: 'hartley',
 		text: 'Miss Hartley was in the bedroom.',
-		where: 'the linen list, on the bed',
+		where: 'the linen list, at the foot of the bed',
 		prop: 'linen',
 		side: 'front'
 	},
@@ -90,7 +90,7 @@ export const CLUES: Clue[] = [
 		id: 'telegram',
 		suspect: 'pell',
 		text: 'Mr Pell stood somewhere below Miss Hartley.',
-		where: 'a telegram, under the oil lamp',
+		where: 'a telegram, by the parlour side table',
 		prop: 'telegram',
 		side: 'front'
 	}
