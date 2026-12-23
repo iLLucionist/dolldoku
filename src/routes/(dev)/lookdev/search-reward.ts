@@ -8,11 +8,11 @@
  */
 
 /** The progress indicator a theme shows: wax seals, console lamps, a punch card, baubles. */
-export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles';
+export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles' | 'hanko'; // SPIKE-010: hanko
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
-export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow';
+export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow' | 'leaves'; // SPIKE-010: leaves
 /** The synthesized voice: a music box, an aether relay and chime, a mainframe printer, sleigh bells. */
-export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh';
+export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh' | 'koto'; // SPIKE-010: koto
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {
@@ -48,7 +48,7 @@ export const lcg = (seed: number): (() => number) => {
 	return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 };
 
-type Shape = 'star' | 'dot' | 'square' | 'ring' | 'streak' | 'flake' | 'glyph';
+type Shape = 'star' | 'dot' | 'square' | 'ring' | 'streak' | 'flake' | 'glyph' | 'leaf'; // SPIKE-010: leaf
 type Particle = {
 	x: number;
 	y: number;
@@ -150,6 +150,21 @@ const emit = (
 						twinkle: 10 + r() * 14
 					})
 				);
+			// SPIKE-010: maple leaves, thrown out then fluttering down, turning as they fall
+			else if (kind === 'leaves')
+				out.push(
+					base({
+						vx: Math.cos(a) * v * 0.7,
+						vy: Math.sin(a) * v * 0.7 - 60 * scale,
+						delay: d,
+						life: 1.1 + r() * 0.8,
+						size: (6 + r() * 6) * scale,
+						shape: 'leaf',
+						gravity: 90 * scale,
+						drag: 3.6,
+						vr: (r() - 0.5) * 7
+					})
+				);
 			else if (kind === 'snow')
 				out.push(
 					base({
@@ -236,6 +251,22 @@ const star = (g: CanvasRenderingContext2D, s: number): void => {
 	g.fill();
 };
 
+/** SPIKE-010: a five-lobed maple leaf with a short stalk. */
+const leafShape = (g: CanvasRenderingContext2D, s: number): void => {
+	g.beginPath();
+	for (let i = 0; i <= 10; i++) {
+		const t = (i / 10) * TAU - Math.PI / 2;
+		const k = i === 4 || i === 6 ? 0.7 : i % 2 === 0 ? 1 : 0.42;
+		g.lineTo(Math.cos(t) * s * k, Math.sin(t) * s * k);
+	}
+	g.closePath();
+	g.fill();
+	g.lineWidth = Math.max(1, s * 0.12);
+	g.beginPath();
+	g.moveTo(0, 0);
+	g.lineTo(0, s * 1.1);
+	g.stroke();
+};
 /** A six-armed snowflake. */
 const flake = (g: CanvasRenderingContext2D, s: number): void => {
 	g.lineWidth = Math.max(1, s * 0.18);
@@ -325,6 +356,8 @@ export const buildRewardFx = (canvas: HTMLCanvasElement) => {
 			g.rotate(p.rot);
 			if (p.shape === 'star') star(g, p.size);
 			else if (p.shape === 'flake') flake(g, p.size);
+			else if (p.shape === 'leaf')
+				leafShape(g, p.size); // SPIKE-010
 			else if (p.shape === 'square')
 				g.fillRect(-p.size / 2, -p.size / 2, p.size * 0.86, p.size * 0.86);
 			else if (p.shape === 'glyph') {

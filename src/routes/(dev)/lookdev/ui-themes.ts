@@ -23,6 +23,7 @@ import { THEME } from './themes.ts';
 import { brassPlate, paintedSign, type PlateBuilder, riveted, signpost } from './ui-plates.ts';
 import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
 import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
+import { RYOKAN_RIM, ryokanCase, ryokanPlate, ryokanRim } from './theme-ryokan-ui.ts'; // SPIKE-010
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -51,6 +52,13 @@ export type UiTheme = {
 };
 
 const THEMES: Record<string, UiTheme> = {
+	// SPIKE-010: the ryokan (`theme-ryokan-ui.ts`): kanban plates, a black lacquer rim with gold, a stepped chest
+	ryokan: {
+		rim: { ...RYOKAN_RIM, band: ryokanRim },
+		plate: ryokanPlate,
+		marker: '#ffd8a8',
+		shelf: ryokanCase
+	},
 	victorian: {
 		rim: {
 			// cream gilt with a thin dark edge (the letters are drawn in the top layer, sharp and evenly lit)

@@ -81,6 +81,15 @@
 			font: 'ui-monospace, "Courier New", monospace'
 		}
 	};
+	// SPIKE-010: the ryokan: black lacquer, washi ink, a vermilion accent
+	SKINS.ryokan = {
+		bg: '#17100d',
+		bg2: '#2a1c14',
+		ink: '#f2e8d6',
+		dim: '#b8a48a',
+		accent: '#d0412a',
+		font: SERIF
+	};
 	const skin = SKINS[THEME.id] ?? SKINS.victorian;
 	const skinVars = `--bg:${skin.bg};--bg2:${skin.bg2};--ink:${skin.ink};--dim:${skin.dim};--accent:${skin.accent};--font:${skin.font}`;
 
