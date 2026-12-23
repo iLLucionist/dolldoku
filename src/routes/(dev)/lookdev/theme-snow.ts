@@ -51,6 +51,7 @@ import { jitter, lay } from './story.ts';
 import { braided, damask, gingham, persian, ragRunner, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
 import { swingers } from './theme-snow-ambient.ts';
+import { SNOW_REWARD } from './theme-snow-reward.ts';
 import { snowCast } from './theme-snow-cast.ts';
 import {
 	bearRug,
@@ -486,6 +487,7 @@ export const snow: LookTheme = {
 	effects: {
 		snowfall: true,
 		dropPuff: true,
-		ambient: { defaults: { glow: { day: 0.3 } }, hooks: [swingers] }
+		ambient: { defaults: { glow: { day: 0.3 } }, hooks: [swingers] },
+		reward: SNOW_REWARD
 	}
 };

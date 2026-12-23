@@ -13,7 +13,8 @@
 	import JournalDock from './JournalDock.svelte';
 	import { walk } from './walk-state.svelte.ts';
 
-	const on = THEME.id === 'victorian';
+	// SPIKE-006: every theme with a clue-found reward gets the search (its papers lie as in the manor)
+	const on = !!THEME.effects?.reward;
 	let canvas = $state<HTMLCanvasElement>();
 	let turned = $state(false);
 	let hintShown = $state(false);

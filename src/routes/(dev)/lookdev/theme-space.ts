@@ -17,6 +17,7 @@
 import { crew } from './theme-space-crew.ts';
 import { spaceAmbient } from './theme-space-fx.ts';
 import { spaceHouse } from './theme-space-house.ts';
+import { SPACE_REWARD } from './theme-space-reward.ts';
 import type { LookTheme, Vibe } from './themes.ts';
 import type { Mood } from './vibe.svelte.ts';
 
@@ -75,5 +76,5 @@ export const space: LookTheme = {
 	mood,
 	// the props place their own anchors (theme-space-house.ts lists them); the hooks add passing
 	// ships, the pneumatic post and the gauge needles (theme-space-fx.ts)
-	effects: { ambient: spaceAmbient }
+	effects: { ambient: spaceAmbient, reward: SPACE_REWARD }
 };

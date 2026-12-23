@@ -1,0 +1,360 @@
+/**
+ * SPIKE-006 (throwaway): the reward's sounds, synthesized with Web Audio (no files). Four voices, one
+ * per theme family: a music box with a wax-seal press (the manor), an aether relay with a glassy FM
+ * chime (the station), a dot-matrix printer with a square-wave beep and a card punch (the mainframe
+ * office), sleigh bells with a celesta (the lodge). Each find plays a motif note that climbs with the
+ * progress (the dopamine ladder); a suspect's last clue adds a cadence, the case's last clue the
+ * whole ladder and a chord. A moment plays through its own gain, so a skip can fade it.
+ */
+import { lcg, type Tier, type VoiceKind } from './search-reward.ts';
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let noise: AudioBuffer | null = null;
+const KEY = 'lookdev.rewardMuted';
+let muted = typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1';
+
+/** The context, a master gain and a second of noise, made on first use (after a user gesture). */
+const setup = (): { a: AudioContext; m: GainNode; n: AudioBuffer } | null => {
+	try {
+		ctx ??= new AudioContext();
+		if (ctx.state === 'suspended') void ctx.resume();
+		if (!master) {
+			master = ctx.createGain();
+			master.gain.value = muted ? 0 : 0.55;
+			// a gentle limiter, so stacked notes never clip
+			const comp = ctx.createDynamicsCompressor();
+			comp.threshold.value = -14;
+			comp.ratio.value = 6;
+			master.connect(comp).connect(ctx.destination);
+		}
+		if (!noise) {
+			noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+			const d = noise.getChannelData(0);
+			const r = lcg(7);
+			for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+		}
+		return { a: ctx, m: master, n: noise };
+	} catch {
+		return null;
+	}
+};
+
+/** Whether the reward sounds are muted (remembered). */
+export const isMuted = (): boolean => muted;
+/** Mutes or unmutes the reward sounds. */
+export const setMuted = (on: boolean): void => {
+	muted = on;
+	localStorage.setItem(KEY, on ? '1' : '0');
+	if (master && ctx) master.gain.setTargetAtTime(on ? 0 : 0.55, ctx.currentTime, 0.03);
+};
+
+type Out = { a: AudioContext; out: AudioNode; n: AudioBuffer; t0: number };
+
+/** A note's frequency, `semi` semitones above `root`. */
+const hz = (root: number, semi: number): number => root * Math.pow(2, semi / 12);
+
+/** The motif's ladder (major pentatonic), so any step sounds right after any other. */
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+
+/** An oscillator with an exponential decay: `partials` are [ratio, gain, decay-time scale]. */
+const tone = (
+	o: Out,
+	at: number,
+	freq: number,
+	dur: number,
+	gain: number,
+	type: OscillatorType = 'sine',
+	partials: [number, number, number][] = [[1, 1, 1]],
+	attack = 0.004
+): void => {
+	const t = o.t0 + at;
+	for (const [ratio, pg, dk] of partials) {
+		const osc = o.a.createOscillator();
+		osc.type = type;
+		osc.frequency.value = freq * ratio;
+		const g = o.a.createGain();
+		g.gain.setValueAtTime(0, t);
+		g.gain.linearRampToValueAtTime(gain * pg, t + attack);
+		g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.01, dur * dk));
+		osc.connect(g).connect(o.out);
+		osc.start(t);
+		osc.stop(t + dur * dk + 0.05);
+	}
+};
+
+/** A filtered noise burst. */
+const hiss = (
+	o: Out,
+	at: number,
+	len: number,
+	freq: number,
+	gain: number,
+	q = 1,
+	type: BiquadFilterType = 'bandpass'
+): void => {
+	const t = o.t0 + at;
+	const src = o.a.createBufferSource();
+	src.buffer = o.n;
+	const f = o.a.createBiquadFilter();
+	f.type = type;
+	f.frequency.value = freq;
+	f.Q.value = q;
+	const g = o.a.createGain();
+	g.gain.setValueAtTime(0, t);
+	g.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, len / 4));
+	g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+	src.connect(f).connect(g).connect(o.out);
+	src.start(t, (at * 0.37) % 0.8, len + 0.05);
+};
+
+/** A pitch drop (a thump): a sine sliding from `f0` to `f1`. */
+const thump = (o: Out, at: number, f0: number, f1: number, len: number, gain: number): void => {
+	const t = o.t0 + at;
+	const osc = o.a.createOscillator();
+	osc.frequency.setValueAtTime(f0, t);
+	osc.frequency.exponentialRampToValueAtTime(f1, t + len);
+	const g = o.a.createGain();
+	g.gain.setValueAtTime(gain, t);
+	g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+	osc.connect(g).connect(o.out);
+	osc.start(t);
+	osc.stop(t + len + 0.02);
+};
+
+/** A glassy FM bell: a sine carrier, modulated at `ratio`, its brightness dying away. */
+const fmBell = (o: Out, at: number, freq: number, dur: number, gain: number, ratio = 3.5): void => {
+	const t = o.t0 + at;
+	const car = o.a.createOscillator();
+	car.frequency.value = freq;
+	const mod = o.a.createOscillator();
+	mod.frequency.value = freq * ratio;
+	const depth = o.a.createGain();
+	depth.gain.setValueAtTime(freq * 2.2, t);
+	depth.gain.exponentialRampToValueAtTime(freq * 0.05, t + dur * 0.6);
+	mod.connect(depth).connect(car.frequency);
+	const g = o.a.createGain();
+	g.gain.setValueAtTime(0, t);
+	g.gain.linearRampToValueAtTime(gain, t + 0.006);
+	g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+	car.connect(g).connect(o.out);
+	car.start(t);
+	mod.start(t);
+	car.stop(t + dur + 0.05);
+	mod.stop(t + dur + 0.05);
+};
+
+/** A music-box tine: a pure tone, an octave and a metallic partial that die fast, a tiny pluck. */
+const tine = (o: Out, at: number, freq: number, gain: number, dur = 1.4): void => {
+	tone(o, at, freq, dur, gain, 'sine', [
+		[1, 1, 1],
+		[2, 0.28, 0.45],
+		[5.43, 0.1, 0.12]
+	]);
+	hiss(o, at, 0.012, freq * 3, gain * 0.25, 4);
+};
+
+/** A square-wave beep through a soft low-pass (a terminal's speaker). */
+const beep = (o: Out, at: number, freq: number, len: number, gain: number): void => {
+	const t = o.t0 + at;
+	const osc = o.a.createOscillator();
+	osc.type = 'square';
+	osc.frequency.value = freq;
+	const f = o.a.createBiquadFilter();
+	f.type = 'lowpass';
+	f.frequency.value = 3200;
+	const g = o.a.createGain();
+	g.gain.setValueAtTime(0, t);
+	g.gain.linearRampToValueAtTime(gain, t + 0.004);
+	g.gain.setValueAtTime(gain, t + len - 0.015);
+	g.gain.linearRampToValueAtTime(0, t + len);
+	osc.connect(f).connect(g).connect(o.out);
+	osc.start(t);
+	osc.stop(t + len + 0.02);
+};
+
+/** A dot-matrix print head chattering across a line for `len` seconds. */
+const chatter = (o: Out, at: number, len: number, gain: number, seed: number): void => {
+	const r = lcg(seed);
+	for (let t = 0; t < len; t += 0.018 + r() * 0.01) {
+		if (r() < 0.18) continue; // a space
+		hiss(o, at + t, 0.012, 2000 + r() * 900, gain * (0.6 + r() * 0.4), 3);
+	}
+	// the carriage's return
+	hiss(o, at + len + 0.02, 0.09, 600, gain * 0.7, 1.5);
+};
+
+/** Sleigh bells shaken once: a cluster of tiny metallic tinkles. */
+const jingle = (o: Out, at: number, len: number, gain: number, seed: number): void => {
+	const r = lcg(seed);
+	const n = Math.round(len * 34);
+	for (let i = 0; i < n; i++) {
+		const t = at + (i / n) * len + r() * 0.02;
+		const f = 2600 + r() * 3600;
+		tone(o, t, f, 0.09 + r() * 0.07, gain * (0.4 + r() * 0.6), 'sine', [
+			[1, 1, 1],
+			[1.51, 0.6, 0.7],
+			[2.77, 0.3, 0.4]
+		]);
+	}
+	hiss(o, at, len, 7000, gain * 0.5, 0.8, 'highpass');
+};
+
+/** A voice: the hit (the moment of finding), the landing in the indicator, the escalation's flourish. */
+type Voice = {
+	hit: (o: Out, step: number, tier: Tier) => void;
+	land: (o: Out, at: number, tier: Tier) => void;
+	flourish: (o: Out, at: number, step: number, tier: Tier) => void;
+};
+
+const VOICES: Record<VoiceKind, Voice> = {
+	musicbox: {
+		hit: (o, step) => {
+			const f = hz(784, LADDER[step]); // from G5 up
+			tine(o, 0, f, 0.22);
+			tine(o, 0.11, hz(f, 12), 0.08, 0.9); // its octave, a breath later: a sparkle
+		},
+		land: (o, at) => {
+			// the wax seal pressed: a soft thump and a short squeak of wax
+			thump(o, at, 170, 70, 0.14, 0.35);
+			hiss(o, at, 0.05, 900, 0.12, 1.2);
+			// a pencil tick beside it
+			hiss(o, at + 0.12, 0.05, 4200, 0.06, 3);
+			hiss(o, at + 0.18, 0.07, 3600, 0.05, 3);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				tine(o, at, hz(784, LADDER[step] + 4), 0.14);
+				tine(o, at + 0.12, hz(784, LADDER[step] + 7), 0.16);
+				tine(o, at + 0.24, hz(784, LADDER[step] + 12), 0.18, 1.8);
+				return;
+			}
+			LADDER.slice(0, 8).forEach((s, i) => tine(o, at + i * 0.075, hz(784, s), 0.14, 1.1));
+			for (const s of [0, 4, 7, 12]) tine(o, at + 0.7, hz(392, s), 0.12, 2.6);
+		}
+	},
+	aether: {
+		hit: (o, step) => {
+			// the relay closes (two clicks), the lamp's chime rings, a little power-up whine
+			hiss(o, 0, 0.012, 3600, 0.3, 4);
+			hiss(o, 0.028, 0.01, 2800, 0.22, 4);
+			const f = hz(660, LADDER[step]);
+			fmBell(o, 0.03, f, 1.3, 0.16);
+			fmBell(o, 0.14, f * 1.5, 0.9, 0.06, 2);
+			const t = o.t0;
+			const w = o.a.createOscillator();
+			w.type = 'triangle';
+			w.frequency.setValueAtTime(f / 4, t);
+			w.frequency.exponentialRampToValueAtTime(f / 2, t + 0.3);
+			const g = o.a.createGain();
+			g.gain.setValueAtTime(0.0001, t);
+			g.gain.exponentialRampToValueAtTime(0.04, t + 0.1);
+			g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+			w.connect(g).connect(o.out);
+			w.start(t);
+			w.stop(t + 0.45);
+		},
+		land: (o, at) => {
+			// the console lamp's relay: a heavier clack and a short filament buzz
+			hiss(o, at, 0.018, 1900, 0.32, 3);
+			hiss(o, at + 0.02, 0.03, 1100, 0.15, 2);
+			tone(o, at + 0.01, 110, 0.09, 0.05, 'sawtooth', [[1, 1, 1]]);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				// telegraph dits, then the chime a fifth up
+				for (const d of [0, 0.09, 0.18])
+					tone(o, at + d, 1250, 0.05, 0.07, 'sine', [[1, 1, 1]], 0.002);
+				fmBell(o, at + 0.3, hz(660, LADDER[step] + 7), 1.6, 0.14);
+				return;
+			}
+			LADDER.slice(0, 8).forEach((s, i) => fmBell(o, at + i * 0.08, hz(660, s), 1.1, 0.1));
+			for (const s of [0, 7, 12, 16]) fmBell(o, at + 0.75, hz(330, s), 3, 0.08, 1.5);
+		}
+	},
+	mainframe: {
+		hit: (o, step) => {
+			chatter(o, 0, 0.32, 0.14, 11 + step);
+			beep(o, 0.38, hz(880, LADDER[step]), 0.11, 0.05);
+		},
+		land: (o, at) => {
+			// the card punch: a solenoid's chunk
+			thump(o, at, 130, 55, 0.09, 0.4);
+			hiss(o, at, 0.035, 700, 0.25, 1.4, 'lowpass');
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				beep(o, at, hz(880, LADDER[step] + 5), 0.09, 0.05);
+				beep(o, at + 0.12, hz(880, LADDER[step] + 12), 0.16, 0.05);
+				return;
+			}
+			chatter(o, at, 0.6, 0.12, 99);
+			// "job complete"
+			[0, 4, 7, 12].forEach((s, i) =>
+				beep(o, at + 0.75 + i * 0.12, hz(660, s), i === 3 ? 0.4 : 0.1, 0.05)
+			);
+		}
+	},
+	sleigh: {
+		hit: (o, step) => {
+			jingle(o, 0, 0.35, 0.05, 3 + step);
+			const f = hz(1046, LADDER[step]);
+			tone(o, 0.05, f, 1.2, 0.14, 'sine', [
+				[1, 1, 1],
+				[4, 0.15, 0.25]
+			]);
+		},
+		land: (o, at) => {
+			// a glass bauble's clink
+			tone(o, at, 2640, 0.25, 0.06, 'sine', [
+				[1, 1, 1],
+				[1.48, 0.6, 0.6]
+			]);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				jingle(o, at, 0.25, 0.04, 40);
+				tone(o, at + 0.15, hz(1046, LADDER[step] + 7), 1.5, 0.12);
+				return;
+			}
+			jingle(o, at, 1, 0.05, 41);
+			LADDER.slice(0, 8).forEach((s, i) => tone(o, at + i * 0.08, hz(1046, s), 1, 0.1));
+			for (const s of [0, 4, 7]) tone(o, at + 0.75, hz(523, s), 2.6, 0.08, 'triangle');
+		}
+	}
+};
+
+/** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */
+export const LAND_AT = 0.95;
+export const FLOURISH_AT = 1.15;
+
+/**
+ * Plays a find's sounds in `voice`: the hit now, the landing at LAND_AT, a flourish at FLOURISH_AT
+ * from tier 2. `step` is the find's place in the case (0 = first). Returns a skip that fades the
+ * rest out.
+ */
+export const playReward = (
+	voice: VoiceKind,
+	step: number,
+	tier: Tier
+): { skip: () => void; land: () => void } => {
+	const s = setup();
+	if (!s) return { skip: () => {}, land: () => {} };
+	const bus = s.a.createGain();
+	bus.connect(s.m);
+	const o: Out = { a: s.a, out: bus, n: s.n, t0: s.a.currentTime + 0.01 };
+	const v = VOICES[voice];
+	v.hit(o, Math.min(step, LADDER.length - 1), tier);
+	if (tier > 1) v.flourish(o, FLOURISH_AT, Math.min(step, LADDER.length - 1), tier);
+	let landed = false;
+	return {
+		// the landing plays when the polaroid lands (a skip lands it early)
+		land: () => {
+			if (landed) return;
+			landed = true;
+			// (straight to the master: a skip fades the rest, not the landing it brings forward)
+			v.land({ ...o, out: s.m, t0: s.a.currentTime + 0.005 }, 0, tier);
+		},
+		skip: () => bus.gain.setTargetAtTime(0, s.a.currentTime, 0.05)
+	};
+};
