@@ -50,6 +50,7 @@
 		cam: Camera;
 		tilt: typeof vibe.tilt;
 		rim: number;
+		ao: typeof vibe.ao;
 		board: typeof vibe.board;
 		shelf: typeof topLayer.shelf;
 		bg: Color | Texture | null;
@@ -127,6 +128,22 @@
 		void vibe.mood;
 		if (walk.on) applySky();
 	});
+	/**
+	 * SPIKE-004 round 4: ambient occlusion for eye height. The board view's reach (0.35 units, at half
+	 * resolution) is small seen from above but as tall as a bed post up close, where its darkening
+	 * spreads onto the wall behind as a shifted ghost: a quarter of the reach, full resolution; O: off.
+	 */
+	const applyAo = (): void => {
+		if (!saved) return;
+		Object.assign(
+			vibe.ao,
+			walk.ao === 'off'
+				? { mode: 'off' }
+				: { mode: saved.ao.mode, radius: 0.09, intensity: 1.6, halfRes: false }
+		);
+		dirty();
+		invalidate();
+	};
 	const applySky = (): void => {
 		if (!saved) return;
 		showCeilings(walk.sky === 'ceiling');
@@ -198,6 +215,7 @@
 			cam: camera.current,
 			tilt: { ...vibe.tilt },
 			rim: vibe.rim.intensity,
+			ao: { ...vibe.ao },
 			board: { ...vibe.board },
 			shelf: topLayer.shelf,
 			bg: scene.background
@@ -229,6 +247,7 @@
 				// SPIKE-004 round 4: the shadowless rim light (a back light for silhouettes from above)
 				// lights floors and shelves through walls up close: off while walking
 				vibe.rim.intensity = 0;
+				applyAo();
 				applySky();
 			}
 		};
@@ -242,6 +261,7 @@
 		Object.assign(vibe.tilt, saved.tilt);
 		Object.assign(vibe.board, saved.board);
 		vibe.rim.intensity = saved.rim;
+		Object.assign(vibe.ao, saved.ao);
 		topLayer.shelf = saved.shelf;
 		scene.background = saved.bg;
 		showCeilings(false);
@@ -582,7 +602,10 @@
 		if (k === 'f') exit();
 		else if (k === 'escape' && !walk.locked) exit();
 		else if (k === 'e') inspect();
-		else if (k === 'g') walk.collide = walk.collide === 'grid' ? 'footprint' : 'grid';
+		else if (k === 'o') {
+			walk.ao = walk.ao === 'close' ? 'off' : 'close';
+			applyAo();
+		} else if (k === 'g') walk.collide = walk.collide === 'grid' ? 'footprint' : 'grid';
 		else if (k === 't') {
 			walk.blur = walk.blur === 'off' ? 'weak' : 'off';
 			applyBlur();

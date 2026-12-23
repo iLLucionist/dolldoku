@@ -48,7 +48,9 @@ export const walk = $state({
 	/** Looking up shows: the theme's ceiling (the garden: a sky), the dark void (the scene background), or the studio room (environment map). */
 	sky: 'ceiling',
 	/** The last walk benchmark. */
-	bench: ''
+	bench: '',
+	/** SPIKE-004 round 4: ambient occlusion while walking (O): close-up settings, or off. */
+	ao: 'close' as 'close' | 'off'
 });
 
 /** Commands registered by the Walk component, called from the HUD's buttons. */
