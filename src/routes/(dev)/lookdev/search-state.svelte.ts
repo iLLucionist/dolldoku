@@ -3,7 +3,7 @@
  * page's SearchHud: which clues are found (and their polaroids), what the pointer is over, what is
  * being inspected, whether the journal is open and on which page, and the hover cue being tried.
  */
-import type { Object3D } from 'three';
+import type { Object3D, Raycaster } from 'three';
 import type { Kind } from './search-props.ts';
 
 /** The hover cues to compare: an outline, a twinkling glint, a warm tint, or none (only the hand). */
@@ -30,6 +30,8 @@ export const search = $state({
 	back: false,
 	/** The clue just found in the inspect view (its pencil line shows on the card). */
 	justFound: null as null | string,
+	/** The last clue found (stays after the inspect view closes; the docked page highlights it). */
+	justFoundLast: null as null | string,
 	/** The journal's reading view is open, at this page (0-based, even = left page of a spread). */
 	journal: false,
 	page: 0,
@@ -37,10 +39,19 @@ export const search = $state({
 	hint: (['none', 'late', 'always'].includes(params?.get('hint') ?? '')
 		? params!.get('hint')
 		: 'late') as Hint,
-	/** Open the journal by itself after a clue is found (else only the toast and the counter). */
-	autoJournal: params?.get('journal') !== 'manual',
+	/**
+	 * Open the journal by itself after a find: only the first (round 2 default, the tutorial), after
+	 * every find (round 1), or never.
+	 */
+	autoJournal: (['first', 'every', 'manual'].includes(params?.get('journal') ?? '')
+		? params!.get('journal')
+		: 'first') as 'first' | 'every' | 'manual',
 	/** A short message at the bottom of the screen (a clue noted, a drawer locked…). */
 	toast: null as null | { text: string; clue?: string; at: number },
+	/** Round 2: the idle nudge: the next missing clue sparkles (stage 1), then a hunch in the docked page (2). */
+	nudge: null as null | { clue: string; thing: string; stage: 1 | 2; room: string },
+	/** Round 2: the docked journal page is open (else folded to a ribbon). */
+	dock: false,
 	/** Perf read-outs: the last hover cue frame, drawer frames, snapshot, in ms. */
 	perf: { cue: 0, drawer: 0, drawerFrames: 0, snapshot: 0 }
 });
@@ -63,6 +74,15 @@ export const searchActions: {
 	read?: (side: 'front' | 'back') => void;
 	/** The journal's spread changed: repaint its texture in the house. */
 	journalChanged?: () => void;
+	/** Round 2, walk mode: the nearest searchable thing on a ray (the crosshair's). */
+	pickRay?: (
+		ray: Raycaster
+	) => null | { id: string; name: string; kind: string; distance: number; object: Object3D };
+	/** Round 2, walk mode: opens a thing (inspect, drawer) as a click in the orbit view does. */
+	openId?: (id: string) => void;
+	/** Round 2, walk mode: the locked mouse turns the inspected paper, the wheel brings it closer. */
+	inspectTurn?: (dx: number, dy: number) => void;
+	inspectZoom?: (deltaY: number) => void;
 	/** Resets the case (dev). */
 	reset?: () => void;
 } = {};

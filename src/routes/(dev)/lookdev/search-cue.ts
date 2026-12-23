@@ -99,7 +99,7 @@ export const buildCues = () => {
 		uniforms: {
 			uMask: { value: mask.texture },
 			uRes: { value: new Vector2(1, 1) },
-			uRadius: { value: 2.5 },
+			uRadius: { value: 3.5 },
 			uColor: { value: new Color('#fff1c8') },
 			uAlpha: { value: 0.95 }
 		},
@@ -207,7 +207,7 @@ export const buildCues = () => {
 		const dpr = r.getPixelRatio();
 		if (mask.width !== buf.x || mask.height !== buf.y) mask.setSize(buf.x, buf.y);
 		for (const p of maskProxies) p.matrix.copy((p.userData.source as Object3D).matrixWorld);
-		const radius = 2.5 * dpr;
+		const radius = 3.5 * dpr;
 		ringMat.uniforms.uRadius.value = radius;
 		(ringMat.uniforms.uRes.value as Vector2).copy(buf);
 		const s = screenRect(cam, radius * 3 + 2);

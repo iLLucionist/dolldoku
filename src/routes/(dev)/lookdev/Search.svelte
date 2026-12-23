@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { useTask, useThrelte } from '@threlte/core';
 	import { onDestroy } from 'svelte';
-	import { type Mesh, type Object3D, Raycaster, Vector2 } from 'three';
+	import { Box3, type Mesh, type Object3D, Raycaster, Vector2 } from 'three';
 	import { houseItems } from './house.ts';
 	import { THEME } from './themes.ts';
 	import { cursor, solids, topLayer } from './cursor.ts';
@@ -27,6 +27,7 @@
 	let inspecting: Thing | null = null;
 	const t0 = performance.now();
 	let wake = 0;
+	let camKey = '';
 
 	/** The journal model the painter reads: found clues, their photos, all fully written. */
 	const model = (): JournalModel => ({
@@ -68,35 +69,61 @@
 	const ndc = new Vector2();
 	const blockers = (): Object3D[] => solids.filter((o) => (o as Mesh).isMesh);
 
-	const pick = (ev: PointerEvent): Thing | null => {
+	const box = new Box3();
+	/** The nearest thing hit by the ray through (x, y) client px, or null when furniture hides it. */
+	const pickAt = (x: number, y: number): Thing | null => {
 		if (!house) return null;
 		const r = renderer.domElement.getBoundingClientRect();
-		ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+		ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
 		ray.setFromCamera(ndc, camera.current);
 		let best: { t: Thing; d: number } | null = null;
 		for (const t of house.things) {
-			if (t.when && !t.when()) continue;
+			// round 2: only clues and what holds them are selectable (flavour props are decoration)
+			if (t.kind === 'flavour' || (t.when && !t.when())) continue;
 			const hit = ray.intersectObject(t.object, true)[0];
 			// (a thing inside the open drawer wins over the desk it lies in)
 			const d = hit ? hit.distance - (t.when ? 10 : 0) : Infinity;
 			if (hit && (!best || d < best.d)) best = { t, d };
 		}
 		if (!best) return null;
+		// the journal lies outside the house: nothing hides it
+		if (best.t.kind === 'journal') return best.t;
 		ray.firstHitOnly = true;
 		const wall = ray.intersectObjects(blockers(), false)[0];
 		ray.firstHitOnly = false;
-		// the journal lies outside the house: nothing hides it
 		const at = best.d + (best.t.when ? 10 : 0);
-		if (best.t.kind !== 'journal' && wall && wall.distance < at - 0.04) return null;
-		return best.t;
+		if (!wall || wall.distance >= at - 0.04) return best.t;
+		// round 2: what it lies on doesn't hide it (a soft cushion pokes up through a thin magazine)
+		box.setFromObject(best.t.object).expandByScalar(0.03);
+		return box.containsPoint(wall.point) ? best.t : null;
+	};
+
+	/**
+	 * Round 2: forgiving picking. The ray under the pointer first, then four more a few pixels round it,
+	 * so a 20–40 px prop under the fingertip doesn't flicker in and out at its edges.
+	 */
+	const NEAR = [
+		[0, 0],
+		[7, 0],
+		[-7, 0],
+		[0, 7],
+		[0, -7]
+	];
+	const pick = (ev: { clientX: number; clientY: number }): Thing | null => {
+		for (const [dx, dy] of NEAR) {
+			const t = pickAt(ev.clientX + dx, ev.clientY + dy);
+			if (t) return t;
+		}
+		return null;
 	};
 
 	const busy = (): boolean =>
 		!!(walk.on || cast.carrying || search.inspecting || search.journal || cursor.overShelf);
 
-	const setHover = (t: Thing | null, ev?: PointerEvent): void => {
+	const setHover = (t: Thing | null, ev?: { clientX: number; clientY: number }): void => {
 		if (t !== hovered) {
 			hovered = t;
+			if (t) active();
 			invalidate(); // the cue is in the top layer: no house redraw
 		}
 		if (t && ev) {
@@ -111,13 +138,19 @@
 		} else if (search.hover) search.hover = null;
 	};
 
-	const onmove = (ev: PointerEvent): void => {
+	/** The pointer's last position over the canvas (round 2: hover again when the camera moves). */
+	let pointer: { clientX: number; clientY: number } | null = null;
+	const onmove = (ev: { clientX: number; clientY: number }): void => {
+		pointer = { clientX: ev.clientX, clientY: ev.clientY };
 		const t = busy() || cast.hover ? null : pick(ev);
 		setHover(t, ev);
 		// (not cursor.ready: the hand's open pinch would hang right over a small prop; the pointing
 		// hand keeps its fingertip at the pointer and its body trails down-right, clear of the prop)
 	};
-	const onleave = (): void => setHover(null);
+	const onleave = (): void => {
+		pointer = null;
+		setHover(null);
+	};
 
 	let down: { x: number; y: number; t: Thing | null } | null = null;
 	const ondown = (ev: PointerEvent): void => {
@@ -137,6 +170,7 @@
 	let drawerT0 = 0;
 	let drawerFrames = 0;
 	const activate = (t: Thing): void => {
+		active();
 		if (t.kind === 'drawer' && house) {
 			drawerGoal = drawerGoal ? 0 : 1;
 			drawerStart = drawerT0 = performance.now();
@@ -171,9 +205,11 @@
 		const shot = snapshot(renderer, scene, camera.current, anchorOf(thing));
 		photos.set(id, shot.photo);
 		search.perf.snapshot = +shot.ms.toFixed(1);
+		active();
 		search.found.push(id);
 		search.unwritten.push(id);
 		search.justFound = id;
+		search.justFoundLast = id;
 		if (id === 'letter') house.beam.visible = false;
 		paintBook(pageOf(id));
 		const s = SUSPECTS.find((x) => x.id === clue.suspect)!;
@@ -197,7 +233,33 @@
 		inspecting = null;
 		search.inspecting = null;
 		search.justFound = null;
-		if (search.autoJournal && search.unwritten.length) openJournal();
+		const first = search.autoJournal === 'first' && search.found.length === 1;
+		if (search.unwritten.length && (first || search.autoJournal === 'every')) openJournal();
+		// later finds go to the docked page (it opens to show them)
+		else if (search.unwritten.length) search.dock = true;
+	};
+	searchActions.pickRay = (r) => {
+		if (!house) return null;
+		let best: null | { t: Thing; d: number } = null;
+		for (const t of house.things) {
+			if (t.kind === 'journal' || t.kind === 'flavour' || (t.when && !t.when())) continue;
+			const hit = r.intersectObject(t.object, true)[0];
+			const d = hit ? hit.distance - (t.when ? 10 : 0) : Infinity;
+			if (hit && (!best || d < best.d)) best = { t, d };
+		}
+		if (!best) return null;
+		const { t, d } = best;
+		const kind =
+			t.kind === 'drawer'
+				? 'desk · open the drawer'
+				: t.kind === 'clue'
+					? 'paper · read it'
+					: 'paper';
+		return { id: t.id, name: t.name, kind, distance: d + (t.when ? 10 : 0), object: t.object };
+	};
+	searchActions.openId = (id) => {
+		const t = house?.things.find((x) => x.id === id);
+		if (t) activate(t);
 	};
 	searchActions.journalChanged = () => paintBook(search.page);
 	searchActions.reset = () => {
@@ -209,8 +271,49 @@
 		paintBook(0);
 	};
 
+	// Round 2: the idle nudge. After NUDGE seconds with no find, no hover and no click, the next missing
+	// clue sparkles (the drawer it is in, if shut); after twice that, the docked page gets a hunch.
+	const NUDGE = Number(new URLSearchParams(location.search).get('nudge') ?? 45) * 1000;
+	let lastActive = performance.now();
+	/** Something happened: the player isn't stuck. */
+	function active(): void {
+		lastActive = performance.now();
+		if (search.nudge) search.nudge = null;
+	}
+	/** The room a floor point is in (the Victorian house's four rooms). */
+	const roomOf = (x: number, z: number): string =>
+		z < 0.5 ? (x < 0.5 ? 'the library' : 'the bedroom') : x < -0.5 ? 'the kitchen' : 'the parlour';
+	/** Sets or clears the nudge from how long the player has been idle. */
+	const nudge = (): void => {
+		if (!house || !NUDGE || busy() || !search.found.includes('letter')) return;
+		const idle = performance.now() - lastActive;
+		if (idle < NUDGE) return;
+		const clue = CLUES.find((c) => !search.found.includes(c.id));
+		if (!clue) return;
+		let thing = house.things.find((x) => x.id === clue.prop)!;
+		if (thing.when && !thing.when()) thing = house.things.find((x) => x.kind === 'drawer')!;
+		const stage = idle < NUDGE * 2 ? 1 : 2;
+		if (search.nudge?.clue === clue.id && search.nudge.stage === stage) return;
+		search.nudge = {
+			clue: clue.id,
+			thing: thing.id,
+			stage,
+			room: roomOf(thing.anchor.x, thing.anchor.z)
+		};
+		invalidate();
+	};
+
+	/** What sparkles now: the morning letter until it is read, then the nudged thing, if any. */
+	const beacon = () => {
+		if (!house) return null;
+		if (!search.found.includes('letter')) return house.things[0].anchor;
+		const t = search.nudge && house.things.find((x) => x.id === search.nudge!.thing);
+		return t ? anchorOf(t) : null;
+	};
+
 	topLayer.search = (r, cam) => {
-		const first = house && !search.found.includes('letter') ? house.things[0].anchor : null;
+		// (walk mode: the crosshair is the cue; a sparkle would show through the walls)
+		const first = walk.on ? null : beacon();
 		cues.draw(
 			r,
 			cam,
@@ -226,12 +329,20 @@
 		() => {
 			if (!house) return;
 			const t = (performance.now() - t0) / 1000;
+			// round 2: the camera moved (orbit keys, wheel, damping) under a still pointer: hover again
+			const c = camera.current;
+			const key = `${c.matrixWorld.elements.map((v) => v.toFixed(4)).join()}|${(c as { zoom?: number }).zoom}`;
+			if (key !== camKey) {
+				camKey = key;
+				if (pointer) onmove(pointer);
+			}
 			// animated cues and the first clue's sparkle keep the top layer drawing (not the house)
 			const animated = hovered && (search.cue === 'glint' || search.cue === 'tint');
-			const sparkling = !search.found.includes('letter') && cues.sparkling(t);
+			nudge();
+			const lit = !!beacon();
+			const sparkling = lit && cues.sparkling(t);
 			if (animated || sparkling) invalidate();
-			else if (!search.found.includes('letter') && !wake)
-				wake = window.setTimeout(() => ((wake = 0), invalidate()), 300); // wake for the next flash
+			else if (lit && !wake) wake = window.setTimeout(() => ((wake = 0), invalidate()), 300); // wake for the next flash
 			// the drawer
 			const d = house.drawer;
 			if (drawerStart) {

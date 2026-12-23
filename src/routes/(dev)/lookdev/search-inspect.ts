@@ -2,7 +2,8 @@
  * SPIKE-004 (throwaway): the inspect view for paper props, on SPIKE-003's (walk-inspect.ts): a copy of
  * the thing alone, held up facing you, drawn by its own small renderer on its own canvas. Drag turns
  * it freely (left-right about the vertical, up-down about the horizontal), so it can be turned over;
- * the wheel brings it closer. It tells the caller which side faces the viewer.
+ * the wheel brings it closer. It tells the caller which side faces the viewer. Round 2: it can also be
+ * turned from outside (walk mode keeps the mouse locked: its movement turns the paper).
  */
 import {
 	AgXToneMapping,
@@ -33,7 +34,7 @@ export const openPaperInspect = (
 	canvas: HTMLCanvasElement,
 	model: Object3D,
 	hooks: InspectHooks
-): (() => void) => {
+): { dispose: () => void; turn: (dx: number, dy: number) => void; zoom: (dy: number) => void } => {
 	const r = new WebGLRenderer({ canvas, antialias: true, alpha: true });
 	r.setPixelRatio(Math.min(devicePixelRatio, 2));
 	r.toneMapping = AgXToneMapping;
@@ -84,11 +85,8 @@ export const openPaperInspect = (
 		drag = { x: e.clientX, y: e.clientY };
 		canvas.setPointerCapture(e.pointerId);
 	};
-	const onmove = (e: PointerEvent): void => {
-		if (!drag) return;
-		const dx = e.clientX - drag.x;
-		const dy = e.clientY - drag.y;
-		drag = { x: e.clientX, y: e.clientY };
+	/** Turns it by a mouse movement (a drag, or the locked mouse in walk mode). */
+	const turnBy = (dx: number, dy: number): void => {
 		if (!dx && !dy) return;
 		if (sway) {
 			sway = false;
@@ -101,10 +99,20 @@ export const openPaperInspect = (
 			hooks.turned?.();
 		}
 	};
+	const onmove = (e: PointerEvent): void => {
+		if (!drag) return;
+		const dx = e.clientX - drag.x;
+		const dy = e.clientY - drag.y;
+		drag = { x: e.clientX, y: e.clientY };
+		turnBy(dx, dy);
+	};
 	const onup = (): void => void (drag = null);
+	const zoomBy = (deltaY: number): void => {
+		dist = MathUtils.clamp(dist * (deltaY > 0 ? 1.1 : 0.9), fit * 0.4, fit * 2);
+	};
 	const onwheel = (e: WheelEvent): void => {
 		e.preventDefault();
-		dist = MathUtils.clamp(dist * (e.deltaY > 0 ? 1.1 : 0.9), fit * 0.4, fit * 2);
+		zoomBy(e.deltaY);
 	};
 	canvas.addEventListener('pointerdown', ondown);
 	canvas.addEventListener('pointermove', onmove);
@@ -136,7 +144,7 @@ export const openPaperInspect = (
 	};
 	raf = requestAnimationFrame(frame);
 
-	return () => {
+	const dispose = (): void => {
 		cancelAnimationFrame(raf);
 		canvas.removeEventListener('pointerdown', ondown);
 		canvas.removeEventListener('pointermove', onmove);
@@ -147,4 +155,5 @@ export const openPaperInspect = (
 		r.dispose();
 		r.forceContextLoss();
 	};
+	return { dispose, turn: turnBy, zoom: zoomBy };
 };

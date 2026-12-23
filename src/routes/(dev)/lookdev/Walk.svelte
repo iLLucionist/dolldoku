@@ -11,8 +11,7 @@
 		PerspectiveCamera,
 		Raycaster,
 		type Texture,
-		Vector2,
-		Vector3
+		Vector2
 	} from 'three';
 	import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 	import { F, houseItems, houseShape } from './house.ts';
@@ -24,6 +23,7 @@
 	import { blockedCells, footprint, slide, STEP, type Rect } from './walk-collide.ts';
 	import { itemInfo, type ItemInfo } from './walk-names.ts';
 	import { inspected, walk, walkActions, type Pointed } from './walk-state.svelte.ts';
+	import { search, searchActions } from './search-state.svelte.ts';
 
 	const { camera, renderer, scene, invalidate, size } = useThrelte();
 	const cam = new PerspectiveCamera(62, 16 / 9, 0.01, 200);
@@ -232,7 +232,6 @@
 	const ray = new Raycaster();
 	ray.firstHitOnly = true;
 	const centre = new Vector2(0, 0);
-	const tmp = new Vector3();
 	const REACH = 3;
 	let current: Pointed | null = null;
 
@@ -242,6 +241,18 @@
 		// the nearest house surface (walls included) hides whatever stands behind it
 		const wall = solids.length ? ray.intersectObjects(solids, true)[0] : undefined;
 		const limit = (wall?.distance ?? REACH) + 0.02;
+		// SPIKE-004 round 2: only the clue papers and what holds them (the desk drawer) are searchable;
+		// the furniture's name tables no longer pick (a paper on a cushion pokes through a little)
+		const paper = searchActions.pickRay?.(ray);
+		if (paper && paper.distance <= limit + 0.05)
+			return {
+				name: paper.name,
+				kind: paper.kind,
+				line: '',
+				object: paper.object,
+				distance: paper.distance,
+				search: paper.id
+			};
 		const doll = ray.intersectObjects(
 			dolls.filter((d) => d.visible),
 			true
@@ -262,29 +273,7 @@
 				};
 			}
 		}
-		let best: { item: Item; d: number } | null = null;
-		for (const item of items) {
-			if (!ray.ray.intersectBox(item.box, tmp)) continue;
-			if (ray.ray.origin.distanceTo(tmp) > limit && !item.box.containsPoint(ray.ray.origin))
-				continue;
-			const hit = ray.intersectObject(item.object, true)[0];
-			if (hit && hit.distance <= limit && (!best || hit.distance < best.d))
-				best = { item, d: hit.distance };
-		}
-		if (!best) return null;
-		const { info, object } = best.item;
-		const night = vibe.mood === 'gaslight';
-		const animated = vibe.fx.ambient;
-		return {
-			name: info.name,
-			kind: info.kind,
-			line: info.line,
-			state: info.state?.(night, animated),
-			glow: info.glow,
-			steam: info.steam && animated ? [0, 0, 0] : undefined,
-			object,
-			distance: best.d
-		};
+		return null;
 	};
 
 	const updatePick = (): void => {
@@ -297,6 +286,12 @@
 
 	const inspect = (): void => {
 		if (!current) return;
+		if (current.search) {
+			// the search's own inspect view (turn it over, the journal); the mouse stays locked
+			keys.clear();
+			searchActions.openId?.(current.search);
+			return;
+		}
 		inspected.current = current;
 		walk.inspecting = {
 			name: current.name,
@@ -365,6 +360,10 @@
 	};
 	const onmouse = (e: MouseEvent): void => {
 		if (!walk.on) return;
+		if (search.inspecting) {
+			if (walk.locked) searchActions.inspectTurn?.(e.movementX, e.movementY);
+			return;
+		}
 		if (walk.inspecting) {
 			if (walk.locked) walkActions.inspectTurn?.(e.movementX, e.movementY);
 			return;
@@ -382,6 +381,12 @@
 	const onpointer = (e: PointerEvent): void => {
 		if (!walk.on || !onCanvas(e)) return;
 		e.stopImmediatePropagation();
+		if (search.inspecting || search.journal) {
+			// locked: a click puts the paper back (the journal needs the cursor: it unlocks)
+			if (walk.locked && e.type === 'pointerdown' && e.button === 0 && search.inspecting)
+				searchActions.closeInspect?.();
+			return;
+		}
 		if (walk.inspecting) {
 			// locked: a click on the view goes back (no cursor for the Back button)
 			if (walk.locked && e.type === 'pointerdown' && e.button === 0) closeInspect();
@@ -403,7 +408,9 @@
 	};
 	const swallow = (e: Event): void => {
 		if (walk.on && onCanvas(e)) {
-			if (e.type === 'wheel' && walk.inspecting && walk.locked)
+			if (e.type === 'wheel' && search.inspecting && walk.locked)
+				searchActions.inspectZoom?.((e as WheelEvent).deltaY);
+			else if (e.type === 'wheel' && walk.inspecting && walk.locked)
 				walkActions.inspectZoom?.((e as WheelEvent).deltaY);
 			e.stopImmediatePropagation();
 			e.preventDefault();
@@ -423,8 +430,30 @@
 		if (k === 'h') return; // the page's dev UI toggle still works
 		// the Esc that just released the mouse only does that (no closing the walk as well)
 		if (k === 'escape' && (walk.locked || performance.now() - unlockedAt < 400)) return;
+		// SPIKE-004: the search's inspect view and the journal (its arrows turn the pages)
+		if (search.journal && (k === 'arrowleft' || k === 'arrowright')) return;
 		e.stopImmediatePropagation();
 		e.preventDefault();
+		if (search.inspecting) {
+			if (k === 'escape' || k === 'e') {
+				searchActions.closeInspect?.();
+				if (search.journal && document.pointerLockElement) document.exitPointerLock();
+				else if (k === 'e') lock();
+			}
+			return;
+		}
+		if (search.journal) {
+			if (k === 'escape' || k === 'j' || k === 'e') {
+				search.journal = false;
+				if (k !== 'escape') lock();
+			}
+			return;
+		}
+		if (k === 'j') {
+			if (document.pointerLockElement) document.exitPointerLock();
+			search.journal = true;
+			return;
+		}
 		if (walk.inspecting) {
 			if (k === 'escape' || k === 'e') {
 				closeInspect();
