@@ -324,6 +324,9 @@ const VOICES: Record<VoiceKind, Voice> = {
 	}
 };
 
+/** Per-voice trims, so the four voices sound about equally loud (measured with measureReward). */
+const TRIM: Record<VoiceKind, number> = { musicbox: 1, aether: 1.45, mainframe: 1.4, sleigh: 1.45 };
+
 /** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */
 export const LAND_AT = 0.95;
 export const FLOURISH_AT = 1.15;
@@ -341,6 +344,7 @@ export const playReward = (
 	const s = setup();
 	if (!s) return { skip: () => {}, land: () => {} };
 	const bus = s.a.createGain();
+	bus.gain.value = TRIM[voice];
 	bus.connect(s.m);
 	const o: Out = { a: s.a, out: bus, n: s.n, t0: s.a.currentTime + 0.01 };
 	const v = VOICES[voice];
@@ -353,8 +357,61 @@ export const playReward = (
 			if (landed) return;
 			landed = true;
 			// (straight to the master: a skip fades the rest, not the landing it brings forward)
-			v.land({ ...o, out: s.m, t0: s.a.currentTime + 0.005 }, 0, tier);
+			const lb = s.a.createGain();
+			lb.gain.value = TRIM[voice];
+			lb.connect(s.m);
+			v.land({ ...o, out: lb, t0: s.a.currentTime + 0.005 }, 0, tier);
 		},
 		skip: () => bus.gain.setTargetAtTime(0, s.a.currentTime, 0.05)
+	};
+};
+
+/**
+ * Dev: renders a find's whole sound (hit, landing, flourish) offline and measures it: peak and RMS
+ * (dBFS) and how long it rings. For checking that volumes stay gentle and nothing clips.
+ */
+export const measureReward = async (
+	voice: VoiceKind,
+	step: number,
+	tier: Tier
+): Promise<{ peakDb: number; rmsDb: number; seconds: number }> => {
+	const rate = 44100;
+	const a = new OfflineAudioContext(1, rate * 4, rate);
+	const m = a.createGain();
+	m.gain.value = 0.55;
+	const comp = a.createDynamicsCompressor();
+	comp.threshold.value = -14;
+	comp.ratio.value = 6;
+	m.connect(comp).connect(a.destination);
+	const n = a.createBuffer(1, rate, rate);
+	const d = n.getChannelData(0);
+	const r = lcg(7);
+	for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+	const trim = a.createGain();
+	trim.gain.value = TRIM[voice];
+	trim.connect(m);
+	const o: Out = { a: a as unknown as AudioContext, out: trim, n, t0: 0.01 };
+	const v = VOICES[voice];
+	const s = Math.min(step, LADDER.length - 1);
+	v.hit(o, s, tier);
+	v.land(o, LAND_AT, tier);
+	if (tier > 1) v.flourish(o, FLOURISH_AT, s, tier);
+	const buf = await a.startRendering();
+	const x = buf.getChannelData(0);
+	let peak = 0;
+	let sum = 0;
+	let last = 0;
+	for (let i = 0; i < x.length; i++) {
+		const q = Math.abs(x[i]);
+		peak = Math.max(peak, q);
+		sum += q * q;
+		if (q > 0.001) last = i;
+	}
+	const db = (v: number): number => +(20 * Math.log10(Math.max(v, 1e-9))).toFixed(1);
+	// (RMS over the part that sounds)
+	return {
+		peakDb: db(peak),
+		rmsDb: db(Math.sqrt(sum / Math.max(1, last))),
+		seconds: +(last / rate).toFixed(2)
 	};
 };

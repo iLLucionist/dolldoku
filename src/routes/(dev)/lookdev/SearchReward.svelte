@@ -2,8 +2,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
-	import { buildRewardFx, tierOf, type Tier } from './search-reward.ts';
-	import { FLOURISH_AT, isMuted, LAND_AT, playReward, setMuted } from './search-reward-sound.ts';
+	import {
+		buildRewardFx,
+		tierOf,
+		type BurstKind,
+		type Tier,
+		type VoiceKind
+	} from './search-reward.ts';
+	import {
+		FLOURISH_AT,
+		isMuted,
+		LAND_AT,
+		measureReward,
+		playReward,
+		setMuted
+	} from './search-reward-sound.ts';
 	import { photos, search } from './search-state.svelte.ts';
 	import { frame } from './frame.ts';
 	import { ROSTER, THEME } from './themes.ts';
@@ -297,13 +310,22 @@
 				 * The paint cost: a tier-`tier` burst and a flight at the screen centre, `n` frames painted
 				 * back to back at 60 fps steps; ms per frame (CPU side of the 2D canvas).
 				 */
-				bench: (tier: Tier = 3, n = 90) => {
+				bench: (tier: Tier = 3, n = 90, burst?: BurstKind) => {
 					if (!fx || !spec) return null;
 					const was = fx.clock.manual;
 					fx.clock.manual = true;
 					const x = innerWidth / 2;
 					const y = innerHeight / 2;
-					fx.burst(spec, x, y, 300, tier, 1, tier === 3 ? 1.3 : 1, 140);
+					fx.burst(
+						burst ? { ...spec, burst } : spec,
+						x,
+						y,
+						300,
+						tier,
+						1,
+						tier === 3 ? 1.3 : 1,
+						140
+					);
 					const img = document.createElement('canvas');
 					img.width = img.height = 320;
 					fx.fly(
@@ -326,6 +348,19 @@
 						p95Ms: +sorted[Math.floor(n * 0.95)].toFixed(3),
 						maxMs: +sorted[n - 1].toFixed(3)
 					};
+				},
+				/** Every voice, first and last step, each tier: peak and RMS in dBFS, seconds ringing. */
+				levels: async () => {
+					const out: Record<string, unknown> = {};
+					for (const v of ['musicbox', 'aether', 'mainframe', 'sleigh'] as VoiceKind[])
+						for (const [step, tier] of [
+							[0, 1],
+							[6, 1],
+							[3, 2],
+							[6, 3]
+						] as [number, Tier][])
+							out[`${v} step${step} t${tier}`] = await measureReward(v, step, tier);
+					return out;
 				}
 			}
 		});
@@ -848,8 +883,12 @@
 			cursive;
 		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 		padding-top: 12px;
-		background:
-			radial-gradient(ellipse 52% 30px at 50% 0, transparent 70%, rgba(30, 80, 40, 0) 71%), none;
+		/* a soft dusk behind it, so it reads over a snowy daylight scene too */
+		background: radial-gradient(
+			ellipse at 50% 55%,
+			rgba(16, 26, 18, 0.55),
+			rgba(16, 26, 18, 0) 72%
+		);
 	}
 	.baubles::before {
 		/* the garland: a sagging swag of greenery */
@@ -932,11 +971,15 @@
 	}
 	.banner.baubles {
 		font:
-			30px 'Caveat',
+			26px 'Caveat',
 			cursive;
+		/* a strip of green ribbon with a gold edge */
 		color: #fffaf0;
-		text-shadow:
-			0 2px 6px rgba(0, 0, 0, 0.8),
-			0 0 18px rgba(255, 230, 160, 0.6);
+		background: #2c5a32;
+		padding: 0 16px 2px;
+		border-radius: 3px;
+		box-shadow:
+			inset 0 0 0 1.5px #d4a64a,
+			0 4px 14px rgba(0, 0, 0, 0.5);
 	}
 </style>
