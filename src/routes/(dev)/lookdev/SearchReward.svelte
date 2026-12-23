@@ -1,4 +1,4 @@
-<!-- @component SPIKE-006 (throwaway): the clue-found reward and the progress indicator, in the theme's own dress (`THEME.effects.reward`). On a NEW find: the paper glows and a themed burst runs out of it, the theme's voice plays a note that climbs with the progress, the polaroid flies into the indicator and its slot fills; a suspect's last clue and the case's last clue get a bigger version. About 1.2 s, never blocking: a click anywhere skips to the end. The indicator sits quietly at the top: wax seals, console lamps, a punch card or baubles, grouped per suspect. A 2D canvas over the page: never a house redraw. `?reward=off` turns it off (the SPIKE-004 baseline), `?motion=reduce` acts as prefers-reduced-motion. -->
+<!-- @component SPIKE-006 (throwaway): the clue-found reward and the progress indicator, in the theme's own dress (`THEME.effects.reward`). On a NEW find: the paper glows and a themed burst runs out of it, the theme's voice plays a note that climbs with the progress, the polaroid flies into the indicator and its slot fills; a suspect's last clue and the case's last clue get a bigger version. About 1.2 s, never blocking: a click anywhere skips to the end. The indicator sits quietly at the top: wax seals, console lamps, a punch card or baubles, grouped per suspect. A 2D canvas over the page: never a house redraw. `?reward=off` turns it off (the SPIKE-004 baseline), `?motion=reduce` acts as prefers-reduced-motion. SPIKE-007: in first person the indicator stays in view, see-through, and lights up for a find. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
@@ -370,13 +370,25 @@
 		};
 	});
 
-	const visible = $derived(!!spec && !search.journal && (!walk.on || playing));
+	// SPIKE-007: in first person the indicator stays in view, see-through; a find lights it up fully
+	// for the moment and a little after, then it fades back
+	let lit = $state(false);
+	$effect(() => {
+		if (playing) {
+			lit = true;
+			return;
+		}
+		const t = setTimeout(() => (lit = false), 2600);
+		return () => clearTimeout(t);
+	});
+	const visible = $derived(!!spec && !search.journal);
+	const dim = $derived(walk.on && !playing && !lit);
 	const digits = '0123456789';
 </script>
 
 {#if spec}
 	<canvas bind:this={canvas} class="fx" aria-hidden="true"></canvas>
-	<div class={['reward', kind, { all, reduced, hidden: !visible }]} aria-label="Clues found">
+	<div class={['reward', kind, { all, reduced, dim, hidden: !visible }]} aria-label="Clues found">
 		{#if kind === 'punchcard'}<span class="head">CASE 0417 · CLUES</span>{/if}
 		{#each groups as g (g.id)}
 			<div class={['group', { done: doneOf(g.id), flourish: flourish === g.id }]}>
@@ -449,6 +461,11 @@
 	.reward.hidden {
 		opacity: 0;
 		pointer-events: none;
+	}
+	/* SPIKE-007: first person, at rest: see-through, it lights up on a find */
+	.reward.dim {
+		opacity: 0.38;
+		transition: opacity 1.2s;
 	}
 	.group {
 		position: relative;

@@ -1,7 +1,11 @@
-<!-- @component SPIKE-004 round 2 (throwaway): the docked journal page, the working view while you place dolls. One journal page pinned to the left edge (a bottom sheet on a narrow window): the case, a tally per suspect, each found clue in pencil with a small polaroid, each missing one as "still to find". Folds to a ribbon tab. Clicking a suspect opens the full book at their page. The newest entry writes itself on; a hunch appears when the player is stuck. -->
+<!-- @component SPIKE-004 round 2 (throwaway): the docked journal page, the working view while you place dolls. One journal page pinned to the left edge (a bottom sheet on a narrow window): the case, a tally per suspect, each found clue in pencil with a small polaroid, each missing one as "still to find". Folds to a ribbon tab. Clicking a suspect opens the full book at their page. The newest entry writes itself on; a hunch appears when the player is stuck. SPIKE-007: `peek` shows it read-only for a moment in first person (after a find, or pinned with J). -->
 <script lang="ts">
 	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
 	import { photos, search } from './search-state.svelte.ts';
+	import { walk } from './walk-state.svelte.ts';
+
+	/** SPIKE-007: first person: the page peeks in at the left for a moment, read-only (no buttons). */
+	let { peek = false }: { peek?: boolean } = $props();
 
 	// polaroid thumbnails, made once per clue (the canvases aren't reactive; `found` is)
 	const urls = new Map<string, string>(); // eslint-disable-line svelte/prefer-svelte-reactivity -- a cache
@@ -39,19 +43,21 @@
 	});
 </script>
 
-{#if search.dock}
-	<aside class="dock" aria-label="Journal">
+{#if search.dock || peek}
+	<aside class={['dock', { peek }]} aria-label="Journal">
 		<header>
 			<b>The Wren affair</b>
 			<span>{count} of {CLUES.length} clues</span>
-			<button
-				type="button"
-				class="fold"
-				title="Fold the page away"
-				onclick={() => (search.dock = false)}
-			>
-				‹
-			</button>
+			{#if !peek}
+				<button
+					type="button"
+					class="fold"
+					title="Fold the page away"
+					onclick={() => (search.dock = false)}
+				>
+					‹
+				</button>
+			{/if}
 		</header>
 		{#each rows as { s, all, got } (s.id)}
 			<section>
@@ -79,11 +85,15 @@
 		{#if search.nudge?.stage === 2}
 			<p class="hunch">A hunch: have another look in {search.nudge.room}.</p>
 		{/if}
-		<footer>
-			<button type="button" onclick={() => (search.journal = true)}>
-				Open the book <kbd>J</kbd>
-			</button>
-		</footer>
+		{#if peek}
+			<footer class="keys">J: {walk.peekPinned ? 'fold it away' : 'keep this page open'}</footer>
+		{:else}
+			<footer>
+				<button type="button" onclick={() => (search.journal = true)}>
+					Open the book <kbd>J</kbd>
+				</button>
+			</footer>
+		{/if}
 	</aside>
 {:else}
 	<button
@@ -147,6 +157,22 @@
 		border: 0;
 		padding: 0;
 		cursor: pointer;
+	}
+	/* SPIKE-007: first person: read-only, a little see-through, no shadow-heavy sheet over the view */
+	.dock.peek {
+		pointer-events: none;
+		opacity: 0.94;
+		max-height: calc(100vh - 210px);
+	}
+	.dock.peek .who button {
+		pointer-events: none;
+	}
+	.keys {
+		font:
+			11px system-ui,
+			sans-serif;
+		opacity: 0.55;
+		text-align: center;
 	}
 	.fold {
 		font-size: 24px;

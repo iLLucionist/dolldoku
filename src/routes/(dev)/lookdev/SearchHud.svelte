@@ -4,6 +4,7 @@
 	import '@fontsource/caveat/700.css';
 	import '@fontsource/cormorant-garamond/600-italic.css';
 	import { onMount, tick } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { CLUES } from './search-case.ts';
 	import { openPaperInspect } from './search-inspect.ts';
 	import { PAGE, PAGES, pageOf, paintPage, type JournalModel } from './search-journal.ts';
@@ -189,6 +190,22 @@
 				? 'click to read'
 				: 'click to look closer';
 	const firstPage = $derived(narrow ? search.page : search.page - (search.page % 2));
+
+	// SPIKE-007: first person: the journal page peeks in for a moment after a find (J pins it)
+	let peeking = $state(false);
+	$effect(() => {
+		const left = walk.peekUntil - performance.now();
+		if (left <= 0) return;
+		peeking = true;
+		const t = setTimeout(() => (peeking = false), left);
+		return () => clearTimeout(t);
+	});
+	$effect(() => {
+		if (!walk.on) {
+			peeking = false;
+			walk.peekPinned = false;
+		}
+	});
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -219,6 +236,10 @@
 			</div>
 		{/key}
 	{/if}
+{/if}
+
+{#if on && walk.on && (peeking || walk.peekPinned) && !search.inspecting && !search.journal}
+	<div out:fade={{ duration: 450 }}><JournalDock peek /></div>
 {/if}
 
 {#if on}

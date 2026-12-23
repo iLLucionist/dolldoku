@@ -267,13 +267,21 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 		busy: (): boolean => !!doll,
 		/**
 		 * Takes a copy of the board doll `source` (already lifted off the board): it flies and shrinks
-		 * to the hand (`shrink`), or appears there (`none`).
+		 * to the hand (`shrink`), or appears there (`none`); `shelf` (SPIKE-007) rises from below.
 		 */
-		take: (source: Object3D, mode: 'shrink' | 'none', cam: Camera): void => {
+		take: (source: Object3D, mode: 'shrink' | 'none' | 'shelf', cam: Camera): void => {
 			remove();
 			source.updateMatrixWorld(true);
 			const from = poseOf(source);
 			base = from.scale;
+			if (mode === 'shelf') {
+				// SPIKE-007, the quick picker: from the shelf (out of view) it rises up into the hand, growing
+				// from nothing, as Q's stow in reverse
+				const to = handAt(cam);
+				from.pos.copy(to.pos).addScaledVector(new Vector3(0, -1, 0), 0.25);
+				from.quat.copy(to.quat);
+				from.scale = 0.001;
+			}
 			doll = source.clone(true);
 			doll.visible = true;
 			doll.userData = {};
@@ -287,16 +295,16 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 			// the hand comes to meet it; in `none` mode it is there at once, pinching
 			g.letGo = false;
 			g.wantReach = 1;
-			g.wantClosed = mode === 'shrink' ? 0 : 1;
+			g.wantClosed = mode === 'none' ? 1 : 0;
 			if (mode === 'none') g.reach = g.closed = 1;
-			if (mode === 'shrink')
+			if (mode !== 'none')
 				flight = {
 					t0: performance.now(),
-					ms: HOLD.ms,
+					ms: mode === 'shelf' ? 260 : HOLD.ms,
 					from,
 					to: 'hand',
 					ease: out,
-					arc: 0.18
+					arc: mode === 'shelf' ? 0 : 0.18
 				};
 			else apply(handAt(cam));
 		},
