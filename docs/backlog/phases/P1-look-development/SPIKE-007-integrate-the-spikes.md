@@ -103,7 +103,8 @@ _After tuning._
 - 2026-12-23: merged the haunted house (SPIKE-008), the courthouse (SPIKE-009) and the ryokan
   (SPIKE-010) into this branch (conflicts only where each theme registered itself: the theme list,
   skins, names, ceilings, reward kinds; resolved keeping every theme); the room title's corner label
-  moved above the help line.
+  moved above the help line. Then the museum (SPIKE-011): its indicator kind `tags` clashed with the
+  courthouse's (same name, different CSS) and is now `catalogue`. All ten themes on one server.
 - 2026-12-23: the theme checklist and four theme spikes (SPIKE-008 to 011), started as sub-agents;
   the first-person room title with a lettering and entrance per theme; the lodge's stockings no
   longer show through walls (every mover is depth-tested against the house).
