@@ -22,6 +22,8 @@ As a player, I want every case colored in a harmonious, readable palette, and a 
 
 **Out:** lighting tuning per theme (P6).
 
+**Every surface a theme touches:** [theme checklist](../../../lookdev/theme-checklist.md) (2026-12-23).
+
 **To think through at refinement (owner, 2026-12-22):** a theme is also how the "map" and the HUD look, not only the house: the tooltip (popover), the engraved brass nameplates, the suspects' bookcase, the board's rim labels and the fonts. SPIKE-002 round 3 has a first take for the Victorian manor (a perspective mahogany bookcase, brass plates, a dark gold-framed tooltip, Cinzel and Cormorant Garamond); see its Findings.
 
 ## Acceptance criteria
