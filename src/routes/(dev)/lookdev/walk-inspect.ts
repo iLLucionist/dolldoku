@@ -37,6 +37,13 @@ const puffTexture = (): CanvasTexture => {
 	return new CanvasTexture(c);
 };
 
+/** An open inspect view: turn and zoom it from outside (the locked mouse), then dispose it. */
+export type InspectView = {
+	turn: (dx: number, dy: number) => void;
+	zoom: (deltaY: number) => void;
+	dispose: () => void;
+};
+
 export type InspectOptions = {
 	/** A warm light inside at this fraction of the piece's height. */
 	glow?: number;
@@ -50,7 +57,7 @@ export const openInspect = (
 	canvas: HTMLCanvasElement,
 	source: Object3D,
 	o: InspectOptions
-): (() => void) => {
+): InspectView => {
 	const r = new WebGLRenderer({ canvas, antialias: true, alpha: true });
 	r.setPixelRatio(Math.min(devicePixelRatio, 2));
 	r.toneMapping = AgXToneMapping;
@@ -118,16 +125,24 @@ export const openInspect = (
 		auto = false;
 		canvas.setPointerCapture(e.pointerId);
 	};
+	/** Turns the piece by a mouse movement in pixels. */
+	const spin = (dx: number, dy: number): void => {
+		auto = false;
+		yaw += dx * 0.01;
+		pitch = MathUtils.clamp(pitch + dy * 0.008, -1.2, 1.4);
+	};
+	const zoom = (deltaY: number): void => {
+		dist = MathUtils.clamp(dist * (deltaY > 0 ? 1.1 : 0.9), fit * 0.35, fit * 2);
+	};
 	const onmove = (e: PointerEvent): void => {
 		if (!drag) return;
-		yaw += (e.clientX - drag.x) * 0.01;
-		pitch = MathUtils.clamp(pitch + (e.clientY - drag.y) * 0.008, -1.2, 1.4);
+		spin(e.clientX - drag.x, e.clientY - drag.y);
 		drag = { x: e.clientX, y: e.clientY };
 	};
 	const onup = (): void => void (drag = null);
 	const onwheel = (e: WheelEvent): void => {
 		e.preventDefault();
-		dist = MathUtils.clamp(dist * (e.deltaY > 0 ? 1.1 : 0.9), fit * 0.35, fit * 2);
+		zoom(e.deltaY);
 	};
 	canvas.addEventListener('pointerdown', ondown);
 	canvas.addEventListener('pointermove', onmove);
@@ -166,7 +181,7 @@ export const openInspect = (
 	};
 	raf = requestAnimationFrame(frame);
 
-	return () => {
+	const dispose = (): void => {
 		cancelAnimationFrame(raf);
 		canvas.removeEventListener('pointerdown', ondown);
 		canvas.removeEventListener('pointermove', onmove);
@@ -180,4 +195,5 @@ export const openInspect = (
 		r.dispose();
 		r.forceContextLoss(); // browsers cap live WebGL contexts: give this one back now
 	};
+	return { turn: spin, zoom, dispose };
 };

@@ -43,8 +43,8 @@ export const walk = $state({
 	collide: 'footprint',
 	/** Tilt-shift in first person: off, or a weak band. */
 	blur: 'off',
-	/** Looking up shows: the dark void (the scene background), or the studio room (environment map). */
-	sky: 'void',
+	/** Looking up shows: the theme's ceiling (the garden: a sky), the dark void (the scene background), or the studio room (environment map). */
+	sky: 'ceiling',
 	/** The last walk benchmark. */
 	bench: ''
 });
@@ -56,6 +56,9 @@ export const walkActions: {
 	closeInspect?: () => void;
 	/** The inspect view's canvas mounted (or went away). */
 	inspectCanvas?: (c: HTMLCanvasElement | null) => void;
+	/** The inspect view's turn and zoom, driven by the locked mouse (set by the HUD while it is open). */
+	inspectTurn?: (dx: number, dy: number) => void;
+	inspectZoom?: (deltaY: number) => void;
 } = {};
 
 /** The object behind `walk.inspecting` (kept out of the reactive state: Three.js objects). */

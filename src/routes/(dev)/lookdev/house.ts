@@ -612,6 +612,9 @@ export type HouseDressing = {
 /** SPIKE-003: the last built house's furniture pieces, unmerged and in world space (walk mode picks them). */
 export const houseItems: Object3D[] = [];
 
+/** SPIKE-003: the last built house's wall heights and rooms (walk mode fits ceilings to them). */
+export const houseShape = { outer: OUTER_H, inner: INNER_H, rooms: [] as RoomDef[] };
+
 /** Builds the whole floor: base, floors, walls, furniture; returns lamp positions and wall rigs. Without a theme: the Victorian house. */
 export const buildHouse = (
 	theme?: () => HouseDressing
@@ -801,6 +804,11 @@ export const buildHouse = (
 		plinth: painted('#b8ad98', undefined, 0.8)
 	};
 	const rigs = walls.map((s) => wall(s, rs, ext));
+	Object.assign(houseShape, {
+		outer: ext.heights?.outer ?? OUTER_H,
+		inner: ext.heights?.inner ?? INNER_H,
+		rooms: rs
+	});
 	for (const r of rigs) root.add(r.pivot);
 
 	const pi = Math.PI;
