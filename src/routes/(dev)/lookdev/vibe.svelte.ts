@@ -138,6 +138,16 @@ export const cast = $state({
 	hover: null as null | { id: string; x: number; y: number }
 });
 
+/**
+ * SPIKE-005: Cast's doll moves for the walk mode's held doll. `lift` takes a doll off the board
+ * (stops its idle, its fall; it goes to the shelf state); `land` lets it fall onto a cell from a
+ * world point, with Cast's bounce and rock.
+ */
+export const castActions: {
+	lift?: (id: string) => void;
+	land?: (id: string, cell: [number, number], from: { x: number; y: number; z: number }) => void;
+} = {};
+
 /** A deterministic 0..1 value per index (no Math.random). */
 export const hash01 = (i: number): number => (((i + 1) * 2654435761) >>> 0) / 4294967296;
 
