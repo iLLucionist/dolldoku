@@ -5,9 +5,16 @@
  * there (the A/B question): `shrink` flies it from its cell to the hand while it shrinks to hand
  * size (and back, growing, onto the target cell), `none` makes it appear in the hand at once. While
  * held, a pulsing marker on the floor shows the cell the crosshair aims at.
+ *
+ * Round 2: the orbit view's hand (hand.ts) holds it, pinching the head. It slides in from the lower
+ * right as the doll is picked up, closes as the doll arrives, opens to let go and slides away again.
  */
 import {
 	AgXToneMapping,
+	Box3,
+	CylinderGeometry,
+	type MeshPhysicalMaterial,
+	type SkinnedMesh,
 	type Camera,
 	NoToneMapping,
 	type ToneMapping,
@@ -20,6 +27,8 @@ import {
 	type Scene,
 	Vector3
 } from 'three';
+import { aimHand } from './cursor.ts';
+import { buildHand } from './hand.ts';
 import { F } from './house.ts';
 import { cellMarker } from './textures.ts';
 import { occludeByHouse } from './toplayer.ts';
@@ -41,6 +50,24 @@ export const HOLD = {
 	dropHeight: 0.24
 };
 
+/** Round 2: the hand that holds it, in camera space (tuned by eye). */
+export const GRIP = {
+	/** The orbit view's hand-to-doll ratio (hand 2.6 against dolls at board size), times HOLD.scale. */
+	scale: 2.6,
+	/**
+	 * Where the fingers point: forward, a little left and up, so the wrist and arm run back toward
+	 * you and out at the lower right of the view (fingers down put the arm above the doll: someone
+	 * else's hand reaching in).
+	 */
+	finger: new Vector3(-0.3, 0.4, -1),
+	/** Which way the palm faces: down onto the head, a little toward the middle. */
+	palm: new Vector3(-0.3, -1, 0.3),
+	/** Where it slides in from (and out to), relative to where it holds. */
+	away: new Vector3(0.35, -0.4, 0.1),
+	/** The pinch sits this far up the doll (of its height): just under the top of the head. */
+	head: 0.94
+};
+
 /** Distance from a floor point to the nearest wall segment. */
 export const wallDistance = (x: number, z: number): number =>
 	Math.min(
@@ -51,6 +78,53 @@ export const wallDistance = (x: number, z: number): number =>
 			return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
 		})
 	);
+
+/**
+ * The coat sleeve carried on up the forearm: hand.ts ends it in a closed cap at the wrist, which
+ * in first person shows as a stump. A long, slightly widening tube in the sleeve's own tweed runs
+ * from inside the sleeve back past the edge of the view. Millimetres, in the hand's body frame.
+ */
+const addForearm = (root: Object3D): Mesh => {
+	let cloth: Mesh | undefined;
+	root.traverse((o) => {
+		const m = o as Mesh;
+		if (!cloth && m.isMesh && !(m as SkinnedMesh).isSkinnedMesh)
+			if ((m.material as MeshPhysicalMaterial).isMeshPhysicalMaterial) cloth = m;
+	});
+	const L = 520;
+	const geo = new CylinderGeometry(50, 42.5, L, 40, 1, true);
+	geo.translate(0, 95 + L / 2, 0);
+	geo.scale(1, 1, 35 / 43);
+	// the tweed half of the cloth atlas, tiled every 60 mm like the sleeve
+	const uv = geo.getAttribute('uv');
+	for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + 0.5 * uv.getX(i), (uv.getY(i) * L) / 60);
+	const mesh = new Mesh(geo, cloth!.material);
+	mesh.frustumCulled = false;
+	cloth!.parent!.add(mesh);
+	return mesh;
+};
+
+/**
+ * The top of a doll's head at scale 1: the highest point within 0.1 of its axis, so a prop held up
+ * at the side (Miss Hartley's duster) isn't taken for the head. The whole box if nothing is there.
+ */
+const headTop = (doll: Object3D): number => {
+	doll.updateMatrixWorld(true);
+	const inv = doll.matrixWorld.clone().invert();
+	const v = new Vector3();
+	let top = -Infinity;
+	doll.traverse((o) => {
+		const m = o as Mesh;
+		if (!m.isMesh || !m.visible) return;
+		const p = m.geometry.getAttribute('position');
+		const toDoll = inv.clone().multiply(m.matrixWorld);
+		for (let i = 0; i < p.count; i++) {
+			v.fromBufferAttribute(p, i).applyMatrix4(toDoll);
+			if (Math.hypot(v.x, v.z) < 0.1) top = Math.max(top, v.y);
+		}
+	});
+	return Number.isFinite(top) ? top : new Box3().setFromObject(doll).max.y;
+};
 
 /** Ease in and out (cubic). */
 const inOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -105,6 +179,48 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 	const qLocal = new Quaternion();
 	const qSway = new Quaternion();
 	const eSway = new Euler();
+
+	// Round 2: the hand. Not tone mapped (the renderer has none, so it looks like the orbit view's
+	// hand while onBeforeRender switches to AgX for the doll).
+	const grip = buildHand();
+	grip.root.visible = false;
+	grip.root.traverse((o) => {
+		const m = (o as Mesh).material;
+		if (m) for (const x of [m].flat()) x.toneMapped = false;
+	});
+	hand.add(grip.root);
+	const forearm = addForearm(grip.root);
+	/** 0 out of view, 1 in place; 0 open, 1 pinching. Each eases toward its goal. */
+	const g = { reach: 0, closed: 0, wantReach: 0, wantClosed: 0, letGo: false };
+	/** The doll's height to its head top at scale 1 (measured on take). */
+	let headH = 1;
+	const head = new Vector3();
+	const pinchAt = new Vector3();
+	const qHand = new Quaternion();
+	const slide = new Vector3();
+
+	/** Puts the hand's pinch on the held pose's head, slid out by `1 - reach`. */
+	const placeHand = (cam: Camera, pose: Pose): void => {
+		grip.setPose(g.closed, 0, 1 - g.closed);
+		grip.root.quaternion
+			.copy(cam.quaternion)
+			.multiply(qSway)
+			.multiply(aimHand(GRIP.finger, GRIP.palm, qHand));
+		grip.root.scale.setScalar(GRIP.scale * HOLD.scale);
+		grip.root.position.set(0, 0, 0);
+		grip.root.updateMatrixWorld(true);
+		grip.pinch.getWorldPosition(pinchAt);
+		head
+			.set(0, headH * GRIP.head * pose.scale, 0)
+			.applyQuaternion(pose.quat)
+			.add(pose.pos);
+		slide
+			.copy(GRIP.away)
+			.multiplyScalar(1 - g.reach)
+			.applyQuaternion(cam.quaternion);
+		grip.root.position.copy(head).sub(pinchAt).add(slide);
+		grip.root.visible = g.reach > 0.002;
+	};
 
 	/** The hand's world pose this frame, from the camera, bob and sway. */
 	const handAt = (cam: Camera): Pose => {
@@ -161,7 +277,18 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 			doll = source.clone(true);
 			doll.visible = true;
 			doll.userData = {};
+			// its head height at scale 1 (where the hand pinches it)
+			doll.position.set(0, 0, 0);
+			doll.quaternion.identity();
+			doll.scale.setScalar(1);
+			headH = headTop(doll);
+			apply(from);
 			hand.add(doll);
+			// the hand comes to meet it; in `none` mode it is there at once, pinching
+			g.letGo = false;
+			g.wantReach = 1;
+			g.wantClosed = mode === 'shrink' ? 0 : 1;
+			if (mode === 'none') g.reach = g.closed = 1;
 			if (mode === 'shrink')
 				flight = {
 					t0: performance.now(),
@@ -185,6 +312,9 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 		): void => {
 			if (!doll) return;
 			const above = centre.clone().setY(F + HOLD.dropHeight);
+			// the hand opens, then slides away
+			g.letGo = true;
+			g.wantClosed = 0;
 			if (mode === 'none') {
 				remove();
 				land(above);
@@ -206,6 +336,8 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 		/** Back to the shelf: it drops out of the hand, shrinking away (`shrink`), or vanishes. */
 		stow: (mode: 'shrink' | 'none', cam: Camera): void => {
 			if (!doll) return;
+			g.letGo = true;
+			g.wantClosed = 0;
 			if (mode === 'none') return remove();
 			const from = poseOf(doll);
 			const to = handAt(cam);
@@ -229,6 +361,8 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 			flight = null;
 			done?.();
 			remove();
+			g.reach = g.closed = g.wantReach = g.wantClosed = 0;
+			grip.root.visible = false;
 		},
 		/** The camera turned by (dx, dy) mouse pixels: the doll lags behind. */
 		nudge: (dx: number, dy: number): void => {
@@ -237,7 +371,8 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 		},
 		/** Per frame: bob (`moving`: walking now), sway, flights. Returns true while something moves. */
 		update: (cam: Camera, dt: number, moving: boolean): boolean => {
-			if (!doll) return false;
+			// (the hand keeps moving after the doll is gone, until it has slid out)
+			if (!doll && g.reach < 0.002 && !grip.root.visible) return false;
 			walking += ((moving ? 1 : 0) - walking) * (1 - Math.exp(-dt * 8));
 			phase += dt * 9 * walking;
 			// a damped spring pulls the sway back
@@ -245,7 +380,20 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 			sway.vy += (-60 * sway.y - 11 * sway.vy) * dt;
 			sway.x = Math.max(-0.6, Math.min(0.6, sway.x + sway.vx * dt));
 			sway.y = Math.max(-0.6, Math.min(0.6, sway.y + sway.vy * dt));
+			// the hand: in while it holds, out once it has let go and opened
+			if (g.letGo && g.closed < 0.35) g.wantReach = 0;
 			const f = flight;
+			// the pinch closes as the doll arrives at the end of its flight to the hand
+			if (!g.letGo) {
+				const arrive = f?.to === 'hand' ? (performance.now() - f.t0) / f.ms : 1;
+				g.wantClosed = arrive > 0.7 ? 1 : 0;
+			}
+			const rate = (r: number): number => 1 - Math.exp(-dt * r);
+			g.reach += (g.wantReach - g.reach) * rate(g.wantReach > g.reach ? 10 : 7);
+			g.closed += (g.wantClosed - g.closed) * rate(16);
+			if (Math.abs(g.wantReach - g.reach) < 0.002) g.reach = g.wantReach;
+			placeHand(cam, handAt(cam));
+			if (!doll) return true;
 			if (!f) {
 				apply(handAt(cam));
 				return true;
@@ -283,6 +431,9 @@ export const buildHold = (hand: Scene, overlay: Scene) => {
 		},
 		dispose: (): void => {
 			remove();
+			hand.remove(grip.root);
+			forearm.geometry.dispose();
+			grip.dispose();
 			hand.onBeforeRender = () => {};
 			hand.onAfterRender = () => {};
 			overlay.remove(marker);
