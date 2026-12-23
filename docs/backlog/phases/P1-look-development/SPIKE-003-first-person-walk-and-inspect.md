@@ -6,7 +6,7 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: could        # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 3h            # hard stop; report what you found when it runs out
+timebox: 3h + 1h       # round 1: 3h; round 2 (owner, 2026-12-23): ceilings per theme, faster, inspect keeps the mouse
 depends_on: [SPIKE-002]
 plan_ref: "Phase 1 → Look development"
 created: 2026-12-23
@@ -184,7 +184,7 @@ But:
 
 **Total for a shippable walk mode: L**, across all six themes, on top of the puzzle game.
 
-### Verdict
+### Verdict (round 1; see round 2 below)
 **Not walk mode; a doll's-eye "peek" plus the inspect view: yes.** Walking costs collision, comfort,
 input and the scale conflict, and it competes with the puzzle: you place dolls from above. Most of the
 charm in these screenshots needs no walking at all. A peek: from the orbit view, drop the camera into a
@@ -193,9 +193,56 @@ click a piece to inspect it, Esc to rise back up. That gets the screenshots' fee
 walking sickness. The inspect view should also open straight from the orbit view. Both still need the
 piece metadata and the state variants, which observation clues need anyway.
 
+### Round 2 (owner, 2026-12-23): ceilings, speed, the mouse after inspecting
+The owner tried it ("I love it") and asked for three things: a ceiling that fits each theme, the
+mouse working again after an inspect, and more pace ("the goal is to do a puzzle, it should feel fast
+paced").
+
+- **Ceilings per theme** (`walk-ceiling.ts`, shown only in first person; **U** cycles ceiling, void,
+  studio room). Each room gets a ceiling at the outer walls' height (1.5) with a cornice. The interior
+  walls (0.95) are raised to meet it in each side's own wallpaper, so the rooms close. The textures
+  are painted in code; nothing casts a shadow, so the key light still reaches the floor. It changes the
+  feel completely: the rooms become rooms. Per theme:
+  - **Victorian:** a coffered oak library, plaster roses in the bedroom and parlour (gilt cornice), a
+    beamed whitewashed kitchen, brass pendant globes.
+  - **Christmas lodge:** timber boards and log beams, a coffered dining room.
+  - **Steampunk office:** pressed tin with copper pendants.
+  - **Mainframe office:** acoustic tiles with glowing fluorescent panels.
+  - **Space station:** riveted hull plates with lit strips.
+  - **Christmas garden:** outdoors, so it gets a sky dome instead (stars at night, a pale winter sky by
+    day), with the snow falling through it.
+
+| | | |
+|---|---|---|
+| ![Library](../../../lookdev/spike-003/ceiling-victorian-library.jpg) | ![Parlour](../../../lookdev/spike-003/ceiling-victorian-parlour.jpg) | ![Kitchen](../../../lookdev/spike-003/ceiling-victorian-kitchen.jpg) |
+| Victorian library: coffers | Parlour: a plaster rose | Kitchen: beams |
+| ![Lodge](../../../lookdev/spike-003/ceiling-snow-great-hall.jpg) | ![Steampunk office](../../../lookdev/spike-003/ceiling-office.jpg) | ![Mainframe office](../../../lookdev/spike-003/ceiling-retro.jpg) |
+| Christmas lodge: log beams | Steampunk office: pressed tin | Mainframe office: fluorescent panels |
+| ![Space](../../../lookdev/spike-003/ceiling-space.jpg) | ![Garden, night](../../../lookdev/spike-003/sky-garden-night.jpg) | ![Garden, day](../../../lookdev/spike-003/sky-garden-day.jpg) |
+| Space station: hull plates | Garden at night: stars and snow | Garden by day |
+
+  Cost: one plane and four cornice boxes a room, five raised wall pieces, one or two 256–512 px
+  canvas textures a room. In a real build, each theme's room styles would carry a ceiling, like they
+  carry a wallpaper and a floor.
+- **The mouse after inspecting:** inspecting used to release the mouse lock, and back in the walk the
+  page still hid the system cursor (the hand cursor's style), so nothing seemed to answer until a
+  click. Now the lock stays on through the inspect: moving the mouse turns the piece, the wheel brings
+  it closer, and a click (or **E**) goes back with the lock still held. **Esc** releases the lock, as
+  the browser always does; it now also closes the inspect. Whenever the mouse isn't locked, the cursor
+  shows over the view and a "Click to look around" prompt appears. I verified the unlocked path in the
+  browser pane. The pane refuses pointer lock, so the locked path still needs checking in Chrome.
+- **Pace:** walking is now 0.95 units/s, the old run speed doubled (about 2.6 m/s at furniture scale:
+  a brisk trot, a room in 2–3 s). **Shift** sprints at 1.7. More pace means more optical flow in the
+  small rooms, so the comfort question above matters more now: try it for a few minutes.
+- **What this does to the verdict:** the owner's reaction shifts it. With ceilings and pace, walking
+  works as an experience. The open questions are whether it serves the puzzle (placing dolls happens
+  from above) and the cost of the scale decision and the metadata. Those are unchanged.
+
 ## Decision and follow-up PBIs
 For the owner to decide. Proposed:
 
+- **Ceilings per theme** (new draft PBI, themes): a ceiling in every room style, shown in any
+  camera that sees up (peek, walk), built from `walk-ceiling.ts`.
 - **Peek and inspect** (new draft PBI, Phase 1 or the HUD phase): the peek camera from the orbit view,
   and the inspect view from both views, on this spike's code (`Walk.svelte` minus the walking,
   `walk-inspect.ts`).
