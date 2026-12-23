@@ -49,6 +49,7 @@
 	let saved: null | {
 		cam: Camera;
 		tilt: typeof vibe.tilt;
+		rim: number;
 		board: typeof vibe.board;
 		shelf: typeof topLayer.shelf;
 		bg: Color | Texture | null;
@@ -196,6 +197,7 @@
 		saved = {
 			cam: camera.current,
 			tilt: { ...vibe.tilt },
+			rim: vibe.rim.intensity,
 			board: { ...vibe.board },
 			shelf: topLayer.shelf,
 			bg: scene.background
@@ -224,6 +226,9 @@
 			out: false,
 			done: () => {
 				vibe.board.cutaway = 'off';
+				// SPIKE-004 round 4: the shadowless rim light (a back light for silhouettes from above)
+				// lights floors and shelves through walls up close: off while walking
+				vibe.rim.intensity = 0;
 				applySky();
 			}
 		};
@@ -236,6 +241,7 @@
 		if (!saved) return;
 		Object.assign(vibe.tilt, saved.tilt);
 		Object.assign(vibe.board, saved.board);
+		vibe.rim.intensity = saved.rim;
 		topLayer.shelf = saved.shelf;
 		scene.background = saved.bg;
 		showCeilings(false);
