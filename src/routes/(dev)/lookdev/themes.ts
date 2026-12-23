@@ -19,6 +19,7 @@ import type { AmbientSpec } from './ambient-core.ts';
 import { garden } from './theme-garden.ts';
 import { snow } from './theme-snow.ts';
 import { space } from './theme-space.ts';
+import { haunted } from './theme-haunted.ts'; // SPIKE-008
 import type { Mood, vibe } from './vibe.svelte.ts';
 
 export type Vibe = typeof vibe;
@@ -77,7 +78,15 @@ const VICTORIAN: LookTheme = {
 	effects: { ambient: { hooks: VICTORIAN_HOOKS }, reward: VICTORIAN_REWARD }
 };
 /** The themes in the switcher's order. */
-export const ALL: LookTheme[] = [VICTORIAN, snow, garden, space, office, retro];
+export const ALL: LookTheme[] = [
+	VICTORIAN,
+	snow,
+	garden,
+	space,
+	office,
+	retro,
+	haunted // SPIKE-008
+];
 
 const asked =
 	typeof location !== 'undefined' ? new URLSearchParams(location.search).get('theme') : null;

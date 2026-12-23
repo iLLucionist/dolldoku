@@ -79,6 +79,15 @@
 			dim: '#a39c86',
 			accent: '#58e07a',
 			font: 'ui-monospace, "Courier New", monospace'
+		},
+		// SPIKE-008: the haunted house: soot and bone, a sickly green accent, Cormorant
+		haunted: {
+			bg: '#141012',
+			bg2: '#221a1e',
+			ink: '#e8dfca',
+			dim: '#a3998a',
+			accent: '#8fe8b8',
+			font: SERIF
 		}
 	};
 	const skin = SKINS[THEME.id] ?? SKINS.victorian;
