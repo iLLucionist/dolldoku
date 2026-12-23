@@ -79,6 +79,15 @@
 			dim: '#a39c86',
 			accent: '#58e07a',
 			font: 'ui-monospace, "Courier New", monospace'
+		},
+		// SPIKE-011: the Victorian museum: ebony and ivory card, brass
+		museum: {
+			bg: '#171311',
+			bg2: '#262019',
+			ink: '#f2ead6',
+			dim: '#b8ab92',
+			accent: '#c9a04a',
+			font: SERIF
 		}
 	};
 	const skin = SKINS[THEME.id] ?? SKINS.victorian;

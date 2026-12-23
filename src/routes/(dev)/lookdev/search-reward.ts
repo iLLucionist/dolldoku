@@ -8,11 +8,11 @@
  */
 
 /** The progress indicator a theme shows: wax seals, console lamps, a punch card, baubles. */
-export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles';
+export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles' | 'tags'; // SPIKE-011: tags (museum)
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
-export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow';
+export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow' | 'glint'; // SPIKE-011: glint (museum)
 /** The synthesized voice: a music box, an aether relay and chime, a mainframe printer, sleigh bells. */
-export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh';
+export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh' | 'museum'; // SPIKE-011: museum
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {
@@ -150,6 +150,21 @@ const emit = (
 						twinkle: 10 + r() * 14
 					})
 				);
+			// SPIKE-011: the museum's glint: fine gilt dust drifting out slowly and settling in the light
+			else if (kind === 'glint')
+				out.push(
+					base({
+						vx: Math.cos(a) * v * 0.45,
+						vy: Math.sin(a) * v * 0.45,
+						delay: d,
+						life: 1.0 + r() * 0.8,
+						size: (1.5 + r() * 2.5) * scale,
+						shape: r() < 0.2 ? 'star' : 'dot',
+						gravity: 26 * scale,
+						drag: 3.6,
+						twinkle: 8 + r() * 10
+					})
+				);
 			else if (kind === 'snow')
 				out.push(
 					base({
@@ -204,6 +219,23 @@ const emit = (
 	};
 	wave(n, 0, 380);
 	if (tier === 3) wave(n, 0.45, 520);
+	// SPIKE-011: the magnifying glass's glint: one big slow-turning lens star at the heart of the find
+	if (kind === 'glint')
+		for (let i = 0; i < tier; i++)
+			out.push(
+				base({
+					x,
+					y,
+					delay: i * 0.18,
+					life: 0.9,
+					size: (26 + i * 10) * scale,
+					grow: 30 * scale,
+					shape: 'star',
+					color: colors[0],
+					vr: 1.4,
+					drag: 0
+				})
+			);
 	// rings: the aether's scan rings, a soft halo for the others
 	// (the others: one soft halo, and only for the case's last clue; a ring on the paper looked like a target)
 	const rings = kind === 'rings' ? 2 + tier : tier === 3 ? 2 : 0;
