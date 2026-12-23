@@ -43,7 +43,7 @@
 			<div class="help">
 				WASD walk · Shift sprint · E inspect · F or Esc: back · G collision: {walk.collide} · T blur:
 				{walk.blur} · U above: {walk.sky} · [ ] eye
-				{walk.eye.toFixed(2)} · Y doll eye {walk.dollEye}
+				{walk.eye.toFixed(2)} · Y doll eye {walk.dollEye} · O ambient occlusion: {walk.ao}
 				{#if walk.bench}<br />{walk.bench}{/if}
 			</div>
 		{:else}
