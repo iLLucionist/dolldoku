@@ -8,7 +8,8 @@ import { CanvasTexture, SRGBColorSpace, type Texture } from 'three';
 /** Fonts the faces use (Caveat is OFL, self-hosted through @fontsource; the rest are local or bundled). */
 export const HAND = "'Caveat', 'Segoe Print', cursive";
 /** A period ink hand (Cormorant Garamond italic, bundled) at `px` pixels. */
-export const ink = (px: number): string => `italic 600 ${px}px 'Cormorant Garamond', Georgia, serif`;
+export const ink = (px: number): string =>
+	`italic 600 ${px}px 'Cormorant Garamond', Georgia, serif`;
 const SERIF = "Georgia, 'Times New Roman', serif";
 const TYPE = "'Courier New', Courier, monospace";
 
@@ -188,7 +189,14 @@ export const cardFaces = (): Faces => {
 	paper(h, 640, 380, '#f4eee0', 8, 0.06);
 	h.fillStyle = '#26324a';
 	h.font = ink(38);
-	wrap(h, 'W. — the clock, at ten.\nTop of the house; nobody\nhears us up there.   — A.', 40, 90, 560, 56);
+	wrap(
+		h,
+		'W. — the clock, at ten.\nTop of the house; nobody\nhears us up there.   — A.',
+		40,
+		90,
+		560,
+		56
+	);
 	return { front: tex(c), back: tex(b) };
 };
 

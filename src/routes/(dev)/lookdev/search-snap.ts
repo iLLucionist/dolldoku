@@ -44,7 +44,10 @@ export const snapshot = (
 	const e = view.matrixWorld.elements;
 	const back = new Vector3(e[8], 0, e[10]).normalize();
 	const cam = new PerspectiveCamera(42, 1, 0.02, 40);
-	cam.position.copy(at).addScaledVector(back, 0.95).add(new Vector3(0, 0.75, 0));
+	cam.position
+		.copy(at)
+		.addScaledVector(back, 0.95)
+		.add(new Vector3(0, 0.75, 0));
 	cam.lookAt(at.x, at.y + 0.02, at.z);
 	cam.updateMatrixWorld();
 	const before = r.getRenderTarget();
@@ -62,7 +65,7 @@ export const snapshot = (
 	photo.width = photo.height = SIZE;
 	const g = photo.getContext('2d')!;
 	const img = g.createImageData(SIZE, SIZE);
-	const h = DataUtils.fromHalfFloat;
+	const h = (v: number): number => DataUtils.fromHalfFloat(v);
 	for (let y = 0; y < SIZE; y++) {
 		const src = (SIZE - 1 - y) * SIZE * 4;
 		for (let x = 0; x < SIZE; x++) {

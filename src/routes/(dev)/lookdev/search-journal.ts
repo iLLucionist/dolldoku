@@ -44,9 +44,7 @@ const paperBg = (g: Ctx, left: boolean): void => {
 	g.lineTo(mx, h);
 	g.stroke();
 	// the gutter's shadow
-	const grad = left
-		? g.createLinearGradient(w, 0, w - 70, 0)
-		: g.createLinearGradient(0, 0, 70, 0);
+	const grad = left ? g.createLinearGradient(w, 0, w - 70, 0) : g.createLinearGradient(0, 0, 70, 0);
 	grad.addColorStop(0, 'rgba(70,45,20,0.28)');
 	grad.addColorStop(1, 'rgba(70,45,20,0)');
 	g.fillStyle = grad;
@@ -357,7 +355,12 @@ export const pageOf = (clue: string): number => {
 };
 
 /** Paints the spread holding page `n` (pages n − n % 2 and the next) into `canvas`, at scale `s`. */
-export const paintSpread = (canvas: HTMLCanvasElement, n: number, s: number, m: JournalModel): void => {
+export const paintSpread = (
+	canvas: HTMLCanvasElement,
+	n: number,
+	s: number,
+	m: JournalModel
+): void => {
 	const w = Math.round(PAGE.w * s);
 	const h = Math.round(PAGE.h * s);
 	if (canvas.width !== w * 2 || canvas.height !== h) {

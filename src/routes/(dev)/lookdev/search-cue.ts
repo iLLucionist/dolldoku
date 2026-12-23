@@ -183,7 +183,11 @@ export const buildCues = () => {
 		let x1 = -Infinity;
 		let y1 = -Infinity;
 		for (let i = 0; i < 8; i++) {
-			v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+			v.set(
+				i & 1 ? box.max.x : box.min.x,
+				i & 2 ? box.max.y : box.min.y,
+				i & 4 ? box.max.z : box.min.z
+			);
 			v.project(cam);
 			x0 = Math.min(x0, v.x);
 			x1 = Math.max(x1, v.x);
@@ -205,7 +209,7 @@ export const buildCues = () => {
 		for (const p of maskProxies) p.matrix.copy((p.userData.source as Object3D).matrixWorld);
 		const radius = 2.5 * dpr;
 		ringMat.uniforms.uRadius.value = radius;
-		ringMat.uniforms.uRes.value.copy(buf);
+		(ringMat.uniforms.uRes.value as Vector2).copy(buf);
 		const s = screenRect(cam, radius * 3 + 2);
 		const before = r.getRenderTarget();
 		r.getClearColor(clear);

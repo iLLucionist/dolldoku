@@ -13,7 +13,7 @@
 	import { buildCues } from './search-cue.ts';
 	import { paintSpread, pageOf, type JournalModel } from './search-journal.ts';
 	import { loadFonts } from './search-paper.ts';
-	import { buildSearch, type SearchHouse, type Thing } from './search-props.ts';
+	import { buildSearch, topOf, type SearchHouse, type Thing } from './search-props.ts';
 	import { snapshot } from './search-snap.ts';
 	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
 
@@ -51,7 +51,17 @@
 			scene.add(house.root);
 			dirty(true);
 			invalidate();
+			// warm the polaroid's target once while idle: the first snapshot otherwise hitches (~160 ms)
+			requestIdleCallback(
+				() => house && snapshot(renderer, scene, camera.current, house.things[0].anchor),
+				{
+					timeout: 4000
+				}
+			);
 		});
+
+	/** A thing's top now (things in the drawer move with it). */
+	const anchorOf = (t: Thing) => (t.when ? topOf(t.object) : t.anchor);
 
 	// Picking: the nearest searchable thing under the pointer, unless furniture stands in front of it.
 	const ray = new Raycaster();
@@ -67,8 +77,8 @@
 		for (const t of house.things) {
 			if (t.when && !t.when()) continue;
 			const hit = ray.intersectObject(t.object, true)[0];
-			// (a thing inside the drawer wins over the drawer it lies in)
-			const d = hit ? hit.distance - (t.when ? 0.05 : 0) : Infinity;
+			// (a thing inside the open drawer wins over the desk it lies in)
+			const d = hit ? hit.distance - (t.when ? 10 : 0) : Infinity;
 			if (hit && (!best || d < best.d)) best = { t, d };
 		}
 		if (!best) return null;
@@ -76,7 +86,8 @@
 		const wall = ray.intersectObjects(blockers(), false)[0];
 		ray.firstHitOnly = false;
 		// the journal lies outside the house: nothing hides it
-		if (best.t.kind !== 'journal' && wall && wall.distance < best.d - 0.04) return null;
+		const at = best.d + (best.t.when ? 10 : 0);
+		if (best.t.kind !== 'journal' && wall && wall.distance < at - 0.04) return null;
 		return best.t;
 	};
 
@@ -157,7 +168,7 @@
 		if (!house || search.found.includes(id)) return;
 		const clue = CLUES.find((c) => c.id === id)!;
 		const thing = house.things.find((t) => t.id === clue.prop)!;
-		const shot = snapshot(renderer, scene, camera.current, thing.anchor);
+		const shot = snapshot(renderer, scene, camera.current, anchorOf(thing));
 		photos.set(id, shot.photo);
 		search.perf.snapshot = +shot.ms.toFixed(1);
 		search.found.push(id);
@@ -180,7 +191,8 @@
 		const clue = CLUES.find((c) => c.prop === t.id);
 		if (clue && clue.side === side) found(clue.id);
 	};
-	searchActions.inspected = () => (inspecting ? (inspecting.inspect?.() ?? inspecting.object) : null);
+	searchActions.inspected = () =>
+		inspecting ? (inspecting.inspect?.() ?? inspecting.object) : null;
 	searchActions.closeInspect = () => {
 		inspecting = null;
 		search.inspecting = null;
@@ -203,7 +215,7 @@
 			r,
 			cam,
 			hovered?.object ?? null,
-			hovered?.anchor ?? null,
+			hovered ? anchorOf(hovered) : null,
 			search.cue,
 			first,
 			(performance.now() - t0) / 1000
@@ -321,7 +333,7 @@
 			screen: (id: string) => {
 				const t = house?.things.find((x) => x.id === id);
 				if (!t) return null;
-				const v = t.anchor.clone().project(camera.current);
+				const v = anchorOf(t).clone().project(camera.current);
 				const r = el.getBoundingClientRect();
 				return {
 					x: Math.round(r.left + ((v.x + 1) / 2) * r.width),
