@@ -110,6 +110,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/caveat@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/caveat@npm:5.3.1"
+  checksum: 10c0/715d0e4c8ec2491eba444e22cb1d6766e501860d98d19e73d46fed8b4ef3e7e828942da25a72e632ce3a29993887a9f025f8deb02a9c5e245410d631e1aebe79
+  languageName: node
+  linkType: hard
+
 "@fontsource/cinzel@npm:^5.3.1":
   version: 5.3.1
   resolution: "@fontsource/cinzel@npm:5.3.1"
@@ -935,6 +942,7 @@ __metadata:
   resolution: "dolldoku@workspace:."
   dependencies:
     "@eslint/js": "npm:^10.0.1"
+    "@fontsource/caveat": "npm:^5.3.1"
     "@fontsource/cinzel": "npm:^5.3.1"
     "@fontsource/cormorant-garamond": "npm:^5.3.1"
     "@sveltejs/adapter-static": "npm:^4.0.1"

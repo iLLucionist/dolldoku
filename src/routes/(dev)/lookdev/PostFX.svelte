@@ -406,6 +406,8 @@
 				topLayer.shadow
 			);
 			renderer.render(overlay, camera.current);
+			// SPIKE-004: the search's hover cue and the first clue's sparkle (top layer only)
+			topLayer.search?.(renderer, camera.current);
 			// the bookcase, through its own perspective camera, then the hand over everything
 			const sh = topLayer.shelf;
 			if (sh && (legacy || !perf.cacheShelf)) {
