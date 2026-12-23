@@ -5,6 +5,7 @@
  * Everything else gets a name from its size. The real game would carry this on the asset.
  */
 import type { Box3 } from 'three';
+import { MUSEUM_NAMES } from './theme-museum-names.ts'; // SPIKE-011
 
 /** What a piece is. `state` gets the time of day and whether its animation runs. */
 export type ItemInfo = {
@@ -641,6 +642,7 @@ const SNOW: Entry[] = [
 ];
 
 const TABLES: Record<string, Entry[]> = { victorian: VICTORIAN, snow: SNOW };
+TABLES.museum = MUSEUM_NAMES; // SPIKE-011
 
 /** The info for a piece standing at `pos` with bounds `box` in a theme, or a name from its size. */
 export const itemInfo = (

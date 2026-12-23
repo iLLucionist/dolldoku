@@ -23,6 +23,7 @@ import { THEME } from './themes.ts';
 import { brassPlate, paintedSign, type PlateBuilder, riveted, signpost } from './ui-plates.ts';
 import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
 import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
+import { MUSEUM_RIM, museumCase, museumPlate, museumRim } from './theme-museum-ui.ts'; // SPIKE-011
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -134,6 +135,13 @@ const THEMES: Record<string, UiTheme> = {
 		plate: retroPlate,
 		marker: '#b8ffc8',
 		shelf: retroCase
+	},
+	// SPIKE-011: the Victorian museum (theme-museum-ui.ts)
+	museum: {
+		rim: { ...MUSEUM_RIM, band: museumRim },
+		plate: museumPlate,
+		marker: '#ffe8c0',
+		shelf: museumCase
 	}
 };
 
