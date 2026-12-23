@@ -1,0 +1,346 @@
+<!-- @component SPIKE-004 (throwaway): searching the dollhouse for clues, from the orbit view. Adds the clue props, the desk drawer, the morning letter and the journal to the house (Victorian manor only); hovering a searchable thing draws a cue in the top layer (never a house redraw) and the hand reaches for it; a click opens the inspect view, slides the drawer or opens the journal. Finding a clue takes a polaroid of the spot and writes it in the journal. -->
+<script lang="ts">
+	import { useTask, useThrelte } from '@threlte/core';
+	import { onDestroy } from 'svelte';
+	import { type Mesh, type Object3D, Raycaster, Vector2 } from 'three';
+	import { houseItems } from './house.ts';
+	import { THEME } from './themes.ts';
+	import { cursor, solids, topLayer } from './cursor.ts';
+	import { dirty, frame } from './frame.ts';
+	import { cast } from './vibe.svelte.ts';
+	import { walk } from './walk-state.svelte.ts';
+	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
+	import { buildCues } from './search-cue.ts';
+	import { paintSpread, pageOf, type JournalModel } from './search-journal.ts';
+	import { loadFonts } from './search-paper.ts';
+	import { buildSearch, type SearchHouse, type Thing } from './search-props.ts';
+	import { snapshot } from './search-snap.ts';
+	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
+
+	const { camera, renderer, scene, invalidate } = useThrelte();
+	const on = THEME.id === 'victorian';
+
+	let house: SearchHouse | null = null;
+	const spread = document.createElement('canvas');
+	const cues = buildCues();
+	let hovered: Thing | null = null;
+	let inspecting: Thing | null = null;
+	const t0 = performance.now();
+	let wake = 0;
+
+	/** The journal model the painter reads: found clues, their photos, all fully written. */
+	const model = (): JournalModel => ({
+		found: search.found,
+		photos,
+		progress: new Map()
+	});
+
+	/** Repaints the journal lying beside the house at the spread of page `n` (one house redraw). */
+	const paintBook = (n: number): void => {
+		if (!house) return;
+		paintSpread(spread, n, 1, model());
+		for (const m of house.journalMaps) m.needsUpdate = true;
+		dirty();
+		invalidate();
+	};
+
+	if (on)
+		void loadFonts().then(() => {
+			house = buildSearch(houseItems, spread);
+			paintBook(0);
+			scene.add(house.root);
+			dirty(true);
+			invalidate();
+		});
+
+	// Picking: the nearest searchable thing under the pointer, unless furniture stands in front of it.
+	const ray = new Raycaster();
+	const ndc = new Vector2();
+	const blockers = (): Object3D[] => solids.filter((o) => (o as Mesh).isMesh);
+
+	const pick = (ev: PointerEvent): Thing | null => {
+		if (!house) return null;
+		const r = renderer.domElement.getBoundingClientRect();
+		ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+		ray.setFromCamera(ndc, camera.current);
+		let best: { t: Thing; d: number } | null = null;
+		for (const t of house.things) {
+			if (t.when && !t.when()) continue;
+			const hit = ray.intersectObject(t.object, true)[0];
+			// (a thing inside the drawer wins over the drawer it lies in)
+			const d = hit ? hit.distance - (t.when ? 0.05 : 0) : Infinity;
+			if (hit && (!best || d < best.d)) best = { t, d };
+		}
+		if (!best) return null;
+		ray.firstHitOnly = true;
+		const wall = ray.intersectObjects(blockers(), false)[0];
+		ray.firstHitOnly = false;
+		// the journal lies outside the house: nothing hides it
+		if (best.t.kind !== 'journal' && wall && wall.distance < best.d - 0.04) return null;
+		return best.t;
+	};
+
+	const busy = (): boolean =>
+		!!(walk.on || cast.carrying || search.inspecting || search.journal || cursor.overShelf);
+
+	const setHover = (t: Thing | null, ev?: PointerEvent): void => {
+		if (t !== hovered) {
+			hovered = t;
+			invalidate(); // the cue is in the top layer: no house redraw
+		}
+		if (t && ev) {
+			const r = renderer.domElement.getBoundingClientRect();
+			search.hover = {
+				id: t.id,
+				name: t.name,
+				kind: t.kind,
+				x: ev.clientX - r.left,
+				y: ev.clientY - r.top
+			};
+		} else if (search.hover) search.hover = null;
+	};
+
+	const onmove = (ev: PointerEvent): void => {
+		const t = busy() || cast.hover ? null : pick(ev);
+		setHover(t, ev);
+		// (not cursor.ready: the hand's open pinch would hang right over a small prop; the pointing
+		// hand keeps its fingertip at the pointer and its body trails down-right, clear of the prop)
+	};
+	const onleave = (): void => setHover(null);
+
+	let down: { x: number; y: number; t: Thing | null } | null = null;
+	const ondown = (ev: PointerEvent): void => {
+		down = ev.button === 0 && !busy() ? { x: ev.clientX, y: ev.clientY, t: hovered } : null;
+	};
+	const onup = (ev: PointerEvent): void => {
+		const d = down;
+		down = null;
+		if (!d?.t || busy()) return;
+		if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 5) return; // an orbit drag
+		activate(d.t);
+	};
+
+	// The drawer: eases open or shut, redrawing the house each frame it moves.
+	let drawerGoal = 0;
+	let drawerStart = 0;
+	let drawerT0 = 0;
+	let drawerFrames = 0;
+	const activate = (t: Thing): void => {
+		if (t.kind === 'drawer' && house) {
+			drawerGoal = drawerGoal ? 0 : 1;
+			drawerStart = drawerT0 = performance.now();
+			drawerFrames = 0;
+			invalidate();
+			return;
+		}
+		if (t.kind === 'journal') {
+			openJournal();
+			return;
+		}
+		inspecting = t;
+		setHover(null);
+		if (!search.looked.includes(t.id)) search.looked.push(t.id);
+		search.back = false;
+		search.justFound = null;
+		search.inspecting = { id: t.id, name: t.name, line: t.line, kind: t.kind };
+	};
+
+	const openJournal = (): void => {
+		setHover(null);
+		const next = search.unwritten[0];
+		search.page = next ? pageOf(next) : 0;
+		search.journal = true;
+	};
+
+	/** Notes a clue: a polaroid of the spot, the journal (in the house and the reading view), a toast. */
+	const found = (id: string): void => {
+		if (!house || search.found.includes(id)) return;
+		const clue = CLUES.find((c) => c.id === id)!;
+		const thing = house.things.find((t) => t.id === clue.prop)!;
+		const shot = snapshot(renderer, scene, camera.current, thing.anchor);
+		photos.set(id, shot.photo);
+		search.perf.snapshot = +shot.ms.toFixed(1);
+		search.found.push(id);
+		search.unwritten.push(id);
+		search.justFound = id;
+		if (id === 'letter') house.beam.visible = false;
+		paintBook(pageOf(id));
+		const s = SUSPECTS.find((x) => x.id === clue.suspect)!;
+		const n = cluesOf(s.id).filter((c) => search.found.includes(c.id)).length;
+		search.toast = {
+			text: `${s.name}: ${n} of ${cluesOf(s.id).length}`,
+			clue: id,
+			at: performance.now()
+		};
+	};
+
+	searchActions.read = (side) => {
+		const t = inspecting;
+		if (!t) return;
+		const clue = CLUES.find((c) => c.prop === t.id);
+		if (clue && clue.side === side) found(clue.id);
+	};
+	searchActions.inspected = () => (inspecting ? (inspecting.inspect?.() ?? inspecting.object) : null);
+	searchActions.closeInspect = () => {
+		inspecting = null;
+		search.inspecting = null;
+		search.justFound = null;
+		if (search.autoJournal && search.unwritten.length) openJournal();
+	};
+	searchActions.journalChanged = () => paintBook(search.page);
+	searchActions.reset = () => {
+		search.found.length = 0;
+		search.unwritten.length = 0;
+		search.looked.length = 0;
+		photos.clear();
+		if (house) house.beam.visible = true;
+		paintBook(0);
+	};
+
+	topLayer.search = (r, cam) => {
+		const first = house && !search.found.includes('letter') ? house.things[0].anchor : null;
+		cues.draw(
+			r,
+			cam,
+			hovered?.object ?? null,
+			hovered?.anchor ?? null,
+			search.cue,
+			first,
+			(performance.now() - t0) / 1000
+		);
+	};
+
+	useTask(
+		() => {
+			if (!house) return;
+			const t = (performance.now() - t0) / 1000;
+			// animated cues and the first clue's sparkle keep the top layer drawing (not the house)
+			const animated = hovered && (search.cue === 'glint' || search.cue === 'tint');
+			const sparkling = !search.found.includes('letter') && cues.sparkling(t);
+			if (animated || sparkling) invalidate();
+			else if (!search.found.includes('letter') && !wake)
+				wake = window.setTimeout(() => ((wake = 0), invalidate()), 300); // wake for the next flash
+			// the drawer
+			const d = house.drawer;
+			if (drawerStart) {
+				const k = Math.min(1, (performance.now() - drawerStart) / 380);
+				const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+				d.open = drawerGoal ? e : 1 - e;
+				if (k >= 1) {
+					d.open = drawerGoal;
+					drawerStart = 0;
+				}
+				d.tray.position.z = 0.22 + d.open * 0.3;
+				drawerFrames++;
+				// the shadow map only once it stops (a moving drawer's shadow lags a few frames)
+				dirty(!drawerStart);
+				invalidate();
+				if (!drawerStart) {
+					search.perf.drawerFrames = drawerFrames;
+					search.perf.drawer = +(performance.now() - drawerT0).toFixed(0);
+				}
+			}
+		},
+		{ autoInvalidate: false }
+	);
+
+	const onkey = (ev: KeyboardEvent): void => {
+		const el = ev.target as HTMLElement | null;
+		if (el?.closest?.('input, textarea, select, [contenteditable]') || walk.on) return;
+		const k = ev.key.toLowerCase();
+		if (k === 'j') {
+			if (search.journal) search.journal = false;
+			else if (!search.inspecting) openJournal();
+		} else if (k === 'k') {
+			nextCue();
+			invalidate();
+		} else if (k === 'escape') {
+			if (search.inspecting) searchActions.closeInspect?.();
+			else if (search.journal) search.journal = false;
+		}
+	};
+
+	/**
+	 * Dev: times `n` top-layer frames (cached house, overlay, cue, hand) with the given cue on a thing,
+	 * each synced to the GPU with a one-pixel read-back, and counts house redraws meanwhile.
+	 */
+	const benchHover = (id = 'card', n = 60): Record<string, number | string> => {
+		const draw = (window as unknown as { __draw?: (d: number) => void }).__draw;
+		const t = house?.things.find((x) => x.id === id);
+		if (!draw || !t) return { error: 'not ready' };
+		const gl = renderer.getContext();
+		const px = new Uint8Array(4);
+		const time = (target: Thing | null): number => {
+			hovered = target;
+			draw(1 / 60); // settle (a pending house redraw goes here)
+			const s = performance.now();
+			for (let i = 0; i < n; i++) {
+				draw(1 / 60);
+				gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+			}
+			return (performance.now() - s) / n;
+		};
+		const fulls = frame.fulls.length;
+		const base = time(null);
+		const cue = time(t);
+		hovered = null;
+		const result = {
+			cue: search.cue,
+			size: `${renderer.domElement.width}×${renderer.domElement.height}`,
+			topLayerMs: +base.toFixed(2),
+			withCueMs: +cue.toFixed(2),
+			cueMs: +(cue - base).toFixed(2),
+			houseRedrawsDuring: frame.fulls.length - fulls
+		};
+		search.perf.cue = result.cueMs;
+		console.info('[benchHover]', JSON.stringify(result));
+		return result;
+	};
+
+	const el = renderer.domElement;
+	el.addEventListener('pointermove', onmove);
+	el.addEventListener('pointerleave', onleave);
+	el.addEventListener('pointerdown', ondown);
+	window.addEventListener('pointerup', onup);
+	window.addEventListener('keydown', onkey);
+	Object.assign(window, {
+		__search: {
+			state: search,
+			benchHover,
+			find: (id: string) => found(id),
+			open: (id: string) => {
+				const t = house?.things.find((x) => x.id === id);
+				if (t) activate(t);
+			},
+			hover: (id: string | null) => {
+				hovered = house?.things.find((x) => x.id === id) ?? null;
+				invalidate();
+			},
+			things: () => house?.things.map((t) => ({ id: t.id, anchor: t.anchor.toArray() })),
+			/** Where a thing's top is on the screen (client CSS px), to hover it. */
+			screen: (id: string) => {
+				const t = house?.things.find((x) => x.id === id);
+				if (!t) return null;
+				const v = t.anchor.clone().project(camera.current);
+				const r = el.getBoundingClientRect();
+				return {
+					x: Math.round(r.left + ((v.x + 1) / 2) * r.width),
+					y: Math.round(r.top + ((1 - v.y) / 2) * r.height)
+				};
+			}
+		}
+	});
+
+	onDestroy(() => {
+		el.removeEventListener('pointermove', onmove);
+		el.removeEventListener('pointerleave', onleave);
+		el.removeEventListener('pointerdown', ondown);
+		window.removeEventListener('pointerup', onup);
+		window.removeEventListener('keydown', onkey);
+		if (house) scene.remove(house.root);
+		topLayer.search = null;
+		cues.dispose();
+		for (const k of Object.keys(searchActions) as (keyof typeof searchActions)[])
+			delete searchActions[k];
+	});
+</script>

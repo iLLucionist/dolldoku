@@ -19,7 +19,9 @@ export const topLayer = {
 	/** The bookcase: its own scene and perspective camera, drawn between the overlay and the hand. */
 	shelf: null as Shelf | null,
 	/** Round 5: draws an idling doll over the cached house, before the overlay (Cast sets it, PostFX calls it). */
-	idle: null as ((r: WebGLRenderer, cam: Camera) => void) | null
+	idle: null as ((r: WebGLRenderer, cam: Camera) => void) | null,
+	/** SPIKE-004: the search's hover cue, drawn after the overlay (Search sets it, PostFX calls it). */
+	search: null as ((r: WebGLRenderer, cam: Camera) => void) | null
 };
 
 /** The house's solid meshes the hand hovers over (set by Room, with a BVH for fast raycasts). */

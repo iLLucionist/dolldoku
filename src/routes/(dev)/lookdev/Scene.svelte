@@ -11,6 +11,7 @@
 	import Cast from './Cast.svelte';
 	import Room from './Room.svelte';
 	import Walk from './Walk.svelte';
+	import Search from './Search.svelte';
 	import { walk } from './walk-state.svelte.ts';
 	import { cameraActions, view, vibe } from './vibe.svelte.ts';
 
@@ -260,3 +261,4 @@
 <Cast />
 <PostFX />
 <Walk />
+<Search />

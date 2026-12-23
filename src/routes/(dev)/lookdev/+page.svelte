@@ -10,6 +10,7 @@
 	import { frame } from './frame.ts';
 	import Scene from './Scene.svelte';
 	import WalkHud from './WalkHud.svelte';
+	import SearchHud from './SearchHud.svelte';
 	import { walk, walkActions } from './walk-state.svelte.ts';
 	import { ALL as THEMES, ROSTER as SUSPECTS, THEME } from './themes.ts';
 	import {
@@ -341,6 +342,7 @@
 	{/each}
 </div>
 <WalkHud />
+<SearchHud />
 <svelte:window onpointerdown={closeMenu} onkeydown={onDevKey} />
 <div class={['ui', { 'dev-hidden': devHidden }]} style={skinVars}>
 	<button
