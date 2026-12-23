@@ -330,34 +330,22 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		object: place(flat(0.13, 0.08, 0.003, cardFaces(), '#f4eee0'), items, -0.95, -1.25, 0.5)
 	});
 
-	// the desk drawer, with the diary in it
+	// the desk's centre drawer stays shut and isn't searchable (round 2: every clue lies in plain view);
+	// it is still built here because its front was left out of the merged house
 	const desk = deskDrawer();
 	desk.group.position.set(0.22, F, -0.95);
 	desk.group.rotation.y = -Math.PI / 2;
+	desk.hit.visible = false;
 	root.add(desk.group);
 	const drawer = { tray: desk.tray, open: 0 };
-	things.push({
-		id: 'drawer',
-		kind: 'drawer',
-		name: 'The pedestal desk',
-		line: 'Its centre drawer is shut.',
-		object: desk.hit,
-		anchor: topOf(desk.hit)
-	});
-	const diary = diaryShut();
-	diary.position.set(0, 0.01, -0.14);
-	diary.rotation.y = 0.12;
-	desk.tray.add(diary);
-	root.updateMatrixWorld(true);
-	things.push({
+	// the diary, left on top of the desk, in front of its lamp
+	add({
 		id: 'diary',
 		kind: 'clue',
 		name: "Lady Wren's diary",
-		line: 'Kept in the desk drawer. The last entry is two days before Christmas.',
-		object: diary,
-		anchor: topOf(diary),
-		inspect: diaryOpen,
-		when: () => drawer.open > 0.8
+		line: 'Left on the pedestal desk. The last entry is two days before Christmas.',
+		object: place(diaryShut(), items, 0.08, -0.74, 0.25, 1.2),
+		inspect: diaryOpen
 	});
 
 	// the photograph, on the dressing table

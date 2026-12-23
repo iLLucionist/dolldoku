@@ -58,7 +58,7 @@ export const CLUES: Clue[] = [
 		id: 'diary',
 		suspect: 'ashby',
 		text: 'Colonel Ashby was in the library.',
-		where: "Lady Wren's diary, in the desk drawer",
+		where: "Lady Wren's diary, on the desk",
 		prop: 'diary',
 		side: 'front'
 	},
