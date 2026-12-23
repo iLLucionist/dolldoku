@@ -1,0 +1,62 @@
+/**
+ * SPIKE-003 (throwaway): the first-person walk mode's shared state, read by the in-canvas Walk
+ * component and the page's HUD: whether walking, what the crosshair points at, the inspected thing.
+ */
+import type { Object3D } from 'three';
+
+/** What the crosshair points at (or what is being inspected). */
+export type Pointed = {
+	name: string;
+	kind: string;
+	/** A line of text about it (shown in the inspect view). */
+	line: string;
+	/** Its visible state, if it has one ("stopped at ten past four", "steaming"). */
+	state?: string;
+	/** The object to show close up (a clone is made for the inspect view). */
+	object: Object3D;
+	/** How far away, in board units. */
+	distance: number;
+	/** A light to put inside it in the inspect view (lit lamps), as a fraction of its height. */
+	glow?: number;
+	/** Steam puffs over it in the inspect view, at this fraction of its height. */
+	steam?: [number, number, number];
+};
+
+export const walk = $state({
+	/** First person is on. */
+	on: false,
+	/** The pointer is locked (mouse look); otherwise drag to look. */
+	locked: false,
+	/** The crosshair's target (without the object: plain data for the HUD). */
+	pointed: null as null | { name: string; kind: string; distance: number },
+	/** The inspect view is open on this. */
+	inspecting: null as null | Omit<Pointed, 'object' | 'distance'>,
+	/**
+	 * Eye height above the floor (board units). Default: a person at the furniture's scale (doors are
+	 * 0.7 high, a sofa 0.8 long: about 1 unit to 2.7 m, eyes at 1.5 m). The dolls are about twice that
+	 * scale: a doll's eye (Y) sees over the interior walls.
+	 */
+	eye: 0.55,
+	/** A standing doll's eye height, measured when walking starts. */
+	dollEye: 1,
+	/** Collision mode: furniture footprints, or whole blocked grid cells. */
+	collide: 'footprint',
+	/** Tilt-shift in first person: off, or a weak band. */
+	blur: 'off',
+	/** Looking up shows: the dark void (the scene background), or the studio room (environment map). */
+	sky: 'void',
+	/** The last walk benchmark. */
+	bench: ''
+});
+
+/** Commands registered by the Walk component, called from the HUD's buttons. */
+export const walkActions: {
+	toggle?: () => void;
+	inspect?: () => void;
+	closeInspect?: () => void;
+	/** The inspect view's canvas mounted (or went away). */
+	inspectCanvas?: (c: HTMLCanvasElement | null) => void;
+} = {};
+
+/** The object behind `walk.inspecting` (kept out of the reactive state: Three.js objects). */
+export const inspected: { current: Pointed | null } = { current: null };
