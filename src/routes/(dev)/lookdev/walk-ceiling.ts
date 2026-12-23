@@ -22,6 +22,7 @@ import {
 } from 'three';
 import type { RoomDef } from './house.ts';
 import { paint } from './textures.ts';
+import { hauntedCeiling } from './theme-haunted-tex.ts'; // SPIKE-008
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -340,6 +341,9 @@ const lookOf = (theme: string, i: number, room: RoomDef): Look | null => {
 			const a = acoustic();
 			return { map: a.map, glow: a.glow, tile: 0.6, cornice: '#b8b2a4' };
 		}
+		// SPIKE-008: cracked, stained plaster with cobwebs
+		case 'haunted':
+			return hauntedCeiling(i, aspect);
 		case 'space': {
 			const h = hull();
 			return { map: h.map, glow: h.glow, tile: 0.6, cornice: '#3a4048', rough: 0.45 };
