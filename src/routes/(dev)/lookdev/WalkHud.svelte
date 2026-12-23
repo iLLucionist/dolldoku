@@ -29,12 +29,22 @@
 {#if walk.on}
 	<div class="walk" aria-live="polite">
 		{#if !walk.inspecting}
-			<div class={['cross', { on: !!walk.pointed }]}></div>
-			{#if walk.pointed}
+			<div class={['cross', { on: !!walk.pointed || !!walk.aim?.ok }]}></div>
+			{#if walk.holding}
+				<!-- SPIKE-005: holding a doll: where it would go -->
+				<div class={['pop', { off: !walk.aim?.ok }]}>
+					{#if walk.aim}
+						<b>{walk.aim.text}</b>
+					{:else}
+						<span>Point at the floor to put {walk.holding.name} down</span>
+					{/if}
+					<small>{walk.aim?.ok ? 'click or E · ' : ''}Q: back to the shelf</small>
+				</div>
+			{:else if walk.pointed}
 				<div class="pop">
 					<b>{walk.pointed.name}</b>
 					<span>{walk.pointed.kind}</span>
-					<small>E or click: inspect</small>
+					<small>{walk.pointed.doll ? 'E or click: pick up' : 'E or click: inspect'}</small>
 				</div>
 			{/if}
 			{#if !walk.locked}
@@ -43,7 +53,7 @@
 			<div class="help">
 				WASD walk · Shift sprint · E inspect · F or Esc: back · G collision: {walk.collide} · T blur:
 				{walk.blur} · U above: {walk.sky} · [ ] eye
-				{walk.eye.toFixed(2)} · Y doll eye {walk.dollEye}
+				{walk.eye.toFixed(2)} · Y doll eye {walk.dollEye} · X hold: {walk.holdScale}
 				{#if walk.bench}<br />{walk.bench}{/if}
 			</div>
 		{:else}
@@ -110,6 +120,10 @@
 	}
 	.pop b {
 		font-size: 15px;
+	}
+	.pop.off b {
+		opacity: 0.6;
+		font-weight: normal;
 	}
 	.pop span {
 		font-size: 12px;
