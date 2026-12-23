@@ -121,7 +121,7 @@
 	.corner {
 		position: fixed;
 		left: 16px;
-		bottom: 16px;
+		bottom: 72px; /* above the help line */
 		z-index: 5;
 		pointer-events: none;
 		font-family: var(--rt-font);
