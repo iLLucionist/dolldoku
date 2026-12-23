@@ -6,7 +6,7 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: should       # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 4h            # hard stop; report what you found when it runs out
+timebox: 4h + 2h       # hard stop; report what you found when it runs out
 depends_on: [SPIKE-002, SPIKE-003]
 plan_ref: "Phase 7 → Story layer (stretch)"
 created: 2026-12-23
@@ -221,9 +221,75 @@ telegram are system fonts (fallbacks only; the real game should bundle open ones
   both live beside the house (the right and left of the table here); the journal button and the dev
   toggles crowd the bottom left at narrow widths.
 
+## Round 2: the owner's notes
+The owner tried round 1 and asked for: walk mode looking round without a click again; hover that
+highlights reliably; a nudge toward the next clue when the player is idle; both the open book and a
+docked page; clues as papers in plain view; and only clues (and what holds them) selectable, in both
+views.
+
+| | |
+|---|---|
+| ![Docked page](../../../lookdev/spike-004/round2-dock.jpg) | ![Hunch](../../../lookdev/spike-004/round2-hunch.jpg) |
+| The docked journal page, left, mirroring the doll shelf on the right | Idle for twice the nudge time: a hunch in red pencil |
+| ![Nudge sparkle](../../../lookdev/spike-004/round2-nudge-sparkle.jpg) | ![Narrow dock](../../../lookdev/spike-004/round2-dock-narrow.jpg) |
+| Idle: the next missing clue's place sparkles (here the desk, whose drawer holds the diary) | A narrow window: the docked page is a sheet along the bottom |
+| ![Walk crosshair](../../../lookdev/spike-004/round2-walk-crosshair-paper.jpg) | ![Walk inspect](../../../lookdev/spike-004/round2-walk-inspect-paper.jpg) |
+| Walk mode: the crosshair reads the clue paper, not the settee | E opens the paper; the polaroid is taken from where you stand |
+
+![Hover from four sides](../../../lookdev/spike-004/round2-hover-four-sides.jpg)
+_Every searchable thing hovered from each of the four camera sides (rows): 38 of 40 highlight._
+
+**Walk mode.** This branch had been cut before SPIKE-003's round 2 (d686cef: the mouse stays locked
+through an inspect, ceilings). Merged in, no conflicts. The crosshair now picks only clue papers, the
+desk (its drawer) and the dolls; the furniture name tables no longer pick. E or a click opens the
+search's own inspect view; the locked mouse turns the paper, the wheel brings it closer, a click or E
+puts it back; J opens the journal (it frees the mouse for the page buttons). The first-clue sparkle is
+off while walking (it showed through the walls).
+
+**Hover.** Round 1 hit 34 of 40 (every thing from four sides). Causes and fixes:
+- Some papers were hidden from some sides (the card behind the clock, the photo behind the mirror, the
+  list under the canopy). They now lie in open spots (the card on the library carpet, the photo on the
+  bedroom floor, the list at the foot of the bed, the telegram on the parlour carpet): **38 of 40**; the
+  two misses are the letter off-screen from one side and the telegram half under the side table's skirt
+  from another (moved since).
+- A paper on a cushion failed the "is furniture in front?" test where the cushion pokes through it:
+  what a thing lies on no longer hides it.
+- The hover only updated on mouse moves: it now follows the camera (orbit keys, wheel, damping).
+- Forgiving picking: the ray under the pointer, then four more 7 px round it, so a small paper doesn't
+  flicker in and out at its edge under the fingertip; the outline is 3.5 px instead of 2.5.
+
+**Only clues are selectable.** The magazine and the recipe card stay as decoration, not dead ends. That
+makes the hover cue mean something: whatever lights up is worth reading. Papers in plain view, one
+visual vocabulary ("paper means clue"), with drawers and backs as the rare twist (the diary, the card,
+the photo), cuts most of the pixel hunting.
+
+**The book and the docked page.** The book opens by itself only after the first find (the tutorial: the
+case page with the rules, the first entry); closing it leaves the docked page open. Later finds write
+themselves on in the docked page (the pencil line, a small polaroid dropping in) instead of opening the
+book. The docked page shows the case, a tally and every clue per suspect; clicking a name opens the book
+at that page; it folds to a red ribbon tab. On a narrow window it is a sheet along the bottom.
+`?journal=first|every|manual` compares. Snags: the docked page covers the journal lying on the table
+(in the real layout the docked page *is* that book's page pulled up, so the book should leave the table
+or sit elsewhere); a two-line clue writes both lines at once (the CSS reveal clips the whole block); on a
+phone the doll shelf and the sheet compete for the bottom half.
+
+**The nudge.** After 45 s with no find, no hover of a searchable thing and no click (`?nudge=` seconds,
+`0` off), the next missing clue sparkles, or the thing that holds it (the desk, while its drawer is
+shut). After twice that, the docked page gets a hunch in red pencil ("A hunch: have another look in the
+library"), and the folded ribbon tugs. Any hover of a searchable thing or any find resets it. It costs
+only top-layer frames while the sparkle flashes (0 house redraws). The clue order is the case's list:
+a real game should nudge the clue that unblocks the next deduction (the step solver can say which).
+
+**Verdict after round 2.** The loop holds up better with these rules: papers in plain view, only clues
+selectable, a nudge for the stuck, the book for the tutorial and the story, the docked page for solving.
+The open question is the docked page's place on the table (and on a phone) once the HUD vibe check lays
+out the shelf, the board labels and the book together.
+
 ## Decision and follow-up PBIs
-**Verdict: searching is worth building for the campaign, as a short phase (5–7 clues, a few dead ends),
-with the outline hover cue, the morning letter beside the journal, and the pencil journal with polaroids
+**Verdict: searching is worth building for the campaign, as a short phase (5–7 clue papers in plain
+view, only clues selectable), with the outline hover cue, the morning letter beside the journal, an idle
+nudge, and the pencil journal with polaroids (the book for the tutorial and the story, a docked page for
+solving)
 as the hub and the reward.** Keep it off in daily and endless cases (a case file instead), as the owner
 proposed. The risk is pixel hunting; the counts in the journal and clues that hide where they belong
 are what keep it fair, so the generator has to guarantee the second.
@@ -238,9 +304,11 @@ Proposed draft PBIs (for the owner to accept; not created as files):
   (and SPIKE-003's peek). One PBI with SPIKE-003's "peek and inspect".
 - **The journal book** (HUD, P3 or P7): the hub book on the table: case page with rules and tallies,
   suspect pages with pencil entries and polaroids, a notes grid; write-on, page turns, one page on
-  narrow windows; the in-world book showing its spread. Fits the owner's "a book is the hub" decision.
+  narrow windows; the in-world book showing its spread; and the docked page (round 2) for solving. Fits the owner's "a book is the hub" decision.
 - **Clue text** (case/gen, P7): per clue kind and prop type, a diegetic text and the rules' wording, so
   the story line translates unambiguously into the pencil line.
+- **Nudge** (P7, with the step solver): after an idle spell, the next clue that unblocks a deduction
+  sparkles, then a hunch in the docked page; a setting (off, gentle, eager).
 - **Search mode** (P7): searching on in the campaign, off in daily and endless (all clues in the
   journal at once).
 - **Open questions** (for `open-questions.md`): does the journal open itself after every find or only
