@@ -6,7 +6,7 @@ status: review         # draft | ready | in-progress | review | done | blocked |
 priority: should       # must | should | could
 size: M                # S | M | L
 model: opus-medium     # opus-medium | opus-high | fable (backlog README → Model)
-timebox: 4h + 2h + 1h  # hard stop; report what you found when it runs out
+timebox: 4h + 2h + 2h  # hard stop; report what you found when it runs out
 depends_on: [SPIKE-002, SPIKE-003]
 plan_ref: "Phase 7 → Story layer (stretch)"
 created: 2026-12-23
@@ -323,6 +323,33 @@ _The flight, about 0.2 s apart: in (top row: the board view, the swoop, landing 
   mouse lock is asked for at the key press (a lock asked for after the flight would be refused).
   Felt continuity, from the frames: the swoop reads as diving into the dollhouse; landing where the
   screen's centre was keeps you oriented.
+
+## Round 4: the owner's rules for clues, and first-person fixes
+**Rules for clues** (the owner, after playing rounds 1–3; they hold for the game, not just this spike):
+1. **Every clue lies inside the house, on the board.** Nothing on the table around it: the first-person
+   view can't reach it, and it splits the search in two.
+2. **A clue is a paper** (letter, card, book, diary, photograph, newspaper, telegram; a family per
+   theme) **lying in plain view**: no drawers. Writing on the back is the one twist.
+3. **Only clues are selectable**, and **no paper is ever just decoration**: paper means clue.
+
+![Letter inside](../../../lookdev/spike-004/round4-letter-inside.jpg)
+_The morning letter moved inside: the library floor near the house's middle, in its pool of light._
+
+- **The morning letter** now lies on the library floor where the dropped papers were, near the middle
+  of the house (inside the tilt-shift's sharp band), still in a pool of light with a sparkle. The light
+  shaft is gone: in first person it read as a glass cone at eye height. Selectable from all four sides.
+  This replaces round 1's placement beside the journal: the journal stays on the table, as the hub,
+  not a clue.
+- **The ghosts in first person were ambient occlusion**: the owner confirmed they vanish with it off.
+  The board view's settings (0.35 units of reach, half resolution) darken whole furniture shapes onto
+  the surfaces behind at eye height; a quarter of the reach at full resolution still ghosted. So AO is
+  **off while walking** (O tries the close-up setting); the board view keeps its own. It also saves
+  about a third of a frame.
+- **The bluish glare** on floors and shelf tops was the rim light (a shadowless back light for
+  silhouettes from above) shining through walls up close: off while walking, restored on the way out.
+- **Free look**: Firefox refuses a mouse lock asked for from the F key, so the view only turned after a
+  click. Moving the mouse now turns the view without a lock; a click still locks it for turning without
+  limits (the prompt: "Move the mouse to look · click: keep it").
 
 ## Decision and follow-up PBIs
 **Verdict: searching is worth building for the campaign, as a short phase (5–7 clue papers in plain

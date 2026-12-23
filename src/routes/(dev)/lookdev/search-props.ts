@@ -11,8 +11,6 @@ import {
 	BoxGeometry,
 	CanvasTexture,
 	CircleGeometry,
-	ConeGeometry,
-	DoubleSide,
 	Group,
 	type Material,
 	Mesh,
@@ -119,33 +117,11 @@ const diaryOpen = (): Group => {
 };
 
 /**
- * A shaft of morning light onto the morning letter: a soft additive cone, part of the cached house (it never
+ * A pool of morning light under the morning letter: a soft additive disc, part of the cached house (it never
  * moves, so it costs nothing after the first frame).
  */
 const sunbeam = (): Group => {
-	const c = document.createElement('canvas');
-	c.width = 4;
-	c.height = 128;
-	const g = c.getContext('2d')!;
-	const grad = g.createLinearGradient(0, 0, 0, 128);
-	grad.addColorStop(0, 'rgba(255,230,170,0)');
-	grad.addColorStop(1, 'rgba(255,225,160,0.5)');
-	g.fillStyle = grad;
-	g.fillRect(0, 0, 4, 128);
-	const shaft = new Mesh(
-		new ConeGeometry(0.36, 1.6, 24, 1, true),
-		new MeshBasicMaterial({
-			map: new CanvasTexture(c),
-			transparent: true,
-			blending: AdditiveBlending,
-			depthWrite: false,
-			side: DoubleSide,
-			opacity: 0.1
-		})
-	);
-	shaft.rotation.z = 0.3; // slanting in from the upper left, as from a high window
-	shaft.position.set(-0.24, 0.77, 0);
-	// a warm pool of light on the table where it lands
+	// a warm pool of light on the floor (round 4: no shaft: it read as a glass cone in first person)
 	const p = document.createElement('canvas');
 	p.width = p.height = 128;
 	const h = p.getContext('2d')!;
@@ -167,7 +143,7 @@ const sunbeam = (): Group => {
 	spot.rotation.x = -Math.PI / 2;
 	spot.scale.set(1.25, 0.9, 1);
 	spot.position.y = 0.012;
-	return group([shaft, spot]);
+	return group([spot]);
 };
 
 /** The owner's journal: an open notebook, its two pages showing the live journal spread. */
@@ -299,26 +275,28 @@ export const buildSearch = (items: Object3D[], spread: HTMLCanvasElement): Searc
 		things.push({ ...t, anchor: topOf(t.object) });
 	};
 
-	// the morning letter: on the table beside the journal (the dollhouse has no front door: its walls
-	// lift off; and in front of the house the tilt-shift blurs it), the letter slipping out from under
-	// its envelope, in a shaft of morning light
+	// the morning letter. Round 4 rule: every clue lies inside the house, on the board (the walk mode
+	// can reach it). On the library floor, where the dropped papers used to be, near the house's
+	// middle (the tilt-shift's sharp band), the letter slipping out from under its envelope, in a pool of
+	// morning light
 	const beam = sunbeam();
-	const letter = flat(0.34, 0.44, 0.003, letterFaces());
-	letter.position.set(0.08, 0.001, -0.03);
+	const letter = flat(0.24, 0.31, 0.003, letterFaces());
+	letter.position.set(0.05, 0.001, -0.02);
 	letter.rotation.y = 0.5;
-	const envelope = flat(0.38, 0.25, 0.008, envelopeFaces(), '#e6d8bc');
-	envelope.position.set(-0.06, 0.006, 0.05);
+	const envelope = flat(0.27, 0.18, 0.008, envelopeFaces(), '#e6d8bc');
+	envelope.position.set(-0.04, 0.006, 0.04);
 	envelope.rotation.y = -0.15;
-	const morning = group([letter, envelope], [-3.55, -0.3, 2.75], 0.4);
-	beam.position.set(-3.55, -0.3, 2.75);
+	const morning = place(group([letter, envelope]), items, -0.55, -0.15, 0.4);
+	beam.position.copy(morning.position);
+	beam.scale.setScalar(0.7);
 	root.add(beam);
 	add({
 		id: 'letter',
 		kind: 'clue',
 		name: 'A letter, left for you',
-		line: 'On the table beside your journal this morning. Addressed to you.',
+		line: 'On the library floor this morning, in the middle of the house. Addressed to you.',
 		object: morning,
-		inspect: () => flat(0.34, 0.44, 0.003, letterFaces())
+		inspect: () => flat(0.24, 0.31, 0.003, letterFaces())
 	});
 
 	// the calling card, dropped on the floor in front of the clock
