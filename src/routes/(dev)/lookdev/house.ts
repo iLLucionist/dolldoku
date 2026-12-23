@@ -22,8 +22,6 @@ import {
 import {
 	brokenPearls,
 	crookedPortrait,
-	dogEar,
-	droppedPapers,
 	fallenPan,
 	jitter,
 	spiltTea,
@@ -609,6 +607,12 @@ export type HouseDressing = {
 	lamps: Lamp[];
 };
 
+/** SPIKE-003: the last built house's furniture pieces, unmerged and in world space (walk mode picks them). */
+export const houseItems: Object3D[] = [];
+
+/** SPIKE-003: the last built house's wall heights and rooms (walk mode fits ceilings to them). */
+export const houseShape = { outer: OUTER_H, inner: INNER_H, rooms: [] as RoomDef[] };
+
 /** Builds the whole floor: base, floors, walls, furniture; returns lamp positions and wall rigs. Without a theme: the Victorian house. */
 export const buildHouse = (
 	theme?: () => HouseDressing
@@ -798,6 +802,11 @@ export const buildHouse = (
 		plinth: painted('#b8ad98', undefined, 0.8)
 	};
 	const rigs = walls.map((s) => wall(s, rs, ext));
+	Object.assign(houseShape, {
+		outer: ext.heights?.outer ?? OUTER_H,
+		inner: ext.heights?.inner ?? INNER_H,
+		rooms: rs
+	});
 	for (const r of rigs) root.add(r.pivot);
 
 	const pi = Math.PI;
@@ -820,8 +829,7 @@ export const buildHouse = (
 				at(pedestalDesk(), 0.22, -0.95, -pi / 2),
 				// story: the desk chair knocked over, a book and papers dropped, a rug corner kicked up
 				at(toppledChair(wood(WOOD.oak), '#5c1712'), -0.42, -0.95, pi / 2),
-				at(droppedPapers(7, '#5a1a14'), -0.55, -0.3),
-				at(dogEar(0.2), -0.25, -0.35, 0, F + 0.012),
+				// (SPIKE-004: the dropped papers and book are gone: in the search, paper means a clue)
 				at(chesterfield(0.62, '#4a1410', 0.52), -1.45, -0.3, pi * 0.8 + jitter(-1.45, -0.3)),
 				// bedroom: Aesthetic Movement; duck-egg and peacock teal, coral, satinwood, chintz, rose marble
 				at(
@@ -915,6 +923,9 @@ export const buildHouse = (
 				at(birdcage(), 0.25, 2.28)
 			]);
 	root.add(merge(furniture));
+	// SPIKE-003: the pieces before merging (merge leaves them as they are), for walk-mode picking
+	houseItems.length = 0;
+	houseItems.push(...furniture.children);
 
 	const lamps: Lamp[] = dress
 		? dress.lamps

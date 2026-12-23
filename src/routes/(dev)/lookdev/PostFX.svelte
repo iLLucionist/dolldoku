@@ -46,6 +46,7 @@
 		sceneDepth
 	} from './toplayer.ts';
 	import { view, vibe } from './vibe.svelte.ts';
+	import { walk } from './walk-state.svelte.ts';
 
 	const { scene, renderer, camera, size, autoRender, renderStage, invalidate } = useThrelte();
 	const composer = new EffectComposer(renderer, {
@@ -192,8 +193,9 @@
 	};
 
 	// Rebuild the passes when the camera, the blur kernel, the AO mode or SMAA changes.
+	// (SPIKE-003: `camera.current` isn't reactive; the walk mode's switch is)
 	$effect(() => {
-		void [camera.current, vibe.tilt.kernel, vibe.ao.mode, vibe.smaa];
+		void [camera.current, walk.on, vibe.tilt.kernel, vibe.ao.mode, vibe.smaa];
 		untrack(buildPasses);
 		return () => composer.removeAllPasses();
 	});
@@ -404,6 +406,8 @@
 				topLayer.shadow
 			);
 			renderer.render(overlay, camera.current);
+			// SPIKE-004: the search's hover cue and the first clue's sparkle (top layer only)
+			topLayer.search?.(renderer, camera.current);
 			// the bookcase, through its own perspective camera, then the hand over everything
 			const sh = topLayer.shelf;
 			if (sh && (legacy || !perf.cacheShelf)) {

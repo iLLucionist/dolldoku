@@ -596,7 +596,10 @@ export const pedestalDesk = (): Group => {
 			])
 		]),
 		block([w - 0.5, 0.24, 0.015], m, [0, 0.12, -d / 2 + 0.03], 0.004),
-		block([w - 0.54, 0.05, 0.012], m2, [0, 0.3, d / 2 - 0.01], 0.004),
+		// SPIKE-004: the centre drawer is a live object (search-props.ts), so its front is left out of the merge
+		Object.assign(block([w - 0.54, 0.05, 0.012], m2, [0, 0.3, d / 2 - 0.01], 0.004), {
+			visible: false
+		}),
 		mesh(slab(w + 0.02, d + 0.02, 0.03, 0.01), m, [0, 0.36, 0]),
 		block([w - 0.1, 0.004, d - 0.1], leather('#24452e'), [0, 0.39, 0], 0.001),
 		// banker's lamp
@@ -631,15 +634,18 @@ export const pedestalDesk = (): Group => {
 			glass('#2a3440'),
 			[-0.05, 0.394, -0.12]
 		),
-		block(
-			[0.17, 0.004, 0.12],
-			painted('#f4ecd8', undefined, 0.8),
-			[-0.08, 0.394, 0.03],
-			0.001,
-			0.2
-		),
-		block([0.14, 0.025, 0.1], leather('#6b1f1f'), [-0.3, 0.394, -0.1], 0.006, -0.1),
-		block([0.13, 0.022, 0.095], leather('#1f3d2b'), [-0.3, 0.419, -0.1], 0.006, 0.08)
+		// (SPIKE-004: the desk's loose paper and book stack are left out: paper means a clue)
+		...[
+			block(
+				[0.17, 0.004, 0.12],
+				painted('#f4ecd8', undefined, 0.8),
+				[-0.08, 0.394, 0.03],
+				0.001,
+				0.2
+			),
+			block([0.14, 0.025, 0.1], leather('#6b1f1f'), [-0.3, 0.394, -0.1], 0.006, -0.1),
+			block([0.13, 0.022, 0.095], leather('#1f3d2b'), [-0.3, 0.419, -0.1], 0.006, 0.08)
+		].map((m) => Object.assign(m, { visible: false }))
 	]);
 };
 
