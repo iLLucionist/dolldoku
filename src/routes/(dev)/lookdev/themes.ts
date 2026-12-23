@@ -21,6 +21,7 @@ import { snow } from './theme-snow.ts';
 import { space } from './theme-space.ts';
 import { ryokan } from './theme-ryokan.ts'; // SPIKE-010
 import { haunted } from './theme-haunted.ts'; // SPIKE-008
+import { courthouse } from './theme-courthouse.ts'; // SPIKE-009
 import type { Mood, vibe } from './vibe.svelte.ts';
 
 export type Vibe = typeof vibe;
@@ -97,7 +98,8 @@ export const ALL: LookTheme[] = [
 	office,
 	retro,
 	haunted, // SPIKE-008
-	ryokan // SPIKE-010
+	ryokan, // SPIKE-010
+	courthouse // SPIKE-009
 ];
 
 const asked =

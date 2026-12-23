@@ -417,6 +417,37 @@ const VOICES: Record<VoiceKind, Voice> = {
 			MINOR.slice(0, 6).forEach((s, i) => harp(o, at + i * 0.14, hz(523, s), 1.6, 0.1));
 			for (const s of [0, 3, 7]) harp(o, at + 0.9, hz(262, s), 3.2, 0.09);
 		}
+	},
+	// SPIKE-009: the courthouse: a gavel's knock on its block (a hollow wooden thud and a sharp crack),
+	// ringing in a high room; a low bell note climbing with the progress
+	gavel: {
+		hit: (o, step) => {
+			for (const d of [0, 0.32]) {
+				thump(o, d, 240, 90, 0.12, 0.42);
+				hiss(o, d, 0.03, 1800, 0.28, 2.5);
+			}
+			tone(o, 0.36, hz(392, LADDER[step]), 1.4, 0.1, 'sine', [
+				[1, 1, 1],
+				[2.76, 0.18, 0.3]
+			]);
+		},
+		land: (o, at) => {
+			// the EXHIBIT stamp: a rubber thud and a paper slap
+			thump(o, at, 150, 60, 0.1, 0.32);
+			hiss(o, at, 0.05, 1100, 0.14, 1.2);
+		},
+		flourish: (o, at, step, tier) => {
+			if (tier === 2) {
+				thump(o, at, 220, 80, 0.12, 0.4);
+				tone(o, at + 0.12, hz(392, LADDER[step] + 7), 1.6, 0.1);
+				return;
+			}
+			for (const d of [0, 0.3, 0.6]) {
+				thump(o, at + d, 240, 90, 0.12, 0.42);
+				hiss(o, at + d, 0.03, 1800, 0.26, 2.5);
+			}
+			for (const s of [0, 4, 7, 12]) tone(o, at + 0.9, hz(196, s), 2.6, 0.07, 'triangle');
+		}
 	}
 };
 
@@ -427,7 +458,8 @@ const TRIM: Record<VoiceKind, number> = {
 	mainframe: 1.4,
 	sleigh: 1.45,
 	koto: 1.3, // SPIKE-010
-	glassharp: 1.3 // SPIKE-008
+	glassharp: 1.3, // SPIKE-008
+	gavel: 1.3 // SPIKE-009
 };
 
 /** The moment's timing: when the polaroid lands and when the flourish plays (seconds from the hit). */
