@@ -114,6 +114,25 @@
 		if (on) vibe.fx.ambient = true;
 	};
 	/** A click outside the menu closes it. */
+	/**
+	 * Round 5 follow-up: hide the dev UI (knob panel, theme bar, toolbar) to judge the game's own
+	 * screen. H or the corner button toggles it; `?play` starts hidden; the choice is remembered.
+	 */
+	let devHidden = $state(false);
+	const setDevHidden = (on: boolean): void => {
+		devHidden = on;
+		localStorage.setItem('lookdev.devHidden', on ? '1' : '0');
+	};
+	onMount(() => {
+		devHidden =
+			location.search.includes('play') || localStorage.getItem('lookdev.devHidden') === '1';
+	});
+	const onDevKey = (ev: KeyboardEvent): void => {
+		const t = ev.target as HTMLElement | null;
+		if (t?.closest('input, textarea, select, [contenteditable]')) return;
+		if (ev.key === 'h' || ev.key === 'H') setDevHidden(!devHidden);
+	};
+
 	const closeMenu = (ev: PointerEvent): void => {
 		if (menuOpen && moreEl && !moreEl.contains(ev.target as Node)) menuOpen = false;
 	};
@@ -319,8 +338,16 @@
 		</span>
 	{/each}
 </div>
-<svelte:window onpointerdown={closeMenu} />
-<div class="ui" style={skinVars}>
+<svelte:window onpointerdown={closeMenu} onkeydown={onDevKey} />
+<div class={['ui', { 'dev-hidden': devHidden }]} style={skinVars}>
+	<button
+		type="button"
+		class="devtoggle"
+		title="Hide or show the dev UI (H)"
+		onclick={() => setDevHidden(!devHidden)}
+	>
+		{devHidden ? 'Show dev UI' : 'Hide dev UI'} <kbd>H</kbd>
+	</button>
 	<nav class="themes" aria-label="Theme">
 		{#each THEMES as t (t.id)}
 			<button
@@ -630,6 +657,33 @@
 		}
 	}
 	/* the knob panel: fully opaque, wider, larger type, in the theme's colours (Tweakpane CSS variables) */
+	/* Round 5 follow-up: the dev UI hidden, so the game's own screen can be judged */
+	.ui.dev-hidden .panel,
+	.ui.dev-hidden .themes,
+	.ui.dev-hidden .toolbar {
+		display: none;
+	}
+	.devtoggle {
+		position: fixed;
+		right: 10px;
+		bottom: 10px;
+		z-index: 30;
+		padding: 4px 8px;
+		border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--bg) 80%, transparent);
+		color: var(--dim);
+		font: 12px var(--font);
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	.devtoggle:hover {
+		opacity: 1;
+		color: var(--ink);
+	}
+	.ui:not(.dev-hidden) .devtoggle {
+		bottom: 62px;
+	}
 	.panel {
 		position: fixed;
 		top: 10px;
