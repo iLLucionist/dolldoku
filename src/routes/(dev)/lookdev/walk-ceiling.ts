@@ -340,6 +340,24 @@ const lookOf = (theme: string, i: number, room: RoomDef): Look | null => {
 			const a = acoustic();
 			return { map: a.map, glow: a.glow, tile: 0.6, cornice: '#b8b2a4' };
 		}
+		// SPIKE-009: the courthouse: a dark oak coffered courtroom, plaster roses in chambers and the jury room, limewashed beams over the cells
+		case 'courthouse':
+			return [
+				{ map: coffers('#2a1c10', '#3b2817'), tile: 0.5, cornice: '#2a1a0e', pendant: brass },
+				{
+					map: plasterRose('#f2ead6', '#c8b890', '#e8dcc0', aspect),
+					tile: 0,
+					cornice: '#5a2418',
+					pendant: { metal: '#7a4a24', shade: 'cone' as const, glass: '#d8f0c8' }
+				},
+				{ map: beams('#e4ded0', '#5a5448'), tile: 0.6, cornice: '#3a4a3c' },
+				{
+					map: plasterRose('#e8dcc4', '#8a2a22', '#d8c8a8', aspect),
+					tile: 0,
+					cornice: '#2a140a',
+					pendant: brass
+				}
+			][i];
 		case 'space': {
 			const h = hull();
 			return { map: h.map, glow: h.glow, tile: 0.6, cornice: '#3a4048', rough: 0.45 };

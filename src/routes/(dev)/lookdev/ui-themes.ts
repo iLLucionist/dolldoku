@@ -23,6 +23,7 @@ import { THEME } from './themes.ts';
 import { brassPlate, paintedSign, type PlateBuilder, riveted, signpost } from './ui-plates.ts';
 import { GEAR_RIM, gearCase, gearPlate, gearRim } from './theme-office-ui.ts';
 import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts';
+import { COURT_RIM, courtPlate, courtRim, juryBox } from './theme-courthouse-ui.ts'; // SPIKE-009
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -134,6 +135,13 @@ const THEMES: Record<string, UiTheme> = {
 		plate: retroPlate,
 		marker: '#b8ffc8',
 		shelf: retroCase
+	},
+	// SPIKE-009: the courthouse: oak plates with gilt on green leather, an oak rim, the jury box
+	courthouse: {
+		rim: { ...COURT_RIM, band: courtRim },
+		plate: courtPlate,
+		marker: '#ffe8b0',
+		shelf: juryBox
 	}
 };
 

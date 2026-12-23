@@ -8,11 +8,11 @@
  */
 
 /** The progress indicator a theme shows: wax seals, console lamps, a punch card, baubles. */
-export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles';
+export type IndicatorKind = 'seals' | 'lamps' | 'punchcard' | 'baubles' | 'tags'; // SPIKE-009: tags (courthouse evidence tags)
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
 export type BurstKind = 'sparkle' | 'rings' | 'pixels' | 'snow';
 /** The synthesized voice: a music box, an aether relay and chime, a mainframe printer, sleigh bells. */
-export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh';
+export type VoiceKind = 'musicbox' | 'aether' | 'mainframe' | 'sleigh' | 'gavel'; // SPIKE-009: gavel (courthouse)
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {

@@ -79,6 +79,15 @@
 			dim: '#a39c86',
 			accent: '#58e07a',
 			font: 'ui-monospace, "Courier New", monospace'
+		},
+		// SPIKE-009: the courthouse: fumed oak and green leather, gilt accent, the legal serif
+		courthouse: {
+			bg: '#1a140e',
+			bg2: '#1f3a2a',
+			ink: '#f0e4c8',
+			dim: '#b8a47e',
+			accent: '#e0b850',
+			font: SERIF
 		}
 	};
 	const skin = SKINS[THEME.id] ?? SKINS.victorian;
