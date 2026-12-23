@@ -282,7 +282,9 @@ export const spin = (a: AnchorInfo): AmbientEffect | null => {
 	map.matrixAutoUpdate = true;
 	mat.map = map;
 	mat.color.multiplyScalar(param(p, 'brightness', 1));
-	occludeLoose(mat, 0.00002); // the copy lies exactly on the reel: a hair of slack
+	// the copy lies exactly on the reel, and a drive's smoked glass sits 1-2 cm in front of it (in depth,
+	// depending on the view): a fixed slack just under that cut the reels in half as the camera moved
+	occludeLoose(mat, 0.00006);
 	const mesh = new Mesh(src.geometry, mat);
 	mesh.frustumCulled = false;
 	mesh.renderOrder = 2;

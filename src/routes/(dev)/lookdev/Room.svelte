@@ -8,6 +8,7 @@
 		type Mesh,
 		type Object3D,
 		PointLight,
+		type Camera,
 		type OrthographicCamera,
 		Plane,
 		Raycaster,
@@ -59,8 +60,9 @@
 	});
 	step('unify materials', () => unifyMaterials(house.root));
 	// round 5: nearest first and the table last, so hidden pixels aren't shaded (PostFX calls it)
+	let sortHouse: ((camera: Camera) => void) | undefined;
 	if (!legacy)
-		houseHooks.beforeRender = depthOrder(
+		houseHooks.beforeRender = sortHouse = depthOrder(
 			house.root,
 			house.walls.map((w) => w.pivot)
 		);
@@ -291,7 +293,8 @@
 	onDestroy(() => {
 		renderer.domElement.removeEventListener('pointermove', onmove);
 		renderer.domElement.removeEventListener('pointerleave', onleave);
-		houseHooks.beforeRender = undefined;
+		// (a hot reload mounts the new Room before this one goes: only clear our own sorter)
+		if (houseHooks.beforeRender === sortHouse) houseHooks.beforeRender = undefined;
 		disposeTree(house.root);
 		disposeTree(board.root);
 		for (const s of [...board.cols, ...board.rows, ...board.tags.map((t) => t.sprite)]) {

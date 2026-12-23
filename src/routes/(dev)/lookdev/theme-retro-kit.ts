@@ -510,7 +510,8 @@ export const operatorConsole = (seed: number): Group => {
 /** A snack vending machine: a brown-and-mustard body, a lit window, a selector panel and a coin slot. */
 export const vendingMachine = (): Group =>
 	group([
-		block([0.4, 0.8, 0.3], plastic(RETRO.brown, 0.35), [0, 0, 0], 0.02),
+		// (the body stops 1 cm under the mustard top band: equal tops fought for the same pixels)
+		block([0.4, 0.79, 0.3], plastic(RETRO.brown, 0.35), [0, 0, 0], 0.02),
 		block([0.42, 0.12, 0.31], plastic(RETRO.mustard, 0.35), [0, 0.68, 0], 0.015),
 		small(rbox(0.26, 0.52, 0.006, 0.002), lit(vendingArt(), 1.0), [-0.055, 0.38, 0.152]),
 		block([0.28, 0.54, 0.008], dark(), [-0.055, 0.11, 0.148], 0.004),
