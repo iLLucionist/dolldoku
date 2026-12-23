@@ -8,6 +8,7 @@ import type { Box3 } from 'three';
 import { RYOKAN_NAMES } from './theme-ryokan-names.ts'; // SPIKE-010
 import { HAUNTED } from './theme-haunted-names.ts'; // SPIKE-008
 import { COURT_NAMES } from './theme-courthouse-names.ts'; // SPIKE-009
+import { MUSEUM_NAMES } from './theme-museum-names.ts'; // SPIKE-011
 
 /** What a piece is. `state` gets the time of day and whether its animation runs. */
 export type ItemInfo = {
@@ -648,7 +649,8 @@ const TABLES: Record<string, Entry[]> = {
 	snow: SNOW,
 	haunted: HAUNTED, // SPIKE-008
 	ryokan: RYOKAN_NAMES, // SPIKE-010
-	courthouse: COURT_NAMES // SPIKE-009
+	courthouse: COURT_NAMES, // SPIKE-009
+	museum: MUSEUM_NAMES // SPIKE-011
 };
 
 /** The info for a piece standing at `pos` with bounds `box` in a theme, or a name from its size. */

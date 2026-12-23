@@ -18,7 +18,9 @@ export type IndicatorKind =
 	// SPIKE-010: red hanko seals on washi (the ryokan)
 	| 'hanko'
 	// SPIKE-009: evidence tags on a string (the courthouse)
-	| 'tags';
+	| 'tags'
+	// SPIKE-011: catalogue tags on a mahogany rail (the museum)
+	| 'catalogue';
 /** The burst's look: gilt sparkles, scan rings and sparks, phosphor pixels, snowflakes. */
 export type BurstKind =
 	| 'sparkle'
@@ -28,7 +30,9 @@ export type BurstKind =
 	// SPIKE-008: pale wisps curling upward (the haunted house)
 	| 'wisps'
 	// SPIKE-010: maple leaves thrown out, fluttering down (the ryokan)
-	| 'leaves';
+	| 'leaves'
+	// SPIKE-011: a lens star and settling gilt dust (the museum)
+	| 'glint';
 /** The synthesized voice: a music box, an aether relay and chime, a mainframe printer, sleigh bells. */
 export type VoiceKind =
 	| 'musicbox'
@@ -40,7 +44,9 @@ export type VoiceKind =
 	// SPIKE-010: a koto (the ryokan)
 	| 'koto'
 	// SPIKE-009: a gavel and a bell (the courthouse)
-	| 'gavel';
+	| 'gavel'
+	// SPIKE-011: a brass hand-bell and an accession stamp (the museum)
+	| 'museum';
 
 /** What a theme declares for its reward. */
 export type RewardSpec = {
@@ -193,6 +199,21 @@ const emit = (
 						vr: (r() - 0.5) * 7
 					})
 				);
+			// SPIKE-011: the museum's glint: fine gilt dust drifting out slowly and settling in the light
+			else if (kind === 'glint')
+				out.push(
+					base({
+						vx: Math.cos(a) * v * 0.45,
+						vy: Math.sin(a) * v * 0.45,
+						delay: d,
+						life: 1.0 + r() * 0.8,
+						size: (1.5 + r() * 2.5) * scale,
+						shape: r() < 0.2 ? 'star' : 'dot',
+						gravity: 26 * scale,
+						drag: 3.6,
+						twinkle: 8 + r() * 10
+					})
+				);
 			else if (kind === 'snow')
 				out.push(
 					base({
@@ -263,6 +284,23 @@ const emit = (
 	};
 	wave(n, 0, 380);
 	if (tier === 3) wave(n, 0.45, 520);
+	// SPIKE-011: the magnifying glass's glint: one big slow-turning lens star at the heart of the find
+	if (kind === 'glint')
+		for (let i = 0; i < tier; i++)
+			out.push(
+				base({
+					x,
+					y,
+					delay: i * 0.18,
+					life: 0.9,
+					size: (26 + i * 10) * scale,
+					grow: 30 * scale,
+					shape: 'star',
+					color: colors[0],
+					vr: 1.4,
+					drag: 0
+				})
+			);
 	// rings: the aether's scan rings, a soft halo for the others
 	// (the others: one soft halo, and only for the case's last clue; a ring on the paper looked like a target)
 	const rings = kind === 'rings' ? 2 + tier : tier === 3 ? 2 : 0;

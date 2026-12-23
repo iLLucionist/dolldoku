@@ -26,6 +26,7 @@ import { RETRO_RIM, retroCase, retroPlate, retroRim } from './theme-retro-ui.ts'
 import { RYOKAN_RIM, ryokanCase, ryokanPlate, ryokanRim } from './theme-ryokan-ui.ts'; // SPIKE-010
 import { HAUNTED_UI } from './theme-haunted-ui.ts'; // SPIKE-008
 import { COURT_RIM, courtPlate, courtRim, juryBox } from './theme-courthouse-ui.ts'; // SPIKE-009
+import { MUSEUM_RIM, museumCase, museumPlate, museumRim } from './theme-museum-ui.ts'; // SPIKE-011
 import { gardenRim, lodgeRim, manorRim, shipRim } from './ui-rim.ts';
 import { CASES, type CaseStyle } from './ui-shelf.ts';
 import { FONTS, type Lettering } from './ui-text.ts';
@@ -152,6 +153,13 @@ const THEMES: Record<string, UiTheme> = {
 		plate: courtPlate,
 		marker: '#ffe8b0',
 		shelf: juryBox
+	},
+	// SPIKE-011: the Victorian museum (theme-museum-ui.ts)
+	museum: {
+		rim: { ...MUSEUM_RIM, band: museumRim },
+		plate: museumPlate,
+		marker: '#ffe8c0',
+		shelf: museumCase
 	}
 };
 

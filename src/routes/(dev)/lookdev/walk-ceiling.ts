@@ -24,6 +24,7 @@ import type { RoomDef } from './house.ts';
 import { paint } from './textures.ts';
 import { ryokanCeiling } from './theme-ryokan-names.ts'; // SPIKE-010
 import { hauntedCeiling } from './theme-haunted-tex.ts'; // SPIKE-008
+import { skylight, tombStars } from './theme-museum-tex.ts'; // SPIKE-011
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -369,6 +370,20 @@ const lookOf = (theme: string, i: number, room: RoomDef): Look | null => {
 		}
 		case 'ryokan': // SPIKE-010
 			return ryokanCeiling(i);
+		// SPIKE-011: the museum: a glazed skylight over the fossils, a starry tomb ceiling over Egypt,
+		// whitewashed beams in the archive, a plaster rose in the curator's office
+		case 'museum':
+			return [
+				{ map: skylight(false).map, tile: 0.75, cornice: '#4e5c6a', pendant: brass },
+				{ map: tombStars(), tile: 0.6, cornice: '#c9973f' },
+				{ map: beams('#e6e2d6', '#5a4a36'), tile: 0.6, cornice: '#23302a' },
+				{
+					map: plasterRose('#efe6d2', '#8a6a3a', '#e2d2b0', aspect),
+					tile: 0,
+					cornice: '#2a120a',
+					pendant: brass
+				}
+			][i];
 		default:
 			return null;
 	}
