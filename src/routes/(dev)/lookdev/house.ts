@@ -956,11 +956,13 @@ export const depthOrder = (root: Object3D, skip: Object3D[]): ((camera: Camera) 
 	const v = new Vector3();
 	return (camera) => {
 		camera.updateMatrixWorld();
-		// (view space looks down -z: the nearer, the smaller -z; 1 + so none falls on the unsorted 0)
-		for (const { mesh, centre } of sorted)
-			mesh.renderOrder =
-				1 +
-				Math.max(0, Math.round(-v.copy(centre).applyMatrix4(camera.matrixWorldInverse).z * 1000));
+		// (view space looks down -z: the nearer, the smaller -z; 1 + so none falls on the unsorted 0).
+		// Depth in coarse bins (a quarter unit) with a fixed tie-break, so pieces at about the same depth
+		// keep their order while the camera moves: a contact line between two meshes doesn't flip.
+		sorted.forEach(({ mesh, centre }, i) => {
+			const z = -v.copy(centre).applyMatrix4(camera.matrixWorldInverse).z;
+			mesh.renderOrder = 1 + Math.max(0, Math.round(z * 4)) * 1024 + (i % 1024);
+		});
 	};
 };
 

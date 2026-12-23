@@ -239,6 +239,11 @@ vec3 nudge(vec3 v) {
  * Like `occludeByHouse`, with its own depth bias (in depth-buffer units; 1e-5 is about 6 mm at the
  * board's distance): for a top-layer copy drawn on a house surface (stars on viewport glass, a
  * spinning reel), which must beat its own surface but not a planet or mullion just in front of it.
+ * Round 5 fix: the house's depth picture is coarser than the screen (the pixel budget) and sampled
+ * at its nearest texel, so on a surface seen at a slant the house's depth there and the copy's own
+ * depth differ by more than the bias, in patches that move with the camera (half reels, flickering
+ * screens). The copy's depth is now carried over to that texel's centre along its own slope
+ * (screen-space derivatives) before the comparison: exact on its own surface, so the bias stays tiny.
  */
 export const occludeLoose = (m: Material, bias = 0.00001): void => {
 	const before = m.onBeforeCompile.bind(m);
@@ -249,11 +254,18 @@ export const occludeLoose = (m: Material, bias = 0.00001): void => {
 			'void main() {',
 			`uniform sampler2D uSceneDepth; uniform vec2 uDepthRes;
 void main() {
-	if (gl_FragCoord.z > texture2D(uSceneDepth, gl_FragCoord.xy / uDepthRes).r + ${bias.toFixed(6)}) discard;`
+	{
+		vec2 houseRes = vec2(textureSize(uSceneDepth, 0));
+		vec2 uvHere = gl_FragCoord.xy / uDepthRes;
+		vec2 uvTexel = (floor(uvHere * houseRes) + 0.5) / houseRes;
+		vec2 toTexel = (uvTexel - uvHere) * uDepthRes; // in screen pixels
+		float zThere = gl_FragCoord.z + dFdx(gl_FragCoord.z) * toTexel.x + dFdy(gl_FragCoord.z) * toTexel.y;
+		if (zThere > texture2D(uSceneDepth, uvTexel).r + ${bias.toFixed(6)}) discard;
+	}`
 		);
 	};
 	const key = m.customProgramCacheKey.bind(m);
-	m.customProgramCacheKey = () => `${key()}+occlude${bias}`;
+	m.customProgramCacheKey = () => `${key()}+occludeSlope${bias}`;
 	m.needsUpdate = true;
 };
 
