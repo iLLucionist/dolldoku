@@ -30,6 +30,7 @@ import { jitter, lay } from './story.ts';
 import { checker, tiled } from './textures.ts';
 import type { LookTheme } from './themes.ts';
 import { retroAmbient } from './theme-retro-ambient.ts';
+import { RETRO_REWARD } from './theme-retro-reward.ts';
 import { retroCast } from './theme-retro-cast.ts';
 import {
 	at3,
@@ -369,5 +370,5 @@ export const retro: LookTheme = {
 	},
 	mood,
 	// ambient: terminals, tape drives, lamp panels, strip light, percolator (props); printer, fan, clocks (hook)
-	effects: { ambient: { hooks: [retroAmbient] } }
+	effects: { ambient: { hooks: [retroAmbient] }, reward: RETRO_REWARD }
 };
