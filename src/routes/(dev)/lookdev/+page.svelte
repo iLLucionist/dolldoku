@@ -12,6 +12,8 @@
 	import WalkHud from './WalkHud.svelte';
 	import SearchHud from './SearchHud.svelte';
 	import SearchReward from './SearchReward.svelte';
+	import ClueGallery from './ClueGallery.svelte';
+	import { CLUE_MODE } from './clue-case.ts';
 	import { walk, walkActions } from './walk-state.svelte.ts';
 	import { ALL as THEMES, ROSTER as SUSPECTS, THEME } from './themes.ts';
 	import {
@@ -381,6 +383,7 @@
 <WalkHud />
 <SearchHud />
 <SearchReward />
+{#if CLUE_MODE === 'gallery'}<ClueGallery />{/if}
 <svelte:window onpointerdown={closeMenu} onkeydown={onDevKey} />
 <div class={['ui', { 'dev-hidden': devHidden }]} style={skinVars}>
 	<button

@@ -5,6 +5,7 @@
  */
 import type { Object3D, Raycaster } from 'three';
 import type { Kind } from './search-props.ts';
+import type { InspectSpec } from './search-inspect.ts';
 
 /** The hover cues to compare: an outline, a twinkling glint, a warm tint, or none (only the hand). */
 export type Cue = 'outline' | 'glint' | 'tint' | 'none';
@@ -23,7 +24,15 @@ export const search = $state({
 	/** Things looked at (flavour included), for the search counter. */
 	looked: [] as string[],
 	/** What the pointer is over: its name, kind and screen position (CSS px). */
-	hover: null as null | { id: string; name: string; kind: Kind; x: number; y: number },
+	hover: null as null | {
+		id: string;
+		name: string;
+		kind: Kind;
+		x: number;
+		y: number;
+		/** SPIKE-012: the label's verb, when the thing has its own. */
+		verb?: string;
+	},
 	/** The inspect view is open on this thing. */
 	inspecting: null as null | { id: string; name: string; line: string; kind: Kind },
 	/** In the inspect view: the back is showing. */
@@ -69,9 +78,9 @@ export const photos = new Map<string, HTMLCanvasElement>();
 export const searchActions: {
 	closeInspect?: () => void;
 	/** The thing being inspected, for the inspect view's own renderer. */
-	inspected?: () => Object3D | null;
+	inspected?: () => Object3D | InspectSpec | null;
 	/** The inspect view saw the back (or read the front) of the current thing. */
-	read?: (side: 'front' | 'back') => void;
+	read?: (side: 'front' | 'back' | 'act') => void;
 	/** The journal's spread changed: repaint its texture in the house. */
 	journalChanged?: () => void;
 	/** Round 2, walk mode: the nearest searchable thing on a ray (the crosshair's). */

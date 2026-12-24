@@ -103,6 +103,21 @@
 	cameraActions.right = () => flyTo({ theta: (t) => t + QUARTER });
 	cameraActions.zoomIn = () => flyTo({ zoom: (z) => z * 1.3 }, 200);
 	cameraActions.zoomOut = () => flyTo({ zoom: (z) => z / 1.3 }, 200);
+	// SPIKE-012 (dev): frame a point from where the camera looks now, at a zoom (screenshots of clues)
+	Object.assign(window, {
+		__cam: {
+			focus: (x: number, y: number, z: number, zoom?: number) => {
+				if (!cam || !controls) return;
+				const off = cam.position.clone().sub(controls.target);
+				controls.target.set(x, y, z);
+				cam.position.copy(controls.target).add(off);
+				if (zoom) cam.zoom = zoom;
+				cam.updateProjectionMatrix();
+				controls.update();
+				invalidate();
+			}
+		}
+	});
 	cameraActions.reset = () => {
 		controls?.target.set(...target);
 		flyTo({ theta: () => Math.PI / 4, phi: MAIN_PHI, zoom: () => baseZoom });
