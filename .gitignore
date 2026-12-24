@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 # Yarn (node-modules linker; no zero-installs)
 .yarn/*
 !.yarn/releases
+
+# Claude Code (git worktrees live here; never commit them)
+.claude/worktrees/
