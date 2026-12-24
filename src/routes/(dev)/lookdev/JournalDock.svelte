@@ -1,6 +1,6 @@
 <!-- @component SPIKE-004 round 2 (throwaway): the docked journal page, the working view while you place dolls. One journal page pinned to the left edge (a bottom sheet on a narrow window): the case, a tally per suspect, each found clue in pencil with a small polaroid, each missing one as "still to find". Folds to a ribbon tab. Clicking a suspect opens the full book at their page. The newest entry writes itself on; a hunch appears when the player is stuck. SPIKE-007: `peek` shows it read-only for a moment in first person (after a find, or pinned with J). -->
 <script lang="ts">
-	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
+	import { CLUES, cluesOf, JOURNAL, SUSPECTS } from './search-case.ts';
 	import { photos, search } from './search-state.svelte.ts';
 	import { walk } from './walk-state.svelte.ts';
 
@@ -46,7 +46,7 @@
 {#if search.dock || peek}
 	<aside class={['dock', { peek }]} aria-label="Journal">
 		<header>
-			<b>The Wren affair</b>
+			<b>{JOURNAL.title}</b>
 			<span>{count} of {CLUES.length} clues</span>
 			{#if !peek}
 				<button

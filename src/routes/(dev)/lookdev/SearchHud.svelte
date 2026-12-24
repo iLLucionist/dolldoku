@@ -19,6 +19,10 @@
 	let canvas = $state<HTMLCanvasElement>();
 	let turned = $state(false);
 	let hintShown = $state(false);
+	// SPIKE-012: the inspected carrier's interaction (its verb), whether it is done, and how to play it
+	let actVerb = $state<string | null>(null);
+	let actDone = $state(false);
+	let playAct: (() => void) | null = null;
 
 	// the inspect view: its own renderer while open; the front is "read" after a moment
 	$effect(() => {
@@ -28,13 +32,20 @@
 		if (!model) return;
 		turned = false;
 		hintShown = search.hint === 'always';
+		actVerb = 'object' in model && 'act' in model ? (model.act?.verb ?? null) : null;
+		actDone = false;
 		const view = openPaperInspect(canvas, model, {
 			side: (s) => {
 				search.back = s === 'back';
 				searchActions.read?.(s);
 			},
-			turned: () => (turned = true)
+			turned: () => (turned = true),
+			done: () => {
+				actDone = true;
+				searchActions.read?.('act');
+			}
 		});
+		playAct = view.act;
 		// walk mode: the locked mouse turns it, the wheel brings it closer
 		searchActions.inspectTurn = view.turn;
 		searchActions.inspectZoom = view.zoom;
@@ -42,6 +53,7 @@
 		const hint = search.hint === 'late' ? setTimeout(() => (hintShown = true), 8000) : 0;
 		return () => {
 			view.dispose();
+			playAct = null;
 			delete searchActions.inspectTurn;
 			delete searchActions.inspectZoom;
 			clearTimeout(read);
@@ -168,6 +180,12 @@
 	const turn = (d: number): void => void flip(search.page + d * (narrow ? 1 : 2));
 
 	const onkey = (e: KeyboardEvent): void => {
+		// SPIKE-012: Space plays the inspected carrier's interaction (walk mode keeps the mouse locked)
+		if (search.inspecting && e.key === ' ' && playAct && !actDone) {
+			e.preventDefault();
+			playAct();
+			return;
+		}
 		if (!search.journal) return;
 		if (e.key === 'ArrowRight') turn(1);
 		else if (e.key === 'ArrowLeft') turn(-1);
@@ -214,7 +232,7 @@
 	{#if search.hover && !search.inspecting && !search.journal}
 		<div class="label" style="left: {search.hover.x}px; top: {search.hover.y}px">
 			<b>{search.hover.name}</b>
-			<small>{verb(search.hover.kind)}</small>
+			<small>{search.hover.verb ?? verb(search.hover.kind)}</small>
 		</div>
 	{/if}
 
@@ -261,7 +279,12 @@
 				{:else if search.inspecting.kind === 'flavour' && search.looked.includes(search.inspecting.id)}
 					<p class="dim">Nothing to do with the case, it seems.</p>
 				{/if}
-				{#if hintShown && !turned}
+				{#if actVerb && !actDone}
+					<button type="button" class="act" onclick={() => playAct?.()}>{actVerb}</button>
+					<p class="hint">
+						{actVerb.startsWith('Wipe') ? 'Drag over it to wipe, or' : 'Click it, or'} press Space.
+					</p>
+				{:else if hintShown && !turned && !actVerb}
 					<p class="hint">Drag to turn it over.</p>
 				{/if}
 				<small class="keys">
@@ -532,6 +555,12 @@
 		background: rgba(255, 220, 160, 0.08);
 		color: inherit;
 		cursor: pointer;
+	}
+	/* SPIKE-012: the carrier's interaction, the card's first button */
+	.card button.act {
+		font-weight: 600;
+		border-color: rgba(255, 220, 160, 0.8);
+		background: rgba(255, 220, 160, 0.22);
 	}
 	.journal {
 		--ph: min(86vh, calc(45vw * 1.4));
