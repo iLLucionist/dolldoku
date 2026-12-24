@@ -10,8 +10,8 @@ export const HAND = "'Caveat', 'Segoe Print', cursive";
 /** A period ink hand (Cormorant Garamond italic, bundled) at `px` pixels. */
 export const ink = (px: number): string =>
 	`italic 600 ${px}px 'Cormorant Garamond', Georgia, serif`;
-const SERIF = "Georgia, 'Times New Roman', serif";
-const TYPE = "'Courier New', Courier, monospace";
+export const SERIF = "Georgia, 'Times New Roman', serif";
+export const TYPE = "'Courier New', Courier, monospace";
 
 /** Loads the fonts the canvases use (a canvas never waits for a web font by itself). */
 export const loadFonts = (): Promise<unknown> =>
@@ -21,10 +21,10 @@ export const loadFonts = (): Promise<unknown> =>
 		document.fonts.load(`italic 600 32px 'Cormorant Garamond'`)
 	]).catch(() => undefined);
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
 /** A canvas of `w` × `h` px with its 2D context. */
-const canvas = (w: number, h: number): [HTMLCanvasElement, Ctx] => {
+export const canvas = (w: number, h: number): [HTMLCanvasElement, Ctx] => {
 	const c = document.createElement('canvas');
 	c.width = w;
 	c.height = h;
@@ -32,7 +32,7 @@ const canvas = (w: number, h: number): [HTMLCanvasElement, Ctx] => {
 };
 
 /** A seeded random number generator (mulberry32), so the paper grain is the same every time. */
-const rand = (seed: number): (() => number) => {
+export const rand = (seed: number): (() => number) => {
 	let a = seed >>> 0;
 	return () => {
 		a = (a + 0x6d2b79f5) >>> 0;
@@ -44,7 +44,7 @@ const rand = (seed: number): (() => number) => {
 };
 
 /** Paper: a base colour, a soft darker edge and a few fibres. */
-const paper = (g: Ctx, w: number, h: number, color: string, seed = 1, edge = 0.12): void => {
+export const paper = (g: Ctx, w: number, h: number, color: string, seed = 1, edge = 0.12): void => {
 	g.fillStyle = color;
 	g.fillRect(0, 0, w, h);
 	const r = rand(seed);
@@ -93,7 +93,7 @@ export const wrap = (
 };
 
 /** A canvas as a texture, in sRGB, sharp at grazing angles. */
-const tex = (c: HTMLCanvasElement): Texture => {
+export const tex = (c: HTMLCanvasElement): Texture => {
 	const t = new CanvasTexture(c);
 	t.colorSpace = SRGBColorSpace;
 	t.anisotropy = 8;

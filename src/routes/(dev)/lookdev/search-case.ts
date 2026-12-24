@@ -7,13 +7,20 @@
  * Intended solution: Colonel Ashby A1 (library), Lady Wren C2 (library, by the desk: the victim),
  * Miss Hartley D3 (bedroom, beside the bed), Mrs Bramble B4 (kitchen), Mr Pell E5 (parlour). The
  * murderer is the only suspect in the victim's room: Colonel Ashby.
+ *
+ * SPIKE-012: with `?clues=variety` in the manor, haunted house or ryokan, the same seven slots take
+ * that theme's people, rooms and clue texts (`clue-case.ts`); the journal reads them from here.
  */
+import { VARIETY } from './clue-case.ts';
 
 /** A suspect in this case (ids match the lookdev roster). */
 export type CaseSuspect = { id: string; name: string };
 
-/** Where a clue is read: on the prop's face, on its back (turn it over), or inside something you open. */
-export type ClueSide = 'front' | 'back';
+/**
+ * Where a clue is read: on the prop's face, on its back (turn it over), or (SPIKE-012) once its
+ * interaction is done (opened, wiped, held to the light, put together).
+ */
+export type ClueSide = 'front' | 'back' | 'act';
 
 /** One clue: what the prop says in the world, and what the owner writes in the journal. */
 export type Clue = {
@@ -28,16 +35,25 @@ export type Clue = {
 	side: ClueSide;
 };
 
-export const VICTIM = { id: 'wren', name: 'Lady Wren' };
+export const VICTIM = { id: 'wren', name: VARIETY?.victim ?? 'Lady Wren' };
 
 export const SUSPECTS: CaseSuspect[] = [
 	{ id: 'ashby', name: 'Colonel Ashby' },
 	{ id: 'hartley', name: 'Miss Hartley' },
 	{ id: 'bramble', name: 'Mrs Bramble' },
 	{ id: 'pell', name: 'Mr Pell' }
-];
+].map((s) => ({ ...s, name: VARIETY?.people[s.id as keyof typeof VARIETY.people] ?? s.name }));
 
-export const CLUES: Clue[] = [
+/** SPIKE-012: the journal's title, opening note and room names (the manor's, or the varied case's). */
+export const JOURNAL = {
+	title: VARIETY?.title ?? 'The Wren affair',
+	intro:
+		VARIETY?.intro ??
+		'Woke to find the dolls moved in the night again. Lady Wren has been murdered, somewhere in the house. Four were up: the Colonel, Hartley, Mrs Bramble and Pell. Whatever they left behind is still in the house.',
+	rooms: VARIETY?.rooms ?? ['library', 'bedroom', 'kitchen', 'parlour']
+};
+
+const PAPERS: Clue[] = [
 	{
 		id: 'letter',
 		suspect: 'bramble',
@@ -95,6 +111,15 @@ export const CLUES: Clue[] = [
 		side: 'front'
 	}
 ];
+
+/**
+ * The case's clues: the papers, or (SPIKE-012) the same slots in the varied case's words, each read
+ * once its carrier's interaction is done (the carrier says which: `act`, or its face).
+ */
+const varied = VARIETY;
+export const CLUES: Clue[] = varied
+	? PAPERS.map((c) => ({ ...c, ...varied.clues[c.id as keyof typeof varied.clues] }))
+	: PAPERS;
 
 /** How many clues each suspect has in total. */
 export const cluesOf = (suspect: string): Clue[] => CLUES.filter((c) => c.suspect === suspect);

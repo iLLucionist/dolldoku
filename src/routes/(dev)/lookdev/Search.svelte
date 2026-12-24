@@ -15,6 +15,8 @@
 	import { loadFonts } from './search-paper.ts';
 	import { buildSearch, topOf, type SearchHouse, type Thing } from './search-props.ts';
 	import { snapshot } from './search-snap.ts';
+	import { varietyTheme } from './clue-case.ts';
+	import { buildVariety } from './clue-variety.ts';
 	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
 
 	const { camera, renderer, scene, invalidate } = useThrelte();
@@ -48,7 +50,10 @@
 
 	if (on)
 		void loadFonts().then(() => {
-			house = buildSearch(houseItems, spread);
+			// SPIKE-012: `?clues=variety` places the theme's varied carriers instead of the papers
+			house = varietyTheme
+				? buildVariety(varietyTheme, houseItems, spread)
+				: buildSearch(houseItems, spread);
 			paintBook(0);
 			scene.add(house.root);
 			dirty(true);
@@ -133,6 +138,7 @@
 				id: t.id,
 				name: t.name,
 				kind: t.kind,
+				verb: t.verb,
 				x: ev.clientX - r.left,
 				y: ev.clientY - r.top
 			};
@@ -172,6 +178,14 @@
 	let drawerFrames = 0;
 	const activate = (t: Thing): void => {
 		active();
+		// SPIKE-012: a cover lifts (or settles back) over what it hides
+		const cover = t.kind === 'cover' && house?.covers?.find((c) => `cover:${c.id}` === t.id);
+		if (cover) {
+			cover.goal = cover.goal ? 0 : 1;
+			cover.start = performance.now();
+			invalidate();
+			return;
+		}
 		if (t.kind === 'drawer' && house) {
 			drawerGoal = drawerGoal ? 0 : 1;
 			drawerStart = drawerT0 = performance.now();
@@ -212,6 +226,9 @@
 		search.justFound = id;
 		search.justFoundLast = id;
 		if (id === 'letter') house.beam.visible = false;
+		// SPIKE-012: the carrier in the house shows it done (opened, untied, put together)
+		house.settle?.get(clue.prop)?.();
+		dirty(true);
 		paintBook(pageOf(id));
 		const s = SUSPECTS.find((x) => x.id === clue.suspect)!;
 		const n = cluesOf(s.id).filter((c) => search.found.includes(c.id)).length;
@@ -232,6 +249,11 @@
 		inspecting ? (inspecting.inspect?.() ?? inspecting.object) : null;
 	searchActions.closeInspect = () => {
 		inspecting = null;
+		// SPIKE-012: a wiped film is shared with the house: draw the house again with it
+		if (house?.covers) {
+			dirty(true);
+			invalidate();
+		}
 		search.inspecting = null;
 		search.justFound = null;
 		// SPIKE-007: in first person the book never opens by itself: the journal page peeks in at the left
@@ -256,11 +278,13 @@
 		if (!best) return null;
 		const { t, d } = best;
 		const kind =
-			t.kind === 'drawer'
-				? 'desk · open the drawer'
-				: t.kind === 'clue'
-					? 'paper · read it'
-					: 'paper';
+			t.kind === 'cover'
+				? (t.verb ?? 'lift it').replace('click to ', '')
+				: t.kind === 'drawer'
+					? 'desk · open the drawer'
+					: t.kind === 'clue'
+						? 'paper · read it'
+						: 'paper';
 		return { id: t.id, name: t.name, kind, distance: d + (t.when ? 10 : 0), object: t.object };
 	};
 	searchActions.openId = (id) => {
@@ -274,6 +298,7 @@
 		search.looked.length = 0;
 		photos.clear();
 		if (house) house.beam.visible = true;
+		// (SPIKE-012: covers and settled carriers stay as they are: reload for a fresh house)
 		paintBook(0);
 	};
 
@@ -297,7 +322,8 @@
 		const clue = CLUES.find((c) => !search.found.includes(c.id));
 		if (!clue) return;
 		let thing = house.things.find((x) => x.id === clue.prop)!;
-		if (thing.when && !thing.when()) thing = house.things.find((x) => x.kind === 'drawer')!;
+		if (thing.when && !thing.when())
+			thing = house.things.find((x) => x.id === thing.cover || x.kind === 'drawer') ?? thing;
 		const stage = idle < NUDGE * 2 ? 1 : 2;
 		if (search.nudge?.clue === clue.id && search.nudge.stage === stage) return;
 		search.nudge = {
@@ -356,6 +382,20 @@
 			const sparkling = lit && cues.sparkling(t);
 			if (animated || sparkling) invalidate();
 			else if (lit && !wake) wake = window.setTimeout(() => ((wake = 0), invalidate()), 300); // wake for the next flash
+			// SPIKE-012: the covers ease open or shut, redrawing the house each frame they move
+			for (const c of house.covers ?? []) {
+				if (!c.start) continue;
+				const k = Math.min(1, (performance.now() - c.start) / 520);
+				const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+				c.open = c.goal ? e : 1 - e;
+				if (k >= 1) {
+					c.open = c.goal;
+					c.start = 0;
+				}
+				c.apply(c.open);
+				dirty(!c.start);
+				invalidate();
+			}
 			// the drawer
 			const d = house.drawer;
 			if (drawerStart) {

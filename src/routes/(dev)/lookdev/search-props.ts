@@ -38,9 +38,13 @@ import {
 	telegramFaces
 } from './search-paper.ts';
 import { WOOD } from './victorian.ts';
+import type { InspectSpec } from './search-inspect.ts';
 
-/** What clicking a thing does: inspect a clue or flavour prop, open the drawer, read the journal. */
-export type Kind = 'clue' | 'flavour' | 'drawer' | 'journal';
+/**
+ * What clicking a thing does: inspect a clue or flavour prop, open the drawer, read the journal;
+ * SPIKE-012: or lift a cover (a cushion, a bell jar, a lantern's cap) off what it hides.
+ */
+export type Kind = 'clue' | 'flavour' | 'drawer' | 'journal' | 'cover';
 
 /** An interactive thing in the house. */
 export type Thing = {
@@ -53,10 +57,13 @@ export type Thing = {
 	object: Object3D;
 	/** Its top, in world space (glint and snapshot aim here). */
 	anchor: Vector3;
-	/** A model to hold up in the inspect view (a clone of `object` if not given). */
-	inspect?: () => Object3D;
+	/** A model to hold up in the inspect view (a clone of `object` if not given); SPIKE-012: or a spec with an interaction. */
+	inspect?: () => Object3D | InspectSpec;
 	/** Only pickable while this holds (things inside the drawer). */
 	when?: () => boolean;
+	/** SPIKE-012: the hover label's verb (else one by kind), and the cover hiding it, if any. */
+	verb?: string;
+	cover?: string;
 };
 
 /** Paper's edge colour, a material per face: BoxGeometry's order is +x, -x, +y, -y, +z, -z. */
@@ -120,15 +127,17 @@ const diaryOpen = (): Group => {
  * A pool of morning light under the morning letter: a soft additive disc, part of the cached house (it never
  * moves, so it costs nothing after the first frame).
  */
-const sunbeam = (): Group => {
+export const sunbeam = (tint: [number, number, number] = [255, 200, 130]): Group => {
 	// a warm pool of light on the floor (round 4: no shaft: it read as a glass cone in first person)
 	const p = document.createElement('canvas');
 	p.width = p.height = 128;
 	const h = p.getContext('2d')!;
 	const pool = h.createRadialGradient(64, 64, 0, 64, 64, 64);
-	pool.addColorStop(0, 'rgba(255,214,150,0.4)');
-	pool.addColorStop(0.6, 'rgba(255,200,130,0.22)');
-	pool.addColorStop(1, 'rgba(255,190,120,0)');
+	// (SPIKE-012: tinted per theme: sun, moon, lantern)
+	const [r, g, b] = tint;
+	pool.addColorStop(0, `rgba(${r},${g + 14},${b + 20},0.4)`);
+	pool.addColorStop(0.6, `rgba(${r},${g},${b},0.22)`);
+	pool.addColorStop(1, `rgba(${r},${g - 10},${b - 10},0)`);
 	h.fillStyle = pool;
 	h.fillRect(0, 0, 128, 128);
 	const spot = new Mesh(
@@ -147,7 +156,7 @@ const sunbeam = (): Group => {
 };
 
 /** The owner's journal: an open notebook, its two pages showing the live journal spread. */
-const journalBook = (spread: Texture): { book: Group; maps: Texture[] } => {
+export const journalBook = (spread: Texture): { book: Group; maps: Texture[] } => {
 	const coverM = leather('#3a2418');
 	const pagesM = new MeshStandardMaterial({ color: '#efe6d0', roughness: 0.9 });
 	const left = new MeshStandardMaterial({ map: spread, roughness: 0.92 });
@@ -187,7 +196,7 @@ const journalBook = (spread: Texture): { book: Group; maps: Texture[] } => {
 };
 
 /** The desk's centre drawer, in the desk's own frame: a tray, a front with a brass knob. */
-const deskDrawer = (): { group: Group; tray: Group; hit: Mesh } => {
+export const deskDrawer = (): { group: Group; tray: Group; hit: Mesh } => {
 	const m = wood(WOOD.oak, undefined, 0.8);
 	const m2 = wood(WOOD.oak2, undefined, 1.3);
 	// lined with pale marbled paper, so an open drawer reads against the dark floor
@@ -220,7 +229,7 @@ const surface = (items: Object3D[], x: number, z: number, from: number): number 
 };
 
 /** Puts `o` at (x, z) on whatever is beneath, turned `rotY`. */
-const place = (
+export const place = (
 	o: Object3D,
 	items: Object3D[],
 	x: number,
@@ -250,10 +259,22 @@ export const topOf = (o: Object3D): Vector3 => {
 	return p;
 };
 
+/** SPIKE-012: a cover in the house (a cushion, a drawer, a bell jar): `apply(k)` poses it, 0 shut, 1 open. */
+export type Cover = {
+	id: string;
+	open: number;
+	goal: number;
+	start: number;
+	apply: (k: number) => void;
+};
+
 /** Everything the search adds to the house. */
 export type SearchHouse = {
 	root: Group;
 	things: Thing[];
+	/** SPIKE-012: covers that lift off hidden clues, and how each carrier shows itself done. */
+	covers?: Cover[];
+	settle?: Map<string, () => void>;
 	drawer: { tray: Group; open: number };
 	/** The journal's page textures (flag them for upload after the spread is painted again). */
 	journalMaps: Texture[];
