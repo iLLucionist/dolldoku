@@ -139,6 +139,56 @@ SPIKE-002's Christmas garden splits the board into outdoor areas (a fir grove, a
 The owner wants rooms and areas to vary in their x × y shape (2026-12-22). Region growing (plan §4.1) makes irregular rooms; the spike's houses only had four rectangles. Non-rectangular rooms read less clearly as a dollhouse and need inner wall corners and smarter furnishing; rectangles of many sizes and aspect ratios may already give enough variety. **Affects:** PBI-030, PBI-031, PBI-059, PBI-061, PBI-062.
 **Proposed:** rectangles of many sizes and aspect ratios first (1×2 up to 3×4 on a 5×5 board), plus L-shapes as a rarer option once the builder handles inner corners; outdoor areas may be free shapes since hedges bend easily. **Owner to decide.**
 
+<a id="q-36"></a>
+### Q-36 — Is first person a full way to play, or a mode for searching?
+SPIKE-003 advised a doll's-eye peek, not walking; with ceilings and a quicker pace the owner liked walking, SPIKE-005 added holding and placing dolls, and SPIKE-007 tunes a first-person HUD (minimap, quick picker). A full way to play means every action (placing, notes, accusing) works in both views, and every theme needs ceilings and close-up quality. **Affects:** [game-loop.md](../design/game-loop.md), PBI-008, PBI-024, the proposed first-person and ceilings PBIs.
+**Proposed:** the orbit view stays the main view and the only one needed to solve; first person is a full mode for searching and placing, but notes and the accusation stay in the journal, which both views share. Decide after the owner has played SPIKE-007. **Owner to decide.**
+
+<a id="q-37"></a>
+### Q-37 — Keep the dolls at about twice furniture scale?
+The dolls are about 1.1 units tall against walls of 0.95 and door heads of 0.7 (SPIKE-003). From above it reads as toys in a dollhouse; in first person a true doll's-eye camera looks over the walls. **Affects:** PBI-011, PBI-041, the proposed first-person PBI.
+**Proposed:** keep the toy scale (it is part of the charm and the readability from above) and keep the first-person eye at furniture scale (about 0.55), as SPIKE-003 did. **Owner to decide.**
+
+<a id="q-38"></a>
+### Q-38 — Does the game show broken clues live?
+PBI-025 shows a clue in red as soon as the placement breaks it. That lets players drag dolls until nothing is red, which skips the deduction. **Affects:** PBI-025, PBI-027, [game-loop.md](../design/game-loop.md).
+**Proposed:** row and column clashes and blocked cells show live; broken clues only on request (a "check" that counts as a hint); a setting may turn live clue checks on for players who want it. **Owner to decide.**
+
+<a id="q-39"></a>
+### Q-39 — Is there a fail state for mistakes?
+Options: no fail state; a limited number of wrong accusations; a star rating. **Affects:** PBI-027, [game-loop.md](../design/game-loop.md).
+**Proposed:** no fail state. Accuse is enabled only on a complete placement with no clashes; a quiet star rating per case rewards solving without hints, the case file or clue checks. **Owner to decide.**
+
+<a id="q-40"></a>
+### Q-40 — How do the dolls and the owner speak?
+Options: a toy babble with text bubbles; lines generated once at build time with a neural voice (the recurring cast makes names finite) and shipped as files with a toy filter; recorded lines. Steam requires AI-generated content to be disclosed, and some players dislike AI voices. **Affects:** proposed sound and scene PBIs.
+**Proposed:** prototype both the babble and build-time generated lines in a short spike, and pick by ear. **Owner to decide.**
+
+<a id="q-41"></a>
+### Q-41 — What does the game cost, and what is free?
+**Affects:** the Steam plan in [game-loop.md](../design/game-loop.md).
+**Proposed:** the daily case free on the web; on Steam about $12.99–14.99 for the campaign, endless cases, all themes and photo mode; new theme books free at first, paid later. Revisit after Next Fest. **Owner to decide.**
+
+<a id="q-42"></a>
+### Q-42 — Where do notes live: on the board, in the journal, or both?
+rules.md's notes grid takes crosses and initials. Notes on the board (chalk crosses, name tags) keep the thinking in the dollhouse; a grid page in the journal is clearer and works in first person. **Affects:** PBI-026, the proposed journal PBI.
+**Proposed:** both, mirrored: mark cells on the board in the orbit view, and see and edit the same notes on a grid page in the journal. **Owner to decide.**
+
+<a id="q-43"></a>
+### Q-43 — Details of the clue-found moment
+From SPIKE-006: should a suspect with only one clue get the tier-2 flourish? Does the climbing motif span the case (7 steps) or the whole chapter? Do meta-mystery finds get a different, smaller reward? **Affects:** the proposed clue-found moment PBI.
+**Proposed:** tier 2 only for suspects with two or more clues; the motif spans the case; meta-mystery finds get a smaller, different chime. **Owner to decide.**
+
+<a id="q-44"></a>
+### Q-44 — Do players need a hint to turn papers over?
+SPIKE-004 guesses about half of players discover writing on the back without one. **Affects:** the proposed inspect and journal PBIs.
+**Proposed:** test on a fresh player with `?hint=none`; meanwhile the tutorial's first back-side clue teaches it, and the journal's "1 of 2" tally is the hint. **Owner to decide after the test.**
+
+<a id="q-45"></a>
+### Q-45 — Does the campaign and retention work get its own phase?
+The campaign (books, chapters from curated seeds, recurring cast, meta-mystery), the daily case with sharing, and photo mode have no phase; P7 is a stretch and already holds the story layer. **Affects:** P7, the proposed campaign, daily and photo-mode PBIs.
+**Proposed:** a new phase P8 "Campaign and release" after P7, holding the campaign, daily case, photo mode, demo and Steam page work. **Owner to decide.**
+
 ## Answered
 
 <a id="q-02"></a>
