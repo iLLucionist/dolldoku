@@ -6,7 +6,7 @@
  * (`progress` 0–1), for the write-on animation. The same painter draws the big reading view and the
  * small texture on the journal lying beside the house.
  */
-import { CLUES, cluesOf, SUSPECTS, type Clue } from './search-case.ts';
+import { CLUES, cluesOf, JOURNAL, SUSPECTS, type Clue } from './search-case.ts';
 import { HAND, wrap } from './search-paper.ts';
 
 /** A page's size in logical pixels (the painter scales it). */
@@ -191,23 +191,12 @@ const casePage = (g: Ctx, m: JournalModel): void => {
 	pencil(g, () => g.fillText('24th December', PAGE.w - 80, 60));
 	g.textAlign = 'left';
 	g.font = `bold 50px ${HAND}`;
-	pencil(g, () => g.fillText('The Wren affair', 50, 112));
+	pencil(g, () => g.fillText(JOURNAL.title, 50, 112));
 	underline(g, 50, 122, 300);
 	g.font = `29px ${HAND}`;
 	const y = (() => {
 		let yy = 0;
-		pencil(
-			g,
-			() =>
-				(yy = wrap(
-					g,
-					'Woke to find the dolls moved in the night again. Lady Wren has been murdered, somewhere in the house. Four were up: the Colonel, Hartley, Mrs Bramble and Pell. Whatever they left behind is still in the house.',
-					50,
-					172,
-					500,
-					36
-				))
-		);
+		pencil(g, () => (yy = wrap(g, JOURNAL.intro, 50, 172, 500, 36)));
 		return yy;
 	})();
 	// the rules, boxed
@@ -307,10 +296,10 @@ const notesPage = (g: Ctx): void => {
 		g.font = `24px ${HAND}`;
 		pencil(g, () => g.fillText(name, x0 + (a + w / 2) * c, y0 + (b + h / 2) * c + 8));
 	};
-	room(0, 0, 3, 3, 'library');
-	room(3, 0, 2, 3, 'bedroom');
-	room(0, 3, 2, 2, 'kitchen');
-	room(2, 3, 3, 2, 'parlour');
+	room(0, 0, 3, 3, JOURNAL.rooms[0]);
+	room(3, 0, 2, 3, JOURNAL.rooms[1]);
+	room(0, 3, 2, 2, JOURNAL.rooms[2]);
+	room(2, 3, 3, 2, JOURNAL.rooms[3]);
 	g.textAlign = 'left';
 	g.font = `26px ${HAND}`;
 	pencil(g, () =>
