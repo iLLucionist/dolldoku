@@ -107,4 +107,4 @@ Mirrors the front matter of every phase, PBI, bug and spike; update it in the sa
 | [SPIKE-011](phases/P1-look-development/SPIKE-011-museum-theme.md) | Does a Victorian museum work as a theme? | P1 | review | timebox 4h | opus-medium |
 
 ## Open questions
-See [open-questions.md](open-questions.md): 26 open, 9 answered.
+See [open-questions.md](open-questions.md): 36 open, 9 answered.
