@@ -1,0 +1,2 @@
+- [No AI attribution in commits](no-ai-attribution-in-commits.md) — never add Co-Authored-By Claude or 'Generated with Claude Code' to commits/PRs
+- [Status overview after each PBI](status-overview-after-each-pbi.md) — after every PBI/commit point: where we stand, done, next, left
