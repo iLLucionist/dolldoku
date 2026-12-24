@@ -1,6 +1,7 @@
 <!-- @component SPIKE-006 (throwaway): the clue-found reward and the progress indicator, in the theme's own dress (`THEME.effects.reward`). On a NEW find: the paper glows and a themed burst runs out of it, the theme's voice plays a note that climbs with the progress, the polaroid flies into the indicator and its slot fills; a suspect's last clue and the case's last clue get a bigger version. About 1.2 s, never blocking: a click anywhere skips to the end. The indicator sits quietly at the top: wax seals, console lamps, a punch card or baubles, grouped per suspect. A 2D canvas over the page: never a house redraw. `?reward=off` turns it off (the SPIKE-004 baseline), `?motion=reduce` acts as prefers-reduced-motion. SPIKE-007: in first person the indicator stays in view, see-through, and lights up for a find. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { VARIETY } from './clue-case.ts';
 	import { CLUES, cluesOf, SUSPECTS } from './search-case.ts';
 	import {
 		buildRewardFx,
@@ -52,13 +53,13 @@
 
 	const suspectOf = (id: string): string => CLUES.find((c) => c.id === id)!.suspect;
 	const idsOf = (s: string): string[] => cluesOf(s).map((c) => c.id);
-	/** The suspect's name in this theme, short (a surname). */
-	const label = (id: string): string => {
-		const n = ROSTER.find((r) => r.id === id)?.name ?? SUSPECTS.find((s) => s.id === id)!.name;
-		return n.split(' ').slice(-1)[0];
-	};
+	/** The suspect's full name: the varied case's own people first (SPIKE-012), else the theme's cast. */
 	const fullName = (id: string): string =>
-		ROSTER.find((r) => r.id === id)?.name ?? SUSPECTS.find((s) => s.id === id)!.name;
+		(VARIETY ? SUSPECTS.find((s) => s.id === id)?.name : undefined) ??
+		ROSTER.find((r) => r.id === id)?.name ??
+		SUSPECTS.find((s) => s.id === id)!.name;
+	/** The suspect's name in this theme, short (a surname). */
+	const label = (id: string): string => fullName(id).split(' ').slice(-1)[0];
 	const groups = SUSPECTS.map((s) => ({ id: s.id, clues: cluesOf(s.id), short: label(s.id) }));
 	const doneOf = (id: string): boolean => idsOf(id).every((c) => shown.includes(c));
 

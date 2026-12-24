@@ -108,3 +108,7 @@ _After tuning._
 - 2026-12-23: the theme checklist and four theme spikes (SPIKE-008 to 011), started as sub-agents;
   the first-person room title with a lettering and entrance per theme; the lodge's stockings no
   longer show through walls (every mover is depth-tested against the house).
+- 2026-12-24: merged the clue spike (SPIKE-012, `?clues=variety` and `?clues=gallery`) and main (the
+  README) into this branch, both clean. The reward's per-suspect indicator now takes the varied
+  case's names first (it showed the manor's in the haunted house). Svelte-check, the tests (21) and
+  `yarn lint` pass (lint is whole again now `.claude/worktrees/` is ignored); checked in the browser.
