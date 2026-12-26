@@ -186,6 +186,10 @@
 		// the top layer needs the house's depth, even when no pass asks for it (AO off)
 		const c = composer as unknown as { depthRenderTarget: unknown; createDepthTexture(): void };
 		if (!c.depthRenderTarget) c.createDepthTexture();
+		// addPass sizes a pass to the canvas; the house picture can be smaller (pixel budget on hi-DPI
+		// screens), and the AO then draws a shrunken ghost of the house
+		const { width, height } = composer.inputBuffer;
+		for (const p of composer.passes) p.setSize(width, height);
 		(window as unknown as { __fx: unknown }).__fx = { composer, tilt };
 		applyKnobs();
 		dirty(true);

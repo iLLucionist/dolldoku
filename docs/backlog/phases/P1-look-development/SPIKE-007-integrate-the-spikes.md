@@ -115,3 +115,7 @@ _After tuning._
 - 2026-12-25: first session on the new machine (macOS). `/lookdev` showed "500 Internal Error" in
   Safari, which has no `requestIdleCallback`; the three uses now go through `when-idle.ts`, with a
   short delay as fallback. Four pages load in Safari; svelte-check, tests (21) and lint pass.
+- 2026-12-25: a shrunken ghost of the house showed in the shadows on hi-DPI screens after leaving
+  first person. Rebuilt passes got the canvas's size while the house picture is smaller (pixel
+  budget), so the AO read the depth at the wrong scale; `buildPasses` now sizes them to the house
+  picture. Reproduced and checked in the browser pane, also after resizing the window.
