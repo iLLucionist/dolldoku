@@ -38,6 +38,7 @@
 	import { unifyMaterials } from './merge.ts';
 	import { buildShelf, type ScreenRect } from './shelf.ts';
 	import { step } from './timing.ts';
+	import { whenIdle } from './when-idle.ts';
 	import { cellMarker } from './textures.ts';
 	import { handScene, occludeByHouse, SHADOW_LAYER } from './toplayer.ts';
 	import { cast, castActions, vibe, view } from './vibe.svelte.ts';
@@ -164,11 +165,10 @@
 	overlay.add(cameos.group);
 	$effect(() => {
 		if (!view.ready || !vibe.board.cameos) return; // painted only once cameos are switched on
-		const id = requestIdleCallback(() => {
+		return whenIdle(() => {
 			step('cameo busts (after first frame)', () => cameos.paint(renderer, scene.environment));
 			invalidate();
 		});
-		return () => cancelIdleCallback(id);
 	});
 
 	// While carrying: where the doll will land, the tile outlined in the suspect's colour. (Round 3's
