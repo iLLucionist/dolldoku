@@ -15,6 +15,7 @@
 	import { loadFonts } from './search-paper.ts';
 	import { buildSearch, topOf, type SearchHouse, type Thing } from './search-props.ts';
 	import { snapshot } from './search-snap.ts';
+	import { whenIdle } from './when-idle.ts';
 	import { varietyTheme } from './clue-case.ts';
 	import { buildVariety } from './clue-variety.ts';
 	import { nextCue, photos, search, searchActions } from './search-state.svelte.ts';
@@ -59,12 +60,9 @@
 			dirty(true);
 			invalidate();
 			// warm the polaroid's target once while idle: the first snapshot otherwise hitches (~160 ms)
-			requestIdleCallback(
-				() => house && snapshot(renderer, scene, camera.current, house.things[0].anchor),
-				{
-					timeout: 4000
-				}
-			);
+			whenIdle(() => {
+				if (house) snapshot(renderer, scene, camera.current, house.things[0].anchor);
+			}, 4000);
 		});
 
 	/** A thing's top now (things in the drawer move with it). */

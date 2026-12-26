@@ -16,6 +16,7 @@
 		Vector2,
 		Vector3
 	} from 'three';
+	import { whenIdle } from './when-idle.ts';
 	import {
 		xray,
 		gridUniforms,
@@ -76,7 +77,7 @@
 	// so a hover raycast tests a few dozen triangles instead of all of them.
 	$effect(() => {
 		if (!view.ready || legacy) return;
-		const id = requestIdleCallback(
+		return whenIdle(
 			() =>
 				step('hover BVH (after first frame)', () => {
 					const walls = new Set<Object3D>(house.walls.map((w) => w.pivot));
@@ -93,9 +94,8 @@
 					for (const w of house.walls) solids.push(w.pivot);
 					Object.assign(window, { __solids: solids }); // dev: for timing the hover raycast
 				}),
-			{ timeout: 2000 }
+			2000
 		);
-		return () => cancelIdleCallback(id);
 	});
 	const world = step('build world labels', () =>
 		buildWorldLabels(house.rooms, () => {

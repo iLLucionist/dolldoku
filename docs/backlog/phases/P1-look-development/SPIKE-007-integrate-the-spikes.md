@@ -10,7 +10,7 @@ timebox: open          # tuning rounds are added as the owner plays
 depends_on: [SPIKE-002, SPIKE-003, SPIKE-004, SPIKE-005, SPIKE-006]
 plan_ref: "Phase 7 → Story layer (stretch)"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # SPIKE-007 — Do the look-development spikes work together in one scene?
@@ -112,3 +112,6 @@ _After tuning._
   README) into this branch, both clean. The reward's per-suspect indicator now takes the varied
   case's names first (it showed the manor's in the haunted house). Svelte-check, the tests (21) and
   `yarn lint` pass (lint is whole again now `.claude/worktrees/` is ignored); checked in the browser.
+- 2026-12-25: first session on the new machine (macOS). `/lookdev` showed "500 Internal Error" in
+  Safari, which has no `requestIdleCallback`; the three uses now go through `when-idle.ts`, with a
+  short delay as fallback. Four pages load in Safari; svelte-check, tests (21) and lint pass.
