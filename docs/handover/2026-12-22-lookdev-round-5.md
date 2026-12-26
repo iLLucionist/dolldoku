@@ -8,7 +8,7 @@ lighting pass, performance, five themes), then the code in `src/routes/(dev)/loo
 
 - Branch `spike/002-tilt-shift-vibe-check`, throwaway code on the dev route `/lookdev`. The dev server
   already runs on :5199 (http://localhost:5199/lookdev). **Don't start another.** Only the docs get merged,
-  never the spike code. Everything is committed (last commit `c9f36cf`), nothing is pushed.
+  never the spike code. Everything is committed (last commit `f6a2656`), nothing is pushed.
 - Round 4 delivered:
   - a mood board ([docs/lookdev/mood-board.md](../lookdev/mood-board.md)); the owner chose direction A,
     the photographed miniature;
@@ -57,10 +57,10 @@ The owner can no longer put dolls on the shelf or take them off, and the hand cu
 correctly towards and onto the shelf.
 
 Suspects, in order:
-- `e08248d` (the ornaments agent) rewrote `shelf.ts` (−288/+ lines) and added `ui-shelf.ts`. Check that
+- `6833a9a` (the ornaments agent) rewrote `shelf.ts` (−288/+ lines) and added `ui-shelf.ts`. Check that
   the slot `hit` meshes, `backHit`, `headNdc`/`feetNdc` and the shelf's camera still match the new
   geometry, and that the slot positions moved with the new cabinet.
-- `db22af3` (pixel budget): the top layer and the house picture now have different sizes. Check that
+- `f047224` (pixel budget): the top layer and the house picture now have different sizes. Check that
   shelf picking and `toNdc` use the canvas/CSS size, not the house buffer size.
 
 Bisect with `git checkout <commit> -- src/routes/(dev)/lookdev/` if unclear (restore HEAD after).

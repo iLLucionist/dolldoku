@@ -239,7 +239,7 @@ views.
 ![Hover from four sides](../../../lookdev/spike-004/round2-hover-four-sides.jpg)
 _Every searchable thing hovered from each of the four camera sides (rows): 38 of 40 highlight._
 
-**Walk mode.** This branch had been cut before SPIKE-003's round 2 (d686cef: the mouse stays locked
+**Walk mode.** This branch had been cut before SPIKE-003's round 2 (702df63: the mouse stays locked
 through an inspect, ceilings). Merged in, no conflicts. The crosshair now picks only clue papers, the
 desk (its drawer) and the dolls; the furniture name tables no longer pick. E or a click opens the
 search's own inspect view; the locked mouse turns the paper, the wheel brings it closer, a click or E

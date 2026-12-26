@@ -30,9 +30,9 @@ Everything below is pushed to `origin` (github.com/iLLucionist/dolldoku) as of 2
 
 | Branch | Head | What it holds |
 |--------|------|---------------|
-| `spike/007-integration` | `063fbd0`, plus this doc | **The branch to work on.** Every spike (SPIKE-002 to SPIKE-012), every doc, `main`'s README, the launch config and the memory copies. |
-| `main` | `ec99db6` | PBI-001, PBI-002, SPIKE-001 and the README. 100+ commits behind the integration branch. |
-| `spike/music-demo` | `c9d8676` | The background-music demo sources in `tools/music-demo/`. One commit that is on no other branch. |
+| `spike/007-integration` | `457138e`, plus this doc | **The branch to work on.** Every spike (SPIKE-002 to SPIKE-012), every doc, `main`'s README, the launch config and the memory copies. |
+| `main` | `188c866` | PBI-001, PBI-002, SPIKE-001 and the README. 100+ commits behind the integration branch. |
+| `spike/music-demo` | `13ed7d2` | The background-music demo sources in `tools/music-demo/`. One commit that is on no other branch. |
 
 The other local branches (`spike/001-…`, `spike/002-…`, `pbi/002-…`, five `claude/spike-0xx-…` and five
 `worktree-agent-…`) are **not pushed and don't need to be**: every one is fully contained in
@@ -106,7 +106,7 @@ Rules for this step:
    `git clone https://github.com/iLLucionist/dolldoku.git`, then `git switch spike/007-integration`.
    Stay on this branch; `main` has no game to look at.
 2. `yarn install`.
-3. Check the baseline: `yarn check`, `yarn test` (21 tests) and `yarn lint` all passed on `063fbd0`.
+3. Check the baseline: `yarn check`, `yarn test` (21 tests) and `yarn lint` all passed on `457138e`.
 4. **Restore Claude's memory** for the project: follow [claude-memory/README.md](claude-memory/README.md).
    Two rules live there: no AI attribution in commits (also in CLAUDE.md) and **a status overview after
    every PBI or commit point** (only there).
