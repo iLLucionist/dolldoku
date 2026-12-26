@@ -66,28 +66,27 @@ on the spike branch so the owner can see where we left off, then continue workin
 
 ### 1. Install the tools
 
-Check what is already there first (`git --version`, `node -v`, `corepack --version`, `yarn -v`,
+Check what is already there first (`git --version`, `node -v`, `yarn -v`,
 `gh --version`), install only what is missing, and check the versions again afterwards.
 
 | Tool | Version | Needed for |
 |------|---------|-----------|
 | Git | any recent (2.55 on the old machine) | everything |
 | Node.js | **26 LTS** (26.15.1 on the old machine; [Q-02](../backlog/open-questions.md)) | everything |
-| Corepack | any recent (0.37 on the old machine) | providing Yarn. Node 25 and later no longer bundle it. |
-| Yarn | **4.19.0**, pinned in `package.json` (`packageManager`); Corepack fetches it | everything. **Yarn, never npm.** |
+| Yarn | **4.19.0**, in the repo at `.yarn/releases/` (`yarnPath` in `.yarnrc.yml`). Any global Yarn 1.22 hands over to it; Corepack is not needed | everything. **Yarn, never npm.** |
 | GitHub CLI (`gh`) | any | pull requests; not needed to run the game |
 | Python 3.13 | only for the music demo | see `tools/music-demo/README.md` on `spike/music-demo` |
 
 Which package manager to use depends on the system. **Use the one named here, not another:**
 
 - **macOS: Homebrew.**
-  `brew install git node@26 corepack gh`. `node@26` is keg-only, so put it on the `PATH` as Homebrew
+  `brew install git node@26 yarn gh`. `node@26` is keg-only, so put it on the `PATH` as Homebrew
   prints after installing (or `brew link --overwrite node@26`). If `brew info node` shows that the plain
-  `node` formula is 26, that works too. Then `corepack enable`.
+  `node` formula is 26, that works too.
 - **Windows: Chocolatey.**
   `choco install git nodejs-lts gh -y`, in an **elevated** shell (if `nodejs-lts` is no longer 26, pin
-  it with `--version`). Then `npm install --global corepack` and `corepack enable`. That is the only npm
-  call in the project (Q-02). Open a new shell afterwards so the `PATH` is fresh.
+  it with `--version`). Then `npm install --global yarn` (Yarn 1.22, which hands over to the
+  repo's Yarn 4). That is the only npm call in the project. Open a new shell afterwards so the `PATH` is fresh.
 - **Linux: ask the owner which tool to use** (apt, dnf, pacman, nvm, mise, …) before installing
   anything. Don't pick one yourself.
 
